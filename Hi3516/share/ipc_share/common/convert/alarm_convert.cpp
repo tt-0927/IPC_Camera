@@ -2,8 +2,8 @@
  * @FilePath     : alarm_convert.cpp
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-07-17 17:25:12
- * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-23 15:08:35
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-11-24 17:02:39
  * @Description  : 报警配置数据的转换
  * @FileName     : alarm_convert.cpp
  * @Change       : 2026-09-08 补齐已有智能规则的检测目标和时间阈值，避免保存及回显时丢失
@@ -790,7 +790,7 @@ void Convert::deal(Json::Object *pRootJson, Alarm::QueueCrowdingRule_S &stInfo, 
 
     Convert::CConvert convert(bOutStruct);
     convert.structure(pRootJson, "Region", stInfo.stRegion);
-    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.field(pRootJson, "ObjectOccup", stInfo.nObjectOccup);
 }
 
 void Convert::deal(Json::Object *pRootJson, Alarm::QueueCrowdingDetection_S &stInfo, bool bOutStruct)
@@ -802,7 +802,7 @@ void Convert::deal(Json::Object *pRootJson, Alarm::QueueCrowdingDetection_S &stI
 
     Convert::CConvert convert(bOutStruct);
     convert.field(pRootJson, "Enable", stInfo.bEnable);
-    convert.structure(pRootJson, "Rule", stInfo.stRule);
+    convert.structure(pRootJson, "Rule", stInfo.aRule);
     convert.structure(pRootJson, stInfo.aAlarmTime);
     convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
 }
@@ -907,6 +907,24 @@ void Convert::deal(Json::Object *pRootJson, Alarm::PetRecognition_S &stInfo, boo
     convert.structure(pRootJson, stInfo.aAlarmTime);
     convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
 }
+#if CAP_AI_PET_LEASH
+/* 人宠共存识别相关 */
+void Convert::deal(Json::Object *pRootJson, Alarm::PetLeash_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+#endif
 void Convert::deal(Json::Object *pRootJson, Alarm::TargetLibInfos_S &TargetLibInfos, bool bOutStruct)
 {
     if (!pRootJson)
@@ -1456,7 +1474,7 @@ void Convert::deal(Json::Object *pRootJson, Alarm::OpenFlameLeaveDetection_S &st
 
     Convert::CConvert convert(bOutStruct);
     convert.field(pRootJson, "Enable", stInfo.bEnable);
-    convert.structure(pRootJson, "Rule", stInfo.stRule);
+    convert.structure(pRootJson, "Rule", stInfo.aRule);
     convert.structure(pRootJson, stInfo.aAlarmTime);
     convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
 }
@@ -2734,4 +2752,301 @@ void Convert::deal(Json::Object *pRootJson, Alarm::MouseDetection_S &stInfo, boo
     convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
 }
 
+#ifdef CAP_SCENE_SAFE_CAMPUS
+/*后厨清洗穿戴相关 */
+void Convert::deal(Json::Object *pRootJson, Alarm::KitchenCleaningClothingComplianceRule_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::KitchenCleaningClothingCompliance_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.structure(pRootJson, "Rule", stInfo.stRule);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+} 
+
+/*楼道拥堵相关 */
+void Convert::deal(Json::Object *pRootJson, Alarm::CorridorCrowdingRule_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.field(pRootJson, "ObjectOccup", stInfo.nObjectOccup);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::CorridorCrowdingDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.structure(pRootJson, "Rule", stInfo.aRule);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+
+#endif
+
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+void Convert::deal(Json::Object *pRootJson, Alarm::SopStepDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::ScaleReadingDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::SurfaceDefectDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::InstrumentDisplayDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::PackageZoneDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::PetLeashDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::ShelfPlacementDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+}
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+void Convert::deal(Json::Object *pRootJson, Alarm::WorkUniformDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::StorageSlotGoodsDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+
+void Convert::deal(Json::Object *pRootJson, Alarm::EmptyPalletDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief   吧台卫生情况检查单区域规则的 JSON 双向转换
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param [in,out] pRootJson  JSON 根对象，bOutStruct 为真时读取，否则写入
+ * @param [in,out] stInfo     吧台区域规则，含区域名字与区域定义
+ * @param [in]     bOutStruct 真表示 JSON 转结构体，假表示结构体转 JSON
+ * @return  无返回值
+ * @note    区域名字随区域一并下发与回显，用于区分同一事件下的多块吧台区域
+ */
+void Convert::deal(Json::Object *pRootJson, Alarm::BarCounterHygieneRule_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Name", stInfo.strName);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+}
+
+/**
+ * @brief   客流热力统计配置的 JSON 双向转换
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param [in,out] pRootJson  JSON 根对象，bOutStruct 为真时读取，否则写入
+ * @param [in,out] stInfo     客流热力统计配置
+ * @param [in]     bOutStruct 真表示 JSON 转结构体，假表示结构体转 JSON
+ * @return  无返回值
+ */
+void Convert::deal(Json::Object *pRootJson, Alarm::FlowHeatStatisticsDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+
+/**
+ * @brief   吧台卫生情况检查配置的 JSON 双向转换
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param [in,out] pRootJson  JSON 根对象，bOutStruct 为真时读取，否则写入
+ * @param [in,out] stInfo     吧台卫生情况检查配置
+ * @param [in]     bOutStruct 真表示 JSON 转结构体，假表示结构体转 JSON
+ * @return  无返回值
+ * @note    区域规则以 Rule 数组下发，兼容单个 Rule 对象的历史写法
+ */
+void Convert::deal(Json::Object *pRootJson, Alarm::BarCounterHygieneDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    if (bOutStruct)
+    {
+        stInfo.aRule.clear();
+        Json::Object *pRule = Json::get(pRootJson, "Rule");
+        if (cJSON_IsArray(pRule))
+        {
+            convert.structure(pRootJson, "Rule", stInfo.aRule);
+        }
+        else if (cJSON_IsObject(pRule))
+        {
+            Alarm::BarCounterHygieneRule_S rule;
+            convert.structure(pRule, rule);
+            stInfo.aRule.push_back(rule);
+        }
+    }
+    else
+    {
+        convert.structure(pRootJson, "Rule", stInfo.aRule);
+    }
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+void Convert::deal(Json::Object *pRootJson, Alarm::DamageDetection_S &stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    Convert::CConvert convert(bOutStruct);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, stInfo.aAlarmTime);
+    convert.structure(pRootJson, "LinkageMode", stInfo.stLinkageList);
+}
 #endif

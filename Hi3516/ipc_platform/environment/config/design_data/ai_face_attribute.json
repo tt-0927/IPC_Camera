@@ -1,0 +1,32 @@
+{
+    "version": "v1.0.1",
+    "model": "Attribute",
+    "notes": "人脸属性识别",
+    "model_path": "/opt/cam/model/Hi3516CV610_resnet18_FaceAttribute_192_192_V3.0.om",
+    "pre_process": {
+        "size": [
+            192,
+            192
+        ],
+        "channel": 3,
+        "type": "YVU420SP",
+        "mean": [123.675, 116.28, 103.53],
+        "std": [58.395, 57.12, 57.375],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "hi3516cv610"
+    },
+    "post_precess": {
+        "confidence": 0.25,
+        "cls_num":15,
+        "cls_group":[
+            [0], 
+            [1, 2, 3, 4], 
+            [5], 
+            [6], 
+            [7], 
+            [8, 9, 10, 11, 12, 13, 14]
+        ]
+    }
+}

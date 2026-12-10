@@ -60,20 +60,27 @@ int build_profile(ISP::IspCapabilityProfile_S &stProfile)
 {
     /* 清空输出，失败重试时不能沿用上一轮更宽的能力画像。 */
     stProfile = ISP::IspCapabilityProfile_S();
-#if !CAP_LIGHT_WHITE_ONLY || CAP_ISP_IR_SWITCH
-    /* ! 当前RV1126B适配只允许白光-only画像；宏变化时必须先补齐红外/IR-CUT平台实现。 */
-    return ERR_UNSUPPORT;
+#if (CAP_ISP_IR_SWITCH && !CAP_LIGHT_WHITE_ONLY) || (CAP_LIGHT_WHITE_ONLY && !CAP_ISP_IR_SWITCH)
+#if CAP_ISP_IR_SWITCH
+    /* TV-3882H：具备红外补光与IR-CUT，声明红外能力和夜间红外运行场景。 */
+    stProfile.bSupportIrCut = true;
+    stProfile.bWhiteOnly = false;
+    stProfile.bSupportRedLight = true;
 #else
-    /* RV1126B两款产品均只有白光灯，不得把红外或IR-CUT能力泄漏给共享策略。 */
+    /* 白光-only产品只有白光灯，不得把红外或IR-CUT能力泄漏给共享策略。 */
     stProfile.bSupportIrCut = false;
     stProfile.bWhiteOnly = true;
     stProfile.bSupportRedLight = false;
+#endif
 
     fill_user_percent_range(stProfile.stBrightness);
     fill_user_percent_range(stProfile.stContrast);
     fill_user_percent_range(stProfile.stSaturation);
     fill_user_percent_range(stProfile.stSharpness);
     fill_user_percent_range(stProfile.stWhiteLightLevel);
+#if CAP_ISP_IR_SWITCH
+    fill_user_percent_range(stProfile.stRedLightLevel);
+#endif
     fill_supported_range(stProfile.stDayNightSensitivity,
                          DAY_NIGHT_SENSITIVITY_MIN,
                          DAY_NIGHT_SENSITIVITY_MAX,
@@ -85,11 +92,15 @@ int build_profile(ISP::IspCapabilityProfile_S &stProfile)
                          ISP_USER_PARAM_STEP,
                          DAY_NIGHT_FILTER_TIME_DEFAULT);
 
-    /* RV1126B夜间始终保持全彩IQ；只允许共享状态机输出白光或关灯运行场景。 */
+    /* 白光-only机型只允许白光/关灯夜间场景；TV-3882H额外允许红外与智能补光。 */
     stProfile.vecSupportedRuntimeScenes = {
         ISP::IspRuntimeScene_E::DAY,
         ISP::IspRuntimeScene_E::NIGHT_WHITE,
         ISP::IspRuntimeScene_E::NIGHT_LIGHT_OFF,
+#if CAP_ISP_IR_SWITCH
+        ISP::IspRuntimeScene_E::NIGHT_IR,
+        ISP::IspRuntimeScene_E::NIGHT_SMART,
+#endif
     };
 
     /* info: 仅声明RK AIQ当前已实现的曝光、背光、AWB、降噪和镜像范围。 */
@@ -128,6 +139,9 @@ int build_profile(ISP::IspCapabilityProfile_S &stProfile)
                                              ISP::SCENE_LOWLIGHT, ISP::SCENE_CUSTOM1,    ISP::SCENE_CUSTOM2 };
 
     return IspCapabilityValidator_NS::validate_profile(stProfile);
+#else
+    /* ! 能力宏组合非法：禁止构建画像，避免能力与板级实现不一致。 */
+    return ERR_UNSUPPORT;
 #endif
 }
 } // namespace Rv1126bIspCapabilityBuilder_NS

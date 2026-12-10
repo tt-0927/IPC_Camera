@@ -8,6 +8,7 @@
  */
 
 #include <algorithm>
+#include <set>
 #include <sys/stat.h>
 #include <ostream>
 #include <iostream>
@@ -21,6 +22,7 @@
 #include "network_convert.h"
 #include "convert_interface.h"
 #include "path_define.h"
+#include "IpcRet.h"
 
 CUpnpManage::CUpnpManage() : m_upnpFile(UPNP_CONFIG_FILE), m_portFile(PORT_CONFIG_FILE)
 {
@@ -34,6 +36,95 @@ bool CUpnpManage::file_exists(const std::string &strFilename)
 {
     struct stat stFile;
     return (stat(strFilename.c_str(), &stFile) == 0) && S_ISREG(stFile.st_mode);
+}
+
+/* 端口类型转中文名，日志和状态打印给现场调试看 */
+static const char *port_type_name(Network::PortType_E enPortType)
+{
+    switch (enPortType)
+    {
+    case Network::PortType_E::HTTP_PORT_TYPE:
+        return "HTTP端口";
+    case Network::PortType_E::RTSP_PORT_TYPE:
+        return "RTSP端口";
+    case Network::PortType_E::HTTPS_PORT_TYPE:
+        return "HTTPS端口";
+    case Network::PortType_E::SERVER_PORT_TYPE:
+        return "服务端口";
+    default:
+        return "未知端口类型";
+    }
+}
+
+void CUpnpManage::set_auto_extern_port(std::vector<Network::PortMap_S> &vecPortMap)
+{
+    for (auto &port : vecPortMap)
+    {
+        switch (port.enPortType)
+        {
+        case Network::PortType_E::HTTP_PORT_TYPE:
+            port.nExternPort = UPNP_HTTP_PORT;
+            break;
+        case Network::PortType_E::RTSP_PORT_TYPE:
+            port.nExternPort = UPNP_RTSP_PORT;
+            break;
+        case Network::PortType_E::HTTPS_PORT_TYPE:
+            port.nExternPort = UPNP_HTTPS_PORT;
+            break;
+        case Network::PortType_E::SERVER_PORT_TYPE:
+            port.nExternPort = UPNP_SERVER_PORT;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+bool CUpnpManage::is_supported_port_type(Network::PortType_E enPortType) const
+{
+    return std::any_of(m_currentConfig.portMap.begin(),
+                       m_currentConfig.portMap.end(),
+                       [enPortType](const Network::PortMap_S &stPort)
+                       {
+                           return stPort.enPortType == enPortType;
+                       });
+}
+
+int CUpnpManage::check_port_map(const Network::PortMapConfig_S &stPortMapConfig)
+{
+    /* 关闭映射时不校验：否则界面上残留的重复端口会把关闭操作一起卡住，用户没法改回合法值 */
+    if (!stPortMapConfig.bEnablePortMap)
+    {
+        return OK;
+    }
+
+    std::set<int> setExternPort;
+    for (const auto &port : stPortMapConfig.portMap)
+    {
+        /* 设备侧没有这类端口的内部端口，不会真下发映射，也就不参与重复校验 */
+        if (!is_supported_port_type(port.enPortType))
+        {
+            continue;
+        }
+
+        if (port.nExternPort < 1 || port.nExternPort > 65535)
+        {
+            dlog_error("外部端口超出范围，%s 外部端口:%d 合法范围:1-65535", port_type_name(port.enPortType), port.nExternPort);
+            return ERR_PARAM;
+        }
+
+        /* 网关上"外部端口+协议"是映射条目的唯一键，协议固定为 TCP，所以同一外部端口只能出现一次 */
+        if (!setExternPort.insert(port.nExternPort).second)
+        {
+            dlog_error("外部端口重复，%s 外部端口:%d；同一外部端口只能映射一个内部服务，"
+                       "重复时网关上后一次映射会覆盖前一次，导致前面的服务无法从外网访问",
+                       port_type_name(port.enPortType),
+                       port.nExternPort);
+            return ERR_WEB_PORT_MAP_REPEAT;
+        }
+    }
+
+    return OK;
 }
 
 /* 静态函数-完成命令回调 */
@@ -66,7 +157,7 @@ void CUpnpManage::print_status()
     std::cout << "\n端口映射配置：" << std::endl;
     for (const auto &port : m_currentConfig.portMap)
     {
-        std::cout << "类型:" << port.nPortType << " 外埠:" << port.nExternPort << "->内埠:" << port.nInternalPort
+        std::cout << "类型:" << port_type_name(port.enPortType) << " 外埠:" << port.nExternPort << "->内埠:" << port.nInternalPort
                   << " 状态:" << (port.nStatus ? "已映射" : "未映射") << " 外部IP:" << port.externIp << std::endl;
     }
 
@@ -86,10 +177,10 @@ void CUpnpManage::print_status()
 
 int CUpnpManage::init()
 {
-    /* 内部端口 */
-    int nHttpPort, nRtspPort, nHttpsPort, nServerPort, nWebServerPort;
-    /* 外部映射端口 */
-    int nEHttpPort, nERtspPort, nEHttpsPort, nEServerPort, nEWebServerPort;
+    /* 内部端口；先给默认值，配置文件缺项时不至于读未初始化的栈内存 */
+    int nHttpPort = UPNP_HTTP_PORT, nRtspPort = UPNP_RTSP_PORT, nHttpsPort = UPNP_HTTPS_PORT, nServerPort = UPNP_SERVER_PORT;
+    /* 外部映射端口，同样给默认值兜底 */
+    int nEHttpPort = UPNP_HTTP_PORT, nERtspPort = UPNP_RTSP_PORT, nEHttpsPort = UPNP_HTTPS_PORT, nEServerPort = UPNP_SERVER_PORT;
     Network::PortConfig_S stPortConfig;
     if (!file_exists(m_upnpFile))
     {
@@ -103,7 +194,6 @@ int CUpnpManage::init()
         nERtspPort = UPNP_RTSP_PORT;
         nEHttpsPort = UPNP_HTTPS_PORT;
         nEServerPort = UPNP_SERVER_PORT;
-        nEWebServerPort = UPNP_WEB_SERVER_PORT;
     }
     else
     {
@@ -115,25 +205,22 @@ int CUpnpManage::init()
         m_currentConfig.nMapType = stConfig.nMapType;
         for (auto &port : stConfig.portMap)
         {
-            if (port.nPortType == Network::HTTP_PORT_TYPE)
+            switch (port.enPortType)
             {
+            case Network::PortType_E::HTTP_PORT_TYPE:
                 nEHttpPort = port.nExternPort;
-            }
-            else if (port.nPortType == Network::RTSP_PORT_TYPE)
-            {
+                break;
+            case Network::PortType_E::RTSP_PORT_TYPE:
                 nERtspPort = port.nExternPort;
-            }
-            else if (port.nPortType == Network::HTTPS_PORT_TYPE)
-            {
+                break;
+            case Network::PortType_E::HTTPS_PORT_TYPE:
                 nEHttpsPort = port.nExternPort;
-            }
-            else if (port.nPortType == Network::SERVER_PORT_TYPE)
-            {
+                break;
+            case Network::PortType_E::SERVER_PORT_TYPE:
                 nEServerPort = port.nExternPort;
-            }
-            else if (port.nPortType == Network::WEB_SERVER_PORT_TYPE)
-            {
-                nEWebServerPort = port.nExternPort;
+                break;
+            default:
+                break;
             }
         }
     }
@@ -146,13 +233,11 @@ int CUpnpManage::init()
         nRtspPort = UPNP_RTSP_PORT;
         nHttpsPort = UPNP_HTTPS_PORT;
         nServerPort = UPNP_SERVER_PORT;
-        nWebServerPort = UPNP_WEB_SERVER_PORT;
 
         stPortConfig.nHttpPort = nHttpPort;
         stPortConfig.nRtspPort = nRtspPort;
         stPortConfig.nHttpsPort = nHttpsPort;
         stPortConfig.nServerPort = nServerPort;
-        stPortConfig.nWebServerPort = nWebServerPort;
         Convert::write_file(m_portFile, stPortConfig);
     }
     else
@@ -163,9 +248,8 @@ int CUpnpManage::init()
         nRtspPort = stPortConfig.nRtspPort;
         nHttpsPort = stPortConfig.nHttpsPort;
         nServerPort = stPortConfig.nServerPort;
-        nWebServerPort = stPortConfig.nWebServerPort;
     }
-    dlog_info("初始化映射端口 http(%d->%d) rtsp(%d->%d) https(%d->%d) server(%d->%d) web_server(%d->%d)",
+    dlog_info("初始化映射端口 http(%d->%d) rtsp(%d->%d) https(%d->%d) server(%d->%d)",
               nHttpPort,
               nEHttpPort,
               nRtspPort,
@@ -173,17 +257,19 @@ int CUpnpManage::init()
               nHttpsPort,
               nEHttpsPort,
               nServerPort,
-              nEServerPort,
-              nWebServerPort,
-              nEWebServerPort);
-    /* 初始化默认端口映射项 */
+              nEServerPort);
+    /* 初始化默认端口映射项；服务端口当前没有本地服务，仅保留默认 8000 的映射槽位 */
     m_currentConfig.portMap = {
-        {       Network::HTTP_PORT_TYPE,      nEHttpPort, UPNP_EMTPY_IP,      nHttpPort, 0 },
-        {       Network::RTSP_PORT_TYPE,      nERtspPort, UPNP_EMTPY_IP,      nRtspPort, 0 },
-        {      Network::HTTPS_PORT_TYPE,     nEHttpsPort, UPNP_EMTPY_IP,     nHttpsPort, 0 },
-        {     Network::SERVER_PORT_TYPE,    nEServerPort, UPNP_EMTPY_IP,    nServerPort, 0 },
-        { Network::WEB_SERVER_PORT_TYPE, nEWebServerPort, UPNP_EMTPY_IP, nWebServerPort, 0 }
+        {  Network::PortType_E::HTTP_PORT_TYPE,  nEHttpPort, UPNP_EMTPY_IP,  nHttpPort, 0 },
+        {  Network::PortType_E::RTSP_PORT_TYPE,  nERtspPort, UPNP_EMTPY_IP,  nRtspPort, 0 },
+        { Network::PortType_E::HTTPS_PORT_TYPE, nEHttpsPort, UPNP_EMTPY_IP, nHttpsPort, 0 },
+        {  Network::PortType_E::SERVER_PORT_TYPE, nEServerPort, UPNP_EMTPY_IP, nServerPort, 0 }
     };
+    /* 老版本固件可能已经存下重复外部端口，配置文件不带校验，这里只告警提示重新保存，不改变原有加载行为 */
+    if (check_port_map(m_currentConfig) != OK)
+    {
+        dlog_error("upnp配置文件中的外部端口存在重复，请在端口映射页面重新保存一份合法配置");
+    }
     int nRet = 0;
     if (m_currentConfig.bEnablePortMap)
     {
@@ -198,37 +284,23 @@ int CUpnpManage::init()
 
 int CUpnpManage::set_port_map(Network::PortMapConfig_S stPortMapConfig)
 {
+    /* 自动映射模式的外部端口由默认值决定；先套用默认值再校验，避免拿界面上的历史值误判重复 */
+    if (stPortMapConfig.bEnablePortMap && stPortMapConfig.nMapType == 1)
+    {
+        set_auto_extern_port(stPortMapConfig.portMap);
+    }
+
+    /* 校验放在改动 m_currentConfig 和网关映射之前：不通过时设备侧配置保持原样 */
+    int nRet = check_port_map(stPortMapConfig);
+    if (nRet != OK)
+    {
+        return nRet;
+    }
+
     /* 开启upnp搜索 */
     if (stPortMapConfig.bEnablePortMap && !m_currentConfig.bEnablePortMap)
     {
         dlog_info("==========开启upnp功能==========");
-        /* 自动映射 */
-        if (stPortMapConfig.nMapType == 1)
-        {
-            for (auto &port : stPortMapConfig.portMap)
-            {
-                if (port.nPortType == Network::HTTP_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_HTTP_PORT;
-                }
-                else if (port.nPortType == Network::RTSP_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_RTSP_PORT;
-                }
-                else if (port.nPortType == Network::HTTPS_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_HTTPS_PORT;
-                }
-                else if (port.nPortType == Network::SERVER_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_SERVER_PORT;
-                }
-                else if (port.nPortType == Network::WEB_SERVER_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_WEB_SERVER_PORT;
-                }
-            }
-        }
         if (stPortMapConfig.bEnablePortMap)
         {
             if (0 == init_upnp())
@@ -274,33 +346,6 @@ int CUpnpManage::set_port_map(Network::PortMapConfig_S stPortMapConfig)
         }
         stop_search();
         deinit();
-        /* 自动映射 */
-        if (stPortMapConfig.nMapType == 1)
-        {
-            for (auto &port : m_currentConfig.portMap)
-            {
-                if (port.nPortType == Network::HTTP_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_HTTP_PORT;
-                }
-                else if (port.nPortType == Network::RTSP_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_RTSP_PORT;
-                }
-                else if (port.nPortType == Network::HTTPS_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_HTTPS_PORT;
-                }
-                else if (port.nPortType == Network::SERVER_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_SERVER_PORT;
-                }
-                else if (port.nPortType == Network::WEB_SERVER_PORT_TYPE)
-                {
-                    port.nExternPort = UPNP_WEB_SERVER_PORT;
-                }
-            }
-        }
         if (stPortMapConfig.bEnablePortMap)
         {
             if (0 == init_upnp())
@@ -329,13 +374,22 @@ int CUpnpManage::set_port_map(Network::PortMapConfig_S stPortMapConfig)
     m_currentConfig.bEnablePortMap = stPortMapConfig.bEnablePortMap;
     m_currentConfig.nMapType = stPortMapConfig.nMapType;
 
-    for (int i = 0; i < stPortMapConfig.portMap.size(); i++)
+    /* 按端口类型对齐写入：客户端行数、顺序都可能变，
+       按类型匹配既能避免 .at(i) 越界抛异常，也不会把类型和端口错位写进别的槽位 */
+    for (const auto &stNewPort : stPortMapConfig.portMap)
     {
-        m_currentConfig.portMap.at(i).nPortType = stPortMapConfig.portMap.at(i).nPortType;
-        m_currentConfig.portMap.at(i).nExternPort = stPortMapConfig.portMap.at(i).nExternPort;
-        m_currentConfig.portMap.at(i).externIp = stPortMapConfig.portMap.at(i).externIp;
-        m_currentConfig.portMap.at(i).nInternalPort = stPortMapConfig.portMap.at(i).nInternalPort;
-        m_currentConfig.portMap.at(i).nStatus = stPortMapConfig.portMap.at(i).nStatus;
+        auto itPort = std::find_if(m_currentConfig.portMap.begin(),
+                                   m_currentConfig.portMap.end(),
+                                   [&stNewPort](const Network::PortMap_S &stPort)
+                                   {
+                                       return stPort.enPortType == stNewPort.enPortType;
+                                   });
+        if (itPort == m_currentConfig.portMap.end())
+        {
+            dlog_warn("客户端下发%s，设备侧暂无对应内部端口配置，本次已忽略", port_type_name(stNewPort.enPortType));
+            continue;
+        }
+        *itPort = stNewPort;
     }
 
     Convert::write_file(UPNP_CONFIG_FILE, m_currentConfig);
@@ -377,7 +431,7 @@ int CUpnpManage::get_port_map(Network::PortMapConfig_S &stPortMapConfig)
     stPortMapConfig.portMap.resize(m_currentConfig.portMap.size());
     for (int i = 0; i < m_currentConfig.portMap.size(); i++)
     {
-        stPortMapConfig.portMap.at(i).nPortType = m_currentConfig.portMap.at(i).nPortType;
+        stPortMapConfig.portMap.at(i).enPortType = m_currentConfig.portMap.at(i).enPortType;
         stPortMapConfig.portMap.at(i).nExternPort = m_currentConfig.portMap.at(i).nExternPort;
         stPortMapConfig.portMap.at(i).externIp = m_currentConfig.portMap.at(i).externIp;
         stPortMapConfig.portMap.at(i).nInternalPort = m_currentConfig.portMap.at(i).nInternalPort;
@@ -510,18 +564,22 @@ int CUpnpManage::add_port_mapping(Network::PortMap_S stPortMap)
     ;
 
     /* 获取端口描述 */
-    auto descIt = PORT_TYPE_DESCRIPTION.find(stPortMap.nPortType);
+    auto descIt = PORT_TYPE_DESCRIPTION.find(stPortMap.enPortType);
     std::string strDescription = (descIt != PORT_TYPE_DESCRIPTION.end()) ? descIt->second : "Custom Service";
+
+    /* 端口号先落到具名 string：临时 string 在数组声明语句结束就析构，直接存 c_str() 会留下悬空指针 */
+    std::string strExternPort = std::to_string(stPortMap.nExternPort);
+    std::string strInternalPort = std::to_string(stPortMap.nInternalPort);
 
     /* 添加端口映射xml参数 */
     const char *pParams[] = { "NewRemoteHost",
                               "",
                               "NewExternalPort",
-                              std::to_string(stPortMap.nExternPort).c_str(),
+                              strExternPort.c_str(),
                               "NewProtocol",
                               UPNP_PROTOCOL,
                               "NewInternalPort",
-                              std::to_string(stPortMap.nInternalPort).c_str(),
+                              strInternalPort.c_str(),
                               "NewInternalClient",
                               strDeviceIp.c_str(),
                               "NewEnabled",
@@ -576,9 +634,10 @@ int CUpnpManage::remove_port_mapping(Network::PortMap_S stPortMap)
         dlog_error("创建删除端口映射响应命令失败");
         return -1;
     }
+    /* 端口号先落到具名 string，避免数组里保存的是临时 string 析构后的悬空指针 */
+    std::string strExternPort = std::to_string(stPortMap.nExternPort);
     /* 删除端口映射xml参数 */
-    const char *pParams[] = { "NewRemoteHost", "",           "NewExternalPort", std::to_string(stPortMap.nExternPort).c_str(),
-                              "NewProtocol",   UPNP_PROTOCOL };
+    const char *pParams[] = { "NewRemoteHost", "", "NewExternalPort", strExternPort.c_str(), "NewProtocol", UPNP_PROTOCOL };
 
     for (size_t i = 0; i < sizeof(pParams) / sizeof(pParams[0]); i += 2)
     {
@@ -1009,7 +1068,9 @@ void CUpnpManage::check_portMapping_status(int nExternalPort)
     IXML_Document *pAction = UpnpMakeAction("GetSpecificPortMappingEntry", device->second.strServiceType.c_str(), 0, nullptr);
     ;
 
-    const char *pParams[] = { "NewRemoteHost", "", "NewExternalPort", std::to_string(nExternalPort).c_str(), "NewProtocol", UPNP_PROTOCOL };
+    /* 端口号先落到具名 string，避免数组里保存的是临时 string 析构后的悬空指针 */
+    std::string strExternPort = std::to_string(nExternalPort);
+    const char *pParams[] = { "NewRemoteHost", "", "NewExternalPort", strExternPort.c_str(), "NewProtocol", UPNP_PROTOCOL };
 
     for (size_t i = 0; i < sizeof(pParams) / sizeof(pParams[0]); i += 2)
     {

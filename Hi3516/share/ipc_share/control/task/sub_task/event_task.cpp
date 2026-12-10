@@ -3,8 +3,8 @@
  * @Author       : huangjunda
  * @Date         : 2025-04-29 09:54:27
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-13 14:29:53
- * @Description  : 事件任务
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 事件任务：智能事件开关、事件资源与模型依赖检查、事件配置读写
  * @修改记录     : 2026-09-08，Codex，逆行识别仅允许两个单向方向。
  */
 
@@ -32,6 +32,11 @@
 #include "time_utils.h"
 #endif
 
+#include "log_handler.h"
+#if CAP_ALGO_MODEL
+#include "algo_model.h"
+#endif
+
 #if CAP_LOCAL_STORAGE
 /* 回放播放地址：SD 卡状态、本机 IP 与录像文件查找 */
 #include "posix_fs.h"
@@ -40,6 +45,18 @@
 #include "replay_define.h"
 #include "find_record_file.h"
 #endif
+
+/* 写操作日志（本文件智能事件配置 handler 共用）：操作者 + 子类型即可定位一条操作记录。
+ * 操作日志不随 CAP_LOCAL_STORAGE 裁剪，宏外的 42 处调用要求定义无条件存在。 */
+static void write_event_operation_log(const std::string &strUser, const std::string &strUserIp, Log::Action_E enAction)
+{
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = strUser;
+    stLogInfo.host = strUserIp;
+    stLogInfo.nAction = enAction;
+    LogHandler::instance()->write(stLogInfo);
+}
 
 #define ERR_EVENT_RESOURCE_CONFLICT -305
 
@@ -70,6 +87,9 @@ static void helper_convert_to_status(const Event::AlgorithmConfig_S& algo, Event
     status.bFaceCapture = algo.nEnFaceCapture;
 #endif
     status.bPetRecognition = algo.nEnPetRecognition;
+#if CAP_AI_PET_LEASH
+    status.bPetLeash = algo.nEnPetLeash;
+#endif
     status.bFaceCompare = algo.nEnFaceCompare;
     #ifdef SCENE_INTELLIGENCE
     status.bSleepOnDuty = algo.nEnSleepOnDuty;
@@ -113,6 +133,10 @@ static void helper_convert_to_status(const Event::AlgorithmConfig_S& algo, Event
     status.bSocialRelationshipAnalysis = algo.nSocialRelationshipAnalysis;
     status.bKitchenClothingCompliance = algo.nKitchenClothingCompliance;
     status.bMouseDetection = algo.nMouseDetection;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    status.bKitchenCleaningClothingCompliance = algo.nKitchenCleaningClothingCompliance;
+    status.bCorridorCrowding = algo.nCorridorCrowding;
+#endif
     #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
     status.bSmokeFire = algo.nEnSmokeFire;
@@ -148,6 +172,9 @@ static const char* get_event_type_name(Event::Type_E type) {
         case Event::Type::FACE_DETECT: return "FACE_DETECT";
         case Event::Type::FACE_RECOGNITION: return "FACE_RECOGNITION";
         case Event::Type::PET_RECOGNITION: return "PET_RECOGNITION";
+#if CAP_AI_PET_LEASH
+        case Event::Type::PET_LEASH: return "PET_LEASH";
+#endif
         case Event::Type::FACE_LIB: return "FACE_LIB";
         case Event::Type::FACE_CAPTURE: return "FACE_CAPTURE";
 
@@ -170,8 +197,12 @@ static const char* get_event_type_name(Event::Type_E type) {
         case Event::Type::KITCHEN_UNRELATED_PERSON_ENTRY: return "KITCHEN_UNRELATED_PERSON_ENTRY";
         case Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE: return "ACCESS_CONTROL_ABNORMAL_PASSAGE";
         case Event::Type::SOCIAL_RELATIONSHIP_ANALYSIS: return "SOCIAL_RELATIONSHIP_ANALYSIS";
-        case Event::Type::KITCHEN_CLOTHING_COMPLIANCE: return "KITCHEN_CLOTHING_COMPLIANCE";
         case Event::Type::MOUSE_INFESTATION: return "MOUSE_INFESTATION";
+        case Event::Type::KITCHEN_CLOTHING_COMPLIANCE: return "KITCHEN_CLOTHING_COMPLIANCE";
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Event::Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE: return "KITCHEN_CLEANING_CLOTHING_COMPLIANCE";
+        case Event::Type::CORRIDOR_CROWDING: return "CORRIDOR_CROWDING";
+#endif
         default: return "UNKNOWN";
     }
 }
@@ -272,6 +303,10 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         case Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE: already_in_target_state = (oldStatus.bAccessControlAbnormalPassage == bEnable); break;
         case Event::Type::SOCIAL_RELATIONSHIP_ANALYSIS: already_in_target_state = (oldStatus.bSocialRelationshipAnalysis == bEnable); break;
         case Event::Type::KITCHEN_CLOTHING_COMPLIANCE: already_in_target_state = (oldStatus.bKitchenClothingCompliance == bEnable); break;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Event::Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE: already_in_target_state = (oldStatus.bKitchenCleaningClothingCompliance == bEnable); break;
+        case Event::Type::CORRIDOR_CROWDING: already_in_target_state = (oldStatus.bCorridorCrowding == bEnable); break;
+#endif
         case Event::Type::FIGHT_DETECTION: already_in_target_state = (oldStatus.bFightDetection == bEnable); break;
         case Event::Type::MOUSE_INFESTATION: already_in_target_state = (oldStatus.bMouseDetection == bEnable); break;
         case Event::Type::OPEN_FLAME_LEAVE: already_in_target_state = (oldStatus.bOpenFlameLeave == bEnable); break;
@@ -299,6 +334,9 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         case Event::Type::FACE_DETECT: already_in_target_state = (oldStatus.bFaceDetect == bEnable); break;
         case Event::Type::FACE_RECOGNITION: already_in_target_state = (oldStatus.bFaceRecognition == bEnable); break;
         case Event::Type::PET_RECOGNITION: already_in_target_state = (oldStatus.bPetRecognition == bEnable); break;
+#if CAP_AI_PET_LEASH
+        case Event::Type::PET_LEASH: already_in_target_state = (oldStatus.bPetLeash == bEnable); break;
+#endif
         case Event::Type::FACE_LIB: already_in_target_state = (oldStatus.bFaceLib == bEnable); break;
         case Event::Type::FACE_CAPTURE: already_in_target_state = (oldStatus.bFaceCapture == bEnable); break;
 #if CAP_AI_PEOPLE_STATISTICS
@@ -350,6 +388,22 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         }
         
         dlog_debug("[check_analytics_resource] 事件 %s 在可启用列表中，资源检查通过", get_event_type_name(enable_type));
+
+#if CAP_ALGO_MODEL
+        /* 与 4033 同一套预检：新开启的事件缺模型时拒绝 */
+        Event::SmartEventEnableStatus_S stPreNew = oldStatus;
+        if (AlgoModel::setEventEnabled(stPreNew, (int)enable_type, bEnable))
+        {
+            AlgoModel::MissingList_S stMissing;
+            const int nPreRet = AlgoModel::precheck(oldStatus, stPreNew, stMissing);
+            if (nPreRet != OK)
+            {
+                dlog_error("[check_analytics_resource] 事件 %s 缺少模型依赖（%d）",
+                           get_event_type_name(enable_type), nPreRet);
+                return nPreRet;
+            }
+        }
+#endif
     } else {
         dlog_debug("[check_analytics_resource] 禁用事件，直接允许");
     }
@@ -402,6 +456,10 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         case Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE: newStatus.bAccessControlAbnormalPassage = bEnable; break;
         case Event::Type::SOCIAL_RELATIONSHIP_ANALYSIS: newStatus.bSocialRelationshipAnalysis = bEnable; break;
         case Event::Type::KITCHEN_CLOTHING_COMPLIANCE: newStatus.bKitchenClothingCompliance = bEnable; break;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Event::Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE: newStatus.bKitchenCleaningClothingCompliance = bEnable; break;
+        case Event::Type::CORRIDOR_CROWDING: newStatus.bCorridorCrowding = bEnable; break;
+#endif
         case Event::Type::FIGHT_DETECTION: newStatus.bFightDetection = bEnable; break;
         case Event::Type::MOUSE_INFESTATION: newStatus.bMouseDetection = bEnable; break;
         case Event::Type::OPEN_FLAME_LEAVE: newStatus.bOpenFlameLeave = bEnable; break;
@@ -429,6 +487,9 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         case Event::Type::FACE_DETECT: newStatus.bFaceDetect = bEnable; break;
         case Event::Type::FACE_RECOGNITION: newStatus.bFaceRecognition = bEnable; break;
         case Event::Type::PET_RECOGNITION: newStatus.bPetRecognition = bEnable; break;
+#if CAP_AI_PET_LEASH
+        case Event::Type::PET_LEASH: newStatus.bPetLeash = bEnable; break;
+#endif
         case Event::Type::FACE_LIB: newStatus.bFaceLib = bEnable; break;
         case Event::Type::FACE_CAPTURE: newStatus.bFaceCapture = bEnable; break;
 
@@ -436,7 +497,6 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
         case Event::Type::PEOPLE_FLOW_STATISTICS: newStatus.bPeopleFlowStatistics = bEnable; break;
         case Event::Type::PEOPLE_DENSITY_DETECTION: newStatus.bPeopleDensityDetection = bEnable; break;
 #endif
-
         case Event::Type::FACE_COMPARE: newStatus.bFaceCompare = bEnable; break;
         default: break; 
     }
@@ -459,6 +519,55 @@ static int check_analytics_resource(const Event::Type_E enable_type, const bool 
 
     return 0;
 }
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING || CAP_SCENE_SMART_RETAIL
+template <typename TConfig>
+static int save_switch_only_event_config(const Event::Type_E enEventType, const TConfig &stInfo)
+{
+    TConfig stPrevious;
+    int nRet = CEventConfigure::instance()->get_configure(stPrevious);
+    if (nRet != 0)
+    {
+        return nRet;
+    }
+
+    Alarm::EventSchedule_S stPreviousSchedule;
+    stPreviousSchedule.enEventType = enEventType;
+    if (CEventConfigure::instance()->get_configure(stPreviousSchedule) != 0)
+    {
+        stPreviousSchedule.bStatus = stPrevious.bEnable;
+        if (stPrevious.bEnable)
+        {
+            stPreviousSchedule.defenseTime.assign(7, std::vector<Common::SchedTime_S>(1));
+        }
+    }
+
+    nRet = CEventConfigure::instance()->set_configure(stInfo);
+    if (nRet != 0)
+    {
+        return nRet;
+    }
+
+    Alarm::EventSchedule_S stEventSchedule;
+    stEventSchedule.enEventType = enEventType;
+    stEventSchedule.bStatus = stInfo.bEnable;
+    if (stInfo.bEnable)
+    {
+        stEventSchedule.defenseTime.assign(7, std::vector<Common::SchedTime_S>(1));
+    }
+    nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
+    if (nRet != 0)
+    {
+        const int nConfigRestore = CEventConfigure::instance()->set_configure(stPrevious);
+        const int nScheduleRestore = CEventConfigure::instance()->set_configure(stPreviousSchedule);
+        dlog_error("开关型事件配置保存失败: event=%d, ret=%d, restore_config=%d, restore_schedule=%d",
+                   static_cast<int>(enEventType), nRet, nConfigRestore, nScheduleRestore);
+    }
+
+    CEventManage::instance()->update_event_schedule();
+    return nRet;
+}
+#endif
 
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_GARBAGE_DETECT
 /*
@@ -664,6 +773,12 @@ void Task::Event::SetMotionDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置移动侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_MOTION);
+    }
     result(nRet);
 }
 
@@ -709,6 +824,12 @@ void Task::Event::SetHideAlarmInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置遮挡报警 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_OCCLUSION);
+    }
     result(nRet);
 }
 
@@ -739,6 +860,9 @@ void Task::Event::SetAbnormalAlarmInfo::handle()
     /* 将联动配置同步到异常检测器，检测线程不受影响持续运行 */
     CAbnormalDetector::instance()->update_linkage_config(stInfo.enAbnormalType, stInfo.stLinkageList);
 
+
+    /* 操作日志-远程配置异常报警 */
+    write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_ANOMALY);
     result(OK);
 }
 
@@ -773,6 +897,12 @@ void Task::Event::SetAudioAlarmInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置声音报警输出 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_AUDIO_ALARM_OUTPUT);
+    }
     result(nRet);
 }
 
@@ -782,6 +912,12 @@ void Task::Event::EditAudioAlarmCustomInfo::handle()
     Alarm::CustomOperation_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
     int nRet = CEventAlarm::instance()->edit_audioAlarmCustom_info(stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置声音报警输出 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_AUDIO_ALARM_OUTPUT);
+    }
     result(nRet);
 }
 
@@ -806,6 +942,12 @@ void Task::Event::SetAudioAlarmCustomInfo::handle()
     Alarm::CustomOperation_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
     int nRet = CEventAlarm::instance()->set_audioAlarmCustom_info(stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置声音报警输出 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_AUDIO_ALARM_OUTPUT);
+    }
     result(nRet);
 }
 
@@ -848,6 +990,12 @@ void Task::Event::SetIoInputInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置报警输入 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_ALARM_INPUT);
+    }
     result(nRet);
 }
 
@@ -892,6 +1040,12 @@ void Task::Event::SetIoOutputInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置报警输出 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_ALARM_OUTPUT);
+    }
     result(nRet);
 }
 
@@ -927,8 +1081,13 @@ void Task::Event::SetFlashAlarmInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置闪光报警灯输出 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_FLASH_ALARM);
+    }
     result(nRet);
-  
 }
 
 /**
@@ -995,6 +1154,12 @@ void Task::Event::SetPirAlarmInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置 PIR 报警 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_PIR);
+    }
     result(nRet);
 }
 
@@ -1068,6 +1233,12 @@ void Task::Event::SetBoundaryDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置越界侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_LINE_CROSSING);
+    }
     result(nRet);
 }
 
@@ -1123,6 +1294,12 @@ void Task::Event::SetFieldDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置区域入侵侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_INTRUSION);
+    }
     result(nRet);
 }
 
@@ -1172,6 +1349,12 @@ void Task::Event::SetEnterRegionDetectInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置进入区域侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_ENTER_REGION);
+    }
     result(nRet);
 }
 
@@ -1221,6 +1404,12 @@ void Task::Event::SetLeaveRegionDetectInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置离开区域侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_LEAVE_REGION);
+    }
     result(nRet);
 }
 
@@ -1264,6 +1453,12 @@ void Task::Event::SetAudioAnomalyInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置音频异常侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_AUDIO_ANOMALY);
+    }
     result(nRet);
 }
 
@@ -1323,6 +1518,12 @@ void Task::Event::SetSceneChangeInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置场景变更侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_SCENE_CHANGE);
+    }
     result(nRet);
 }
 
@@ -1476,6 +1677,12 @@ void Task::Event::SetFaceDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置人脸侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_FACE_DETECT);
+    }
     result(nRet);
 }
 
@@ -1557,6 +1764,12 @@ void Task::Event::SetFaceCaptureInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置人脸抓拍 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_FACE_CAPTURE);
+    }
     result(nRet);
 }
 #endif
@@ -1606,6 +1819,12 @@ void Task::Event::SetLoiteringDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置徘徊侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_LOITERING);
+    }
     result(nRet);
 }
 
@@ -1654,6 +1873,12 @@ void Task::Event::SetCrowdGatheringInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置人员聚集侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_CROWD_GATHERING);
+    }
     result(nRet);
 }
 
@@ -1702,6 +1927,12 @@ void Task::Event::SetParkDetectionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置停车侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_PARKING);
+    }
     result(nRet);
 }
 
@@ -1750,6 +1981,12 @@ void Task::Event::SetUnattendedObjectInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置物品遗留侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_UNATTENDED_OBJECT);
+    }
     result(nRet);
 }
 
@@ -1798,6 +2035,12 @@ void Task::Event::SetObjectRemovalInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置物品拿取侦测 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_OBJECT_REMOVAL);
+    }
     result(nRet);
 }
 
@@ -1843,9 +2086,68 @@ void Task::Event::SetPetRecognitionInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置宠物识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_PET_RECOGNITION);
+    }
     result(nRet);
 }
 
+#if CAP_AI_PET_LEASH
+/* 获取人宠共存识别信息 */
+void Task::Event::GetPetLeashInfo::handle()
+{
+    Alarm::PetLeash_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+/* 设置人宠共存识别信息 */
+void Task::Event::SetPetLeashInfo::handle()
+{
+    Alarm::PetLeash_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    /* 检查智能事件资源冲突（本事件为独立事件，不与其它智能事件互斥） */
+    int ret = check_analytics_resource(::Event::Type::PET_LEASH, stInfo.bEnable);
+    if (ret != 0) {
+        result(ret);
+        return;
+    }
+    /* 参数有效性判断 */
+    if (stInfo.nSensitivity < 1 || stInfo.nSensitivity > 100)
+    {
+        dlog_error("设置人宠共存识别信息参数错误");
+        result(ERR_WEB_PARAM);
+        return;
+    }
+    /* 坐标有效性判断 */
+    if (!stInfo.stRegion.IsValid())
+    {
+        dlog_error("设置人宠共存识别信息的区域绘制异常");
+        result(ERR_WEB_REGION);
+        return;
+    }
+    CEventConfigure::instance()->set_configure(stInfo);
+
+    /* 更新事件布防时间 */
+    Alarm::EventSchedule_S stEventSchedule;
+    stEventSchedule.enEventType = ::Event::Type_E::PET_LEASH;
+    stEventSchedule.bStatus = stInfo.bEnable;
+    stEventSchedule.defenseTime = stInfo.aAlarmTime;
+    int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
+    CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置人宠共存识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_PET_LEASH);
+    }
+    result(nRet);
+}
+
+#endif
 #if CAP_AI_FACE_COMPARE
 /*人脸获取比对设置*/
 void Task::Event::GetFaceCompareInfo::handle()
@@ -1875,6 +2177,12 @@ void Task::Event::SetFaceCompareInfo::handle()
     stEventSchedule.defenseTime = stInfo.aAlarmTime;
     int nRet = CEventConfigure::instance()->set_configure(stEventSchedule);
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置目标比对 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_TARGET_COMPARE_CONFIG);
+    }
     result(nRet);
 }
 
@@ -1914,6 +2222,12 @@ void Task::Event::SetFaceCaptureOverlayInfo::handle()
     }
 
 exit:
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置人脸抓拍叠加信息 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_FACE_CAPTURE_OVERLAY);
+    }
     result(nRet);
 }
 #if CAP_AI_FACE_COMPARE
@@ -1938,6 +2252,12 @@ void Task::Event::AddTargetLib::handle()
         stEventSchedule.defenseTime = aAlarmTime;
         CEventConfigure::instance()->set_configure(stEventSchedule);
         CEventManage::instance()->update_event_schedule();
+    }
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程创建目标比对库 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CREATE_TARGET_DB);
     }
     result(nRet);
 }
@@ -1970,6 +2290,12 @@ void Task::Event::DelTargetLib::handle()
         stInfo.TargetLibInfos.Similarity = 0.0f;
         CEventConfigure::instance()->set_configure(stInfo);
     }
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程删除目标比对库 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_DEL_TARGET_DB);
+    }
     result(nRet);
 }
 /* 设置目标库 */
@@ -1979,6 +2305,12 @@ void Task::Event::SetTargetLib::handle()
     CEventManage::instance()->send_algo_controlData(AC_SET_TARGET_LIB,
                                                     m_taskData.c_str(),&nRet);
     
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程修改目标比对库 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_MODIFY_TARGET_DB);
+    }
     result(nRet);
 }
 /* 获取目标库 */
@@ -2000,6 +2332,9 @@ void Task::Event::AddFaceInfo::handle()
     CEventManage::instance()->send_algo_controlData(AC_ADD_FACE_INFO,
                                                     m_taskData.c_str(),pData.get());
 
+
+    /* 操作日志-远程导入目标图片 */
+    write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_IMPORT_TARGET_IMG);
     result(*pData);
 }
 /* 删除人脸信息 */
@@ -2009,6 +2344,12 @@ void Task::Event::DelFaceInfo::handle()
     CEventManage::instance()->send_algo_controlData(AC_DEL_FACE_INFO,
             m_taskData.c_str());
 
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程删除目标图片 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_DEL_TARGET_IMG);
+    }
     result(nRet);
 }
 /* 设置人脸信息 */
@@ -2018,6 +2359,12 @@ void Task::Event::SetFaceInfo::handle()
 
     CEventManage::instance()->send_algo_controlData(AC_SET_FACE_INFO,
         m_taskData.c_str());
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程修改目标图片 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_MODIFY_TARGET_IMG);
+    }
     result(nRet);
 }
 /* 获取人脸信息 */
@@ -2036,6 +2383,12 @@ void Task::Event::DelFaceFile::handle()
     CEventManage::instance()->send_algo_controlData(AC_DEL_FACE_FILE,
         m_taskData.c_str(),
         &nRet);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程删除目标图片 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_DEL_TARGET_IMG);
+    }
     result(nRet);
 }
 #endif
@@ -2856,7 +3209,14 @@ void Task::Event::SetFenceClimbingInfo::handle()
         }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::FENCE_CLIMBING, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::FENCE_CLIMBING, stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置翻越围栏识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_FENCE_CLIMBING);
+    }
+    result(nRet);
 }
 
 void Task::Event::GetLeavePostInfo::handle()
@@ -2941,6 +3301,12 @@ void Task::Event::SetLeavePostInfo::handle()
                    nRet, nConfigRestore, nScheduleRestore);
     }
     CEventManage::instance()->update_event_schedule();
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置离岗识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_LEAVE_POST);
+    }
     result(nRet);
 }
 
@@ -2968,7 +3334,13 @@ void Task::Event::SetIllegalLaneChangeInfo::handle()
 
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::ILLEGAL_LANE_CHANGE, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::ILLEGAL_LANE_CHANGE, stInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置违规变道识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_ILLEGAL_LANE_CHANGE);
+    }
+    result(nRet);
 
 }
 
@@ -3033,7 +3405,14 @@ void Task::Event::SetReverseDirectionInfo::handle()
         }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::REVERSE_DIRECTION, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::REVERSE_DIRECTION, stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置逆行识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_REVERSE_DIRECTION);
+    }
+    result(nRet);
 }
 
 void Task::Event::GetNonMotorVehicleIntrusionInfo::handle()
@@ -3065,7 +3444,14 @@ void Task::Event::SetNonMotorVehicleIntrusionInfo::handle()
         }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::NON_MOTOR_VEHICLE_INTRUSION, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::NON_MOTOR_VEHICLE_INTRUSION, stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置非机动车闯入识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_NON_MOTOR_INTRUSION);
+    }
+    result(nRet);
 }
 
 void Task::Event::GetEmergencyLaneOccupancyInfo::handle()
@@ -3097,7 +3483,14 @@ void Task::Event::SetEmergencyLaneOccupancyInfo::handle()
         }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::EMERGENCY_LANE_OCCUPANCY, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::EMERGENCY_LANE_OCCUPANCY, stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置应急车道占用识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_EMERGENCY_LANE);
+    }
+    result(nRet);
 }
 
 void Task::Event::GetPedestrianIntrusionInfo::handle()
@@ -3129,7 +3522,14 @@ void Task::Event::SetPedestrianIntrusionInfo::handle()
         }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
-    result(save_scene_event_config(::Event::Type_E::PEDESTRIAN_INTRUSION, stInfo));
+    int nRet = save_scene_event_config(::Event::Type_E::PEDESTRIAN_INTRUSION, stInfo);
+
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置行人闯入识别 */
+        write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_PEDESTRIAN_INTRUSION);
+    }
+    result(nRet);
 }
 
 // void Task::Event::GetSmokeFireInfo::handle()
@@ -3333,19 +3733,31 @@ void Task::Event::SetQueueCrowdingInfo::handle()
     Alarm::QueueCrowdingDetection_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
 
-    /* 参数有效性判断 灵敏度[1,100] */
-    if (stInfo.stRule.nSensitivity < 1 || stInfo.stRule.nSensitivity > 100)
+    /* 规则数量最多4条，占比[1,100] */
+    if (stInfo.aRule.empty() || stInfo.aRule.size() > QUEUE_CROWDING_REGION_MAX)
     {
-        dlog_error("设置排队拥堵检测信息参数错误");
+        dlog_error("设置排队拥堵检测规则数量错误: count[%zu]", stInfo.aRule.size());
         result(ERR_WEB_PARAM);
         return;
     }
-    /* 坐标有效性判断 */
-    if (!stInfo.stRule.stRegion.IsValid())
+    for (const Alarm::QueueCrowdingRule_S &rule : stInfo.aRule)
     {
-        dlog_error("设置排队拥堵检测信息的区域绘制异常");
-        result(ERR_WEB_REGION);
-        return;
+        if (rule.nObjectOccup < 1 || rule.nObjectOccup > 100)
+        {
+            dlog_error("设置排队拥堵检测信息参数错误");
+            result(ERR_WEB_PARAM);
+            return;
+        }
+    }
+    /* 坐标有效性判断 */
+    for (const Alarm::QueueCrowdingRule_S &rule : stInfo.aRule)
+    {
+        if (!rule.stRegion.IsValid())
+        {
+            dlog_error("设置排队拥堵检测信息的区域绘制异常");
+            result(ERR_WEB_REGION);
+            return;
+        }
     }
 
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
@@ -4199,6 +4611,199 @@ void Task::Event::SetPeopleDensityDetectionInfo::handle()
     result(nRet);
 }
 #endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+void Task::Event::GetSopStepInfo::handle()
+{
+    Alarm::SopStepDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetSopStepInfo::handle()
+{
+    Alarm::SopStepDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::SOP_STEP, stInfo));
+}
+
+void Task::Event::GetScaleReadingInfo::handle()
+{
+    Alarm::ScaleReadingDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetScaleReadingInfo::handle()
+{
+    Alarm::ScaleReadingDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::SCALE_READING, stInfo));
+}
+
+void Task::Event::GetSurfaceDefectInfo::handle()
+{
+    Alarm::SurfaceDefectDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetSurfaceDefectInfo::handle()
+{
+    Alarm::SurfaceDefectDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::SURFACE_DEFECT, stInfo));
+}
+
+void Task::Event::GetInstrumentDisplayInfo::handle()
+{
+    Alarm::InstrumentDisplayDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetInstrumentDisplayInfo::handle()
+{
+    Alarm::InstrumentDisplayDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::INSTRUMENT_DISPLAY, stInfo));
+}
+
+void Task::Event::GetPackageZoneInfo::handle()
+{
+    Alarm::PackageZoneDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetPackageZoneInfo::handle()
+{
+    Alarm::PackageZoneDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::PACKAGE_ZONE, stInfo));
+}
+
+void Task::Event::GetPetLeashInfo::handle()
+{
+    Alarm::PetLeashDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetPetLeashInfo::handle()
+{
+    Alarm::PetLeashDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::PET_LEASH, stInfo));
+}
+
+void Task::Event::GetShelfPlacementInfo::handle()
+{
+    Alarm::ShelfPlacementDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetShelfPlacementInfo::handle()
+{
+    Alarm::ShelfPlacementDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::SHELF_PLACEMENT, stInfo));
+}
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+void Task::Event::GetWorkUniformInfo::handle()
+{
+    Alarm::WorkUniformDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetWorkUniformInfo::handle()
+{
+    Alarm::WorkUniformDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::WORK_UNIFORM, stInfo));
+}
+
+void Task::Event::GetStorageSlotGoodsInfo::handle()
+{
+    Alarm::StorageSlotGoodsDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetStorageSlotGoodsInfo::handle()
+{
+    Alarm::StorageSlotGoodsDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::STORAGE_SLOT_GOODS, stInfo));
+}
+
+void Task::Event::GetEmptyPalletInfo::handle()
+{
+    Alarm::EmptyPalletDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetEmptyPalletInfo::handle()
+{
+    Alarm::EmptyPalletDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::EMPTY_PALLET, stInfo));
+}
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+/* 客流热力统计 */
+void Task::Event::GetFlowHeatStatisticsInfo::handle()
+{
+    Alarm::FlowHeatStatisticsDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetFlowHeatStatisticsInfo::handle()
+{
+    Alarm::FlowHeatStatisticsDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_scene_event_config(::Event::Type_E::FLOW_HEAT_STATISTICS, stInfo));
+}
+
+/* 吧台卫生情况检查 */
+void Task::Event::GetBarCounterHygieneInfo::handle()
+{
+    Alarm::BarCounterHygieneDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetBarCounterHygieneInfo::handle()
+{
+    Alarm::BarCounterHygieneDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_scene_event_config(::Event::Type_E::BAR_COUNTER_HYGIENE, stInfo));
+}
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+void Task::Event::GetDamageDetectionInfo::handle()
+{
+    Alarm::DamageDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+void Task::Event::SetDamageDetectionInfo::handle()
+{
+    Alarm::DamageDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+    result(save_switch_only_event_config(::Event::Type_E::DAMAGE_DETECT, stInfo));
+}
+#endif
+
 #if CAP_LOCAL_STORAGE
 /* 回放拉流服务的 HTTP 端口，与平台约定一致 */
 constexpr int REPLAY_HTTP_PORT = 18888;
@@ -4345,6 +4950,9 @@ void Task::Event::GetReplayMediaInfo::handle()
     stResp.protocol = "http";
     stResp.filename = "http://" + stNetInfo.stIp.ipv4Ip + ":" +
                       std::to_string(REPLAY_HTTP_PORT) + strSelectedFile;
+
+    /* 操作日志-远程回放 */
+    write_event_operation_log(m_user, m_strUserIp, Log::REMOTE_PLAYBACK);
     result(Convert::to_string(stResp));
 }
 #endif /* CAP_LOCAL_STORAGE */
@@ -4604,20 +5212,32 @@ void Task::Event::SetOpenFlameLeaveInfo::handle()
     Alarm::OpenFlameLeaveDetection_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
 
-    /* 参数有效性判断 灵敏度[1,100] 时间阈值[0,100]秒 */
-    if (stInfo.stRule.nSensitivity < 1 || stInfo.stRule.nSensitivity > 100 ||
-        stInfo.stRule.nTimeThreshold > 100)
+    /* 规则数量最多4条，灵敏度[1,100]，时间阈值[0,100]秒 */
+    if (stInfo.aRule.empty() || stInfo.aRule.size() > OPEN_FLAME_LEAVE_REGION_MAX)
     {
-        dlog_error("设置明火离人识别信息参数错误");
+        dlog_error("设置明火离人检测规则数量错误: count[%zu]", stInfo.aRule.size());
         result(ERR_WEB_PARAM);
         return;
     }
-    /* 坐标有效性判断 */
-    if (!stInfo.stRule.stRegion.IsValid())
+    for (const Alarm::OpenFlameLeaveRule_S &rule : stInfo.aRule)
     {
-        dlog_error("设置明火离人识别信息的区域绘制异常");
-        result(ERR_WEB_REGION);
-        return;
+        if (rule.nSensitivity < 1 || rule.nSensitivity > 100 ||
+            rule.nTimeThreshold > 100)
+        {
+            dlog_error("设置明火离人识别信息参数错误");
+            result(ERR_WEB_PARAM);
+            return;
+        }
+    }
+    /* 坐标有效性判断 */
+    for (const Alarm::OpenFlameLeaveRule_S &rule : stInfo.aRule)
+    {
+        if (!rule.stRegion.IsValid())
+        {
+            dlog_error("设置明火离人识别信息的区域绘制异常");
+            result(ERR_WEB_REGION);
+            return;
+        }
     }
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
     result(save_scene_event_config(::Event::Type_E::OPEN_FLAME_LEAVE, stInfo));
@@ -4768,6 +5388,84 @@ void Task::Event::SetKitchenClothingComplianceInfo::handle()
     /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
     result(save_scene_event_config(::Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE, stInfo));
 }
+
+#ifdef CAP_SCENE_SAFE_CAMPUS
+
+/* 获取后厨清洗穿戴规范信息 */
+void Task::Event::GetKitchenCleaningClothingComplianceInfo::handle()
+{
+    Alarm::KitchenCleaningClothingCompliance_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+/* 设置后厨清洗穿戴规范信息 */
+void Task::Event::SetKitchenCleaningClothingComplianceInfo::handle()
+{
+    Alarm::KitchenCleaningClothingCompliance_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+
+    /* 参数有效性判断 灵敏度[1,100] */
+    if (stInfo.stRule.nSensitivity < 1 || stInfo.stRule.nSensitivity > 100)
+    {
+        dlog_error("设置后厨清洗穿戴规范信息参数错误");
+        result(ERR_WEB_PARAM);
+        return;
+    }
+    /* 坐标有效性判断 */
+    if (!stInfo.stRule.stRegion.IsValid())
+    {
+        dlog_error("设置后厨清洗穿戴规范信息的区域绘制异常");
+        result(ERR_WEB_REGION);
+        return;
+    }
+    /* 参数校验完成后，统一保存并同步智能事件总览状态。 */
+    result(save_scene_event_config(::Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE, stInfo));
+}
+
+/* 获取楼道拥挤信息 */
+void Task::Event::GetCorridorCrowdingInfo::handle()
+{
+    Alarm::CorridorCrowdingDetection_S stInfo;
+    CEventConfigure::instance()->get_configure(stInfo);
+    result(Convert::to_string(stInfo));
+}
+
+/* 设置楼道拥挤信息 */
+void Task::Event::SetCorridorCrowdingInfo::handle()
+{
+    Alarm::CorridorCrowdingDetection_S stInfo;
+    Convert::to_struct(m_taskData, stInfo);
+
+    /* 规则数量上限：1~4 个。 */
+    if (stInfo.aRule.empty() || stInfo.aRule.size() > CORRIDOR_CROWDING_REGION_MAX)
+    {
+        dlog_error("设置楼道拥挤规则数量错误: count[%zu]", stInfo.aRule.size());
+        result(ERR_WEB_PARAM);
+        return;
+    }
+    for (const Alarm::CorridorCrowdingRule_S &rule : stInfo.aRule)
+    {
+        /* 占用比例[0,100] */
+        if (rule.nObjectOccup > 100)
+        {
+            dlog_error("设置楼道拥挤信息参数错误");
+            result(ERR_WEB_PARAM);
+            return;
+        }
+    }
+    for (const Alarm::CorridorCrowdingRule_S &rule : stInfo.aRule)
+    {
+        if (!rule.stRegion.IsValid())
+        {
+            dlog_error("设置楼道拥挤信息的区域绘制异常");
+            result(ERR_WEB_REGION);
+            return;
+        }
+    }
+    result(save_scene_event_config(::Event::Type_E::CORRIDOR_CROWDING, stInfo));
+}
+#endif
 /* 获取打架斗殴检测信息 */
 void Task::Event::GetFightDetectionInfo::handle()
 {

@@ -154,6 +154,19 @@ RtpSender *RtpSender::CreateUdp(int fd,
     return sender;
 }
 
+Result RtpSender::SendNalNext(const std::uint8_t *nal, std::size_t size, std::uint32_t raw_ts, bool au_end, std::size_t *offset)
+{
+    if (nal_ == nullptr)
+    {
+        return Result::Fail(Status::InvalidArgument);
+    }
+    if (ipc_rtsp_shim_nal_send_next(nal_, raw_ts, au_end, nal, size, offset) != 0)
+    {
+        return Result::Io(errno);
+    }
+    return Result::Ok();
+}
+
 Result RtpSender::SendNal(const std::uint8_t *nal, std::size_t size, std::uint32_t raw_ts, bool au_end)
 {
     if (nal == nullptr || size == 0)

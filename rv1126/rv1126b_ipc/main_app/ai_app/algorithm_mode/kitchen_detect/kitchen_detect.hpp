@@ -3,7 +3,7 @@
  * @Date: 2026-10-22 08:56:19
  * @LastEditors: zhengxh
  * @LastEditTime: 2026-10-22 09:07:35
- * @Description: 厨房14类别检测纯组件
+ * @Description: 厨房6类别检测纯组件
  */
 
 
@@ -22,28 +22,20 @@ namespace Inference_NS
 }
 
 /* 检测类别 ID */
-const int KITCHEN_CLASS_COCKROACH    = 0;  /* 蟑螂 */
-const int KITCHEN_CLASS_HAIRNET      = 1;  /* 发网 */
-const int KITCHEN_CLASS_NO_GLOVES    = 2;  /* 未戴手套 */
-const int KITCHEN_CLASS_NO_HAT       = 3;  /* 未戴厨师帽 */
-const int KITCHEN_CLASS_RAT          = 4;  /* 老鼠 */
-const int KITCHEN_CLASS_WITH_MASK    = 5;  /* 戴口罩 */
-const int KITCHEN_CLASS_WITHOUT_MASK = 6;  /* 未戴口罩 */
-const int KITCHEN_CLASS_SMOKE        = 7;  /* 抽烟 */
-const int KITCHEN_CLASS_PHONE        = 8;  /* 手机 */
-const int KITCHEN_CLASS_OVERFLOW     = 9;  /* 满溢 */
-const int KITCHEN_CLASS_GARBAGE      = 10; /* 垃圾 */
-const int KITCHEN_CLASS_GARBAGE_BIN  = 11; /* 垃圾桶 */
-const int KITCHEN_CLASS_CHEF_UNIFORM = 12; /* 厨师工作服 */
-const int KITCHEN_CLASS_CHEF_HAT     = 13; /* 厨师帽 */
+const int KITCHEN_CLASS_PERSON        = 0;  /* 人 */
+const int KITCHEN_CLASS_GLOVES        = 1;  /* 手套（对齐模型保留，不参与合规判定） */
+const int KITCHEN_CLASS_CHEF_UNIFORM  = 2;  /* 厨师服 */
+const int KITCHEN_CLASS_CHEF_HAT      = 3;  /* 厨师帽 */
+const int KITCHEN_CLASS_MASKED_FACE   = 4;  /* 戴口罩人脸 */
+const int KITCHEN_CLASS_UNMASKED_FACE = 5;  /* 没戴口罩人脸（显式缺口罩证据，参与合规判定，优先于戴口罩人脸） */
 
 /**
- * @brief  : 厨房14类检测纯组件
+ * @brief  : 厨房6类检测纯组件
  * @note   : 仅做检测（推理 + 前后处理），不含合规判定与事件业务；输入 RGB 图，
  *           输出全部目标框，由调用方按 label 处理。
- *           类别约定：0-蟑螂 1-发网 2-未戴手套 3-未戴厨师帽 4-老鼠 5-戴口罩
- *           6-未戴口罩 7-抽烟 8-手机 9-满溢 10-垃圾 11-垃圾桶 12-厨师工作服 13-厨师帽
- *           （KITCHEN_CLASS_XXX，与模型 json 的 label_name 顺序一致）。
+ *           类别约定：0-人 1-手套 2-厨师服 3-厨师帽 4-戴口罩人脸 5-没戴口罩人脸
+ *           （KITCHEN_CLASS_XXX，与模型 json 的 label_name 顺序一致；模型自带人
+ *           类别，调用方可全图直推后按几何关系关联穿戴物，无需依赖人车非检测）。
  *           推理复用 Inference 层 CYoloUltralytics，不依赖 AiModules/Modules。
  */
 class CKitchenDetector
@@ -82,7 +74,7 @@ public:
     bool unInit();
 
     /**
-     * @brief   : 厨房14类检测同步接口
+     * @brief   : 厨房6类检测同步接口
      * @param    {InData_S} &stInData：输入 RGB 图 + 阈值参数
      * @param    {std::vector<DetectedTarget_S>} &vecResults：输出目标框（坐标为输入图分辨率），无目标时为空
      * @return   {int} 0：成功 -1：模型未初始化 -2：输入非法 -3：缩放失败 -4：推理失败

@@ -15,6 +15,7 @@
 #include "convert_interface.h"
 #include "action_code.h"
 #include "storage_manage_configure.h"
+#include "log_handler.h"
 #include "IpcRet.h"
 
 /* 获取储存参数 */
@@ -40,6 +41,16 @@ void Task::StorageManage::FormatSdCard::handle()
     bool bIsInitSdCard = false;
     Convert::to_struct(m_taskData, bIsInitSdCard);
     int nRet = CStorageManage::instance()->format_sd_card(bIsInitSdCard);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程格式化存储卡（记录格式化已发起，完成状态见 SD 卡状态查询） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_FORMAT_SD;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet == 0 ? IpcRet_E::OK : IpcRet_E::ERR);
 }
 

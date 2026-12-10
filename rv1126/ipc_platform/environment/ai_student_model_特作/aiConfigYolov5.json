@@ -1,0 +1,27 @@
+{
+    "version": "v1.0.1",
+    "model": "Head-Detect",
+    "notes": "人头检测",
+    "model_path": "./RV1126B_HeadDetect_yolov5s_640x640_v1.0.1.rknn",
+    "pre_process": {
+        "size": [
+            640,
+            640
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [0,0,0],
+        "std": [255,255,255],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+        "confidence": 0.25,
+        "nms": 0.25,
+        "label_name": [
+            "head"
+        ]
+    }
+}

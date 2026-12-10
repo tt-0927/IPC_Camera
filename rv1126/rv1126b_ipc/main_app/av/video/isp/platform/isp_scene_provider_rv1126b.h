@@ -13,8 +13,8 @@
 
 /**
  * @brief RV1126B ISP场景适配端口。
- * @note 适配器只转发共享场景生命周期；DAY、NIGHT_WHITE和NIGHT_LIGHT_OFF均真实调用
- *       RK normal/day IQ场景，保持全彩画面，不在此处控制白光或IR-CUT。
+ * @note 适配器只转发共享场景生命周期；IQ场景由场景管理器映射，3882H的NIGHT_WHITE调用normal/light，
+ *       其他场景按机型映射；本类不直接控制白光或IR-CUT。
  */
 class CIspSceneProviderRv1126b : public IIspSceneProvider
 {
@@ -42,9 +42,9 @@ public:
     int deinit() override;
     /**
      * @brief   : 应用共享运行场景
-     * @param    {ISP::IspRuntimeScene_E} enRuntimeScene：DAY、NIGHT_WHITE或NIGHT_LIGHT_OFF
+     * @param    {ISP::IspRuntimeScene_E} enRuntimeScene：待应用的共享运行场景
      * @return   {int} OK：成功，非OK：场景非法或RK IQ切换失败
-     * @note    : 三种场景统一映射到normal/day全彩IQ。
+     * @note    : IQ子场景映射由CSceneParamManager按机型和运行场景决定。
      */
     int apply_scene(ISP::IspRuntimeScene_E enRuntimeScene) override;
 };

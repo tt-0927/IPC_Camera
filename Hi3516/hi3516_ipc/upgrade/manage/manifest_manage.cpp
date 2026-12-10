@@ -2,724 +2,834 @@
  * @FilePath     : manifest_manage.cpp
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-10-19 15:10:00
- * @Description  : 升级文件清单管理（解析与逐文件 sha256 校验）
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-11-21 10:43:49
+ * @Description  : 本包清单校验与受限网页清理
  */
-
 #include "manifest_manage.h"
 
+#include <algorithm>
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
-#include <limits.h>
+#include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <limits.h>
+#include <mntent.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <sstream>
-#include <string>
-#include <vector>
+#include <utility>
 
 #include "dlog.h"
 #include "sha256.h"
 #include "share_define.h"
 #include "upgrade_define.h"
 
-/* 逐文件校验的豁免路径：这两个文件解压后会被网络配置恢复流程覆盖回
- * 板上用户版本，内容必然与包内清单不一致，跳过校验只记日志 */
-static const char *const MANIFEST_EXEMPT_PATHS[] = {
-    "etc/resolv.conf",
-    "etc/init.d/S80network",
-};
-
-/* 差集清理允许触碰的目录（绝对路径）：清单条目落在这些目录之外时拒绝删除，
- * 防止异常清单误删用户数据 */
-/**
- * @brief   : 拼接安装根与相对路径，避免出现 "//"
- * @return   {std::string} 拼接结果
- */
-static std::string join_install_path(const std::string &strRoot, const std::string &strRel)
+namespace
 {
-    if (strRoot.empty() || strRoot == "/")
+/* 所有可删除路径都相对这一个网页根判断，其他安装目录不参与差集删除。 */
+const char kWebPrefix[] = "var/www/html/";
+
+/** @brief 保存最先失败的对象并返回升级错误。
+ * @param error 错误输出。
+ * @param path 失败对象。
+ * @param code 系统或格式错误码。
+ * @return 升级失败。 */
+IpcRet_E fail(UpgradeError_S &error, const std::string &path, int code)
+{
+    if (error.path.empty())
     {
-        return "/" + strRel;
+        error.path = path;
+        error.code = code;
     }
-    if (*strRoot.rbegin() == '/')
-    {
-        return strRoot + strRel;
-    }
-    return strRoot + "/" + strRel;
+    dlog_error("升级文件处理失败：文件[%s]，错误码[%d]，本次升级未完成", path.c_str(), code);
+    return ERR_SYSTEM_UPGRADE;
 }
 
-/**
- * @brief   : 从清单文件名提取 scope（manifest_all.txt -> all）
- * @return   {bool} true：名字合法且 scope 已输出
- */
-static bool extract_scope_from_affix(const std::string &strName, const char *pchPrefix, const char *pchSuffix, std::string &strScope)
+/** @brief 拼接安装根下的相对路径。
+ * @param root 安装根。
+ * @param path 已校验的相对路径。
+ * @return 绝对路径。 */
+std::string installed_path(const std::string &root, const std::string &path)
 {
-    size_t nPrefix = strlen(pchPrefix);
-    size_t nSuffix = strlen(pchSuffix);
-
-    if (strName.size() <= nPrefix + nSuffix || 0 != strName.compare(0, nPrefix, pchPrefix) ||
-        0 != strName.compare(strName.size() - nSuffix, nSuffix, pchSuffix))
-    {
-        return false;
-    }
-
-    strScope = strName.substr(nPrefix, strName.size() - nPrefix - nSuffix);
-    if (strScope.empty() || strScope.size() > 16)
-    {
-        return false;
-    }
-    /* scope 只允许小写字母与数字（打包类型 all/app/model/lib/custom/script） */
-    for (size_t i = 0; i < strScope.size(); i++)
-    {
-        if (!islower((unsigned char) strScope[i]) || !isalnum((unsigned char) strScope[i]))
-        {
-            return false;
-        }
-    }
-    return true;
+    return root + ((root.empty() || root[root.size() - 1] != '/') ? "/" : "") + path;
 }
 
-static bool extract_scope_from_name(const std::string &strName, std::string &strScope)
+/** @brief 仅打开普通目录，逐层拒绝软链。
+ * @param root 安装根。
+ * @param path 规范化相对目录。
+ * @return 调用者关闭的目录 fd，失败返回 -1。 */
+int open_directory(const std::string &root, const std::string &path)
 {
-    return extract_scope_from_affix(strName, MANIFEST_NAME_PREFIX, MANIFEST_NAME_SUFFIX, strScope);
-}
-
-/**
- * @brief   : 读取文件内容（带大小上限，防御异常大文件）
- * @return   {IpcRet_E} OK：成功，其他：读取失败或超限
- */
-static IpcRet_E read_file_limited(const std::string &strPath, size_t nMaxSize, std::string &strOut)
-{
-    FILE *fp = fopen(strPath.c_str(), "rb");
-    if (NULL == fp)
+    /* memory: 逐层转交目录 fd，下一层打开后即关闭上一层，最终由调用者关闭。 */
+    int fd = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    size_t start = 0;
+    while (fd >= 0 && start < path.size())
     {
-        return ERR_OPEN;
-    }
-
-    char achBuf[4096];
-    size_t nRead = 0;
-    strOut.clear();
-    while ((nRead = fread(achBuf, 1, sizeof(achBuf), fp)) > 0)
-    {
-        if (strOut.size() + nRead > nMaxSize)
-        {
-            fclose(fp);
-            return ERR_PARAM;
-        }
-        strOut.append(achBuf, nRead);
-    }
-
-    bool bError = (0 != ferror(fp));
-    fclose(fp);
-    return bError ? ERR_FREAD : OK;
-}
-
-/**
- * @brief   : 校验清单条目相对路径的安全性
- * @return   {bool} true：路径合法（非绝对、无 .. 、无 . 、无空段、无结尾 /）
- */
-static bool is_safe_relative_path(const std::string &strRel)
-{
-    if (strRel.empty() || '/' == strRel[0] || '/' == *strRel.rbegin())
-    {
-        return false;
-    }
-
-    size_t nStart = 0;
-    while (nStart <= strRel.size())
-    {
-        size_t nPos = strRel.find('/', nStart);
-        std::string strSeg = strRel.substr(nStart, (std::string::npos == nPos) ? std::string::npos : nPos - nStart);
-        if (strSeg.empty() || strSeg == ".." || strSeg == ".")
-        {
-            return false;
-        }
-        if (std::string::npos == nPos)
+        size_t end = path.find('/', start);
+        std::string part = path.substr(start, end == std::string::npos ? end : end - start);
+        /* 每一层都拒绝软链，不能只检查最后的 html 目录而放过它的父目录。 */
+        int next = openat(fd, part.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+        /* 保留打开下一层的错误，close 失败不能把原错误原因改掉。 */
+        int saved = errno;
+        close(fd);
+        errno = saved;
+        fd = next;
+        if (end == std::string::npos)
         {
             break;
         }
-        nStart = nPos + 1;
+        start = end + 1;
     }
-    return true;
-}
-/**
- * @brief   : 判断相对路径是否属于逐文件校验豁免清单
- */
-static bool is_exempt_verify_path(const std::string &strRel)
-{
-    for (size_t i = 0; i < sizeof(MANIFEST_EXEMPT_PATHS) / sizeof(MANIFEST_EXEMPT_PATHS[0]); i++)
-    {
-        if (strRel == MANIFEST_EXEMPT_PATHS[i])
-        {
-            return true;
-        }
-    }
-    return false;
+    return fd;
 }
 
-/**
- * @brief   : 解析 META 行，校验格式版本、scope 与设备型号
- * @param    {const std::vector<std::string>&} vecTokens：META 行按空格切分后的键值对
- * @param    {const std::string&} strFileScope：从文件名提取的 scope
- * @return   {IpcRet_E} OK：通过，其他：不通过（fail-closed）
- */
-static IpcRet_E check_manifest_meta(const std::vector<std::string> &vecTokens, const std::string &strFileScope)
+/** @brief 删除前拒绝网页内的挂载点，包含同文件系统的 bind mount。
+ * @param root 安装根。
+ * @param error 错误输出。
+ * @return OK 表示无需穿过任何挂载点。 */
+IpcRet_E check_web_mounts(const std::string &root, UpgradeError_S &error)
 {
-    std::string strFormat;
-    std::string strScope;
-    std::string strDevice;
-    std::string strVersion;
-
-    for (size_t i = 0; i < vecTokens.size(); i++)
+    /* 转成绝对真实路径后再和挂载表比较，避免安装根的表示不同而漏掉子挂载点。 */
+    char canonical[PATH_MAX];
+    if (realpath(installed_path(root, "var/www/html").c_str(), canonical) == NULL)
     {
-        const std::string &strTok = vecTokens[i];
-        size_t nEq = strTok.find('=');
-        if (std::string::npos == nEq)
-        {
-            continue;
-        }
-        std::string strKey = strTok.substr(0, nEq);
-        std::string strVal = strTok.substr(nEq + 1);
-        if ("format" == strKey)
-        {
-            strFormat = strVal;
-        }
-        else if ("scope" == strKey)
-        {
-            strScope = strVal;
-        }
-        else if ("device" == strKey)
-        {
-            strDevice = strVal;
-        }
-        else if ("version" == strKey)
-        {
-            strVersion = strVal;
-        }
+        return fail(error, "var/www/html", errno);
     }
-
-    /* 未知格式版本一律拒绝：解析不了的内容不允许安装 */
-    if (strFormat != "1")
+    /* 末尾加斜杠，只匹配网页根的子路径，不能把 html-other 等同名开头算进去。 */
+    std::string prefix = std::string(canonical) + "/";
+    /* memory: 本函数打开并关闭挂载表；无法检查时停止清理，不能猜测没有挂载。 */
+    FILE *mounts = setmntent("/proc/mounts", "r");
+    if (mounts == NULL)
     {
-        dlog_error("升级文件清单格式版本不支持 format[%s]", strFormat.c_str());
-        return ERR_SYSTEM_UPGRADE;
+        return fail(error, "/proc/mounts", errno);
     }
-    if (strScope != strFileScope)
+    /* 每行固定 4096 字节、总数最多 1024 条，挂载表异常也不能无限消耗内存或时间。 */
+    char buffer[4096];
+    /* mnt_dir 等字段借用本行 buffer，下一次读取前完成路径比较。 */
+    struct mntent entry = {};
+    size_t count = 0;
+    IpcRet_E result = OK;
+    while (true)
     {
-        dlog_error("升级文件清单类型不匹配 文件名[%s] 清单内[%s]", strFileScope.c_str(), strScope.c_str());
-        return ERR_SYSTEM_UPGRADE;
-    }
-    /* 型号二次核对（包头型号匹配检查在解压前已拦截一次，此处防手工构造的包） */
-    if (!strDevice.empty() && strDevice != "*" && strDevice != DEVICE_CODE)
-    {
-        dlog_error("升级文件清单型号不匹配 包内[%s] 本机[%s]", strDevice.c_str(), DEVICE_CODE);
-        return ERR_SYSTEM_UPGRADE;
-    }
-
-    dlog_info("升级文件清单：类型[%s] 版本[%s] 型号[%s]",
-              strScope.c_str(),
-              strVersion.c_str(),
-              strDevice.empty() ? "未标注" : strDevice.c_str());
-    return OK;
-}
-
-/**
- * @brief   : 解析清单内容为条目表
- * @return   {IpcRet_E} OK：成功，其他：任何一行不合法即失败（fail-closed）
- */
-static IpcRet_E parse_manifest_content(const std::string &strRaw, const std::string &strFileScope, ManifestEntryMap_T &mapEntries)
-{
-    std::istringstream issInput(strRaw);
-    std::string strLine;
-    bool bMetaSeen = false;
-    int nLine = 0;
-
-    mapEntries.clear();
-
-    while (std::getline(issInput, strLine))
-    {
-        nLine++;
-
-        /* 兼容手工编辑带入的 \r */
-        if (!strLine.empty() && '\r' == *strLine.rbegin())
+        errno = 0;
+        if (getmntent_r(mounts, &entry, buffer, sizeof(buffer)) == NULL)
         {
-            strLine.erase(strLine.size() - 1);
-        }
-        if (strLine.empty())
-        {
-            continue;
-        }
-
-        if ('#' == strLine[0])
-        {
-            if (!bMetaSeen && 0 == strLine.compare(0, 6, "# META"))
+            if (ferror(mounts) || errno != 0)
             {
-                std::istringstream issMeta(strLine.substr(6));
-                std::vector<std::string> vecTokens;
-                std::string strTok;
-                while (issMeta >> strTok)
-                {
-                    vecTokens.push_back(strTok);
-                }
-                IpcRet_E enRet = check_manifest_meta(vecTokens, strFileScope);
-                if (enRet != OK)
-                {
-                    return enRet;
-                }
-                bMetaSeen = true;
+                result = fail(error, "/proc/mounts", errno != 0 ? errno : EIO);
             }
-            /* 其他注释行跳过 */
+            break;
+        }
+        if (++count > 1024)
+        {
+            result = fail(error, "挂载记录超过1024条", EOVERFLOW);
+            break;
+        }
+        std::string path = entry.mnt_dir;
+        if (path.compare(0, prefix.size(), prefix) != 0)
+        {
             continue;
         }
-
-        if (!bMetaSeen)
+        std::string relative = path.substr(prefix.size());
+        /* opt 已整体保留，不会进入其自身及子目录挂载点。 */
+        if (relative == "opt" || relative.compare(0, 4, "opt/") == 0)
         {
-            dlog_error("升级文件清单缺少 META 首行 类型[%s]", strFileScope.c_str());
-            return ERR_SYSTEM_UPGRADE;
+            continue;
         }
+        /* 按挂载路径判断而非仅看 st_dev，同文件系统的 bind mount 也必须在删除前拒绝。 */
+        result = fail(error, kWebPrefix + relative, EBUSY);
+        break;
+    }
+    endmntent(mounts);
+    return result;
+}
 
-        /* 数据行：64 位十六进制 + 两个空格 + 相对路径 */
-        if (strLine.size() < 66 || strLine[64] != ' ' || strLine[65] != ' ')
+/** @brief 通过目录 fd 删除旧网页，避免路径替换后穿过软链。
+ * @param fd 此函数接管的目录 fd。
+ * @param relative 相对网页根的路径。
+ * @param entries 本次网页保留列表。
+ * @param visited 已检查数量，限制异常大目录。
+ * @param removed 已删除文件数量。
+ * @param depth 目录深度，限制递归栈。
+ * @param error 最先失败的对象。
+ * @return OK 或清理失败。 */
+IpcRet_E cleanup_directory(int fd,
+                           const std::string &relative,
+                           const ManifestEntryMap_T &entries,
+                           size_t &visited,
+                           size_t &removed,
+                           unsigned depth,
+                           UpgradeError_S &error)
+{
+    /* memory: fdopendir 成功后由 DIR 接管 fd，closedir 一并关闭；失败仍须手动关闭传入 fd。 */
+    DIR *dir = fdopendir(fd);
+    if (dir == NULL)
+    {
+        int saved = errno;
+        close(fd);
+        return fail(error, kWebPrefix + relative, saved);
+    }
+    /* 首个遍历或删除错误即停止本层，不能把未检查的网页视为已清理。 */
+    IpcRet_E result = OK;
+    while (result == OK)
+    {
+        /* readdir 的空指针既可能是目录读完，也可能是失败；清零 errno 才能区分两者。 */
+        errno = 0;
+        struct dirent *entry = readdir(dir);
+        if (entry == NULL)
         {
-            dlog_error("升级文件清单行格式错误 类型[%s] 行号[%d]", strFileScope.c_str(), nLine);
-            return ERR_SYSTEM_UPGRADE;
-        }
-
-        std::string strHash = strLine.substr(0, 64);
-        for (size_t i = 0; i < strHash.size(); i++)
-        {
-            if (!isxdigit((unsigned char) strHash[i]))
+            if (errno != 0)
             {
-                dlog_error("升级文件清单哈希非法 类型[%s] 行号[%d]", strFileScope.c_str(), nLine);
-                return ERR_SYSTEM_UPGRADE;
+                result = fail(error, kWebPrefix + relative, errno);
+            }
+            break;
+        }
+        std::string name = entry->d_name;
+        if (name == "." || name == "..")
+        {
+            continue;
+        }
+        std::string path = relative.empty() ? name : relative + "/" + name;
+        /* ! opt 可能是软链或目录，均不能递归进入运行数据。 */
+        if (path == "opt")
+        {
+            continue;
+        }
+        if (++visited > MANIFEST_ENTRY_MAX || path.size() >= MANIFEST_LINE_MAX || depth >= 32)
+        {
+            result = fail(error, kWebPrefix + path, EOVERFLOW);
+            break;
+        }
+        /* 不跟随软链查询对象类型；对子目录软链只可能删除链接本身，不能进入目标目录。 */
+        struct stat st = {};
+        if (fstatat(fd, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+        {
+            result = fail(error, kWebPrefix + path, errno);
+            break;
+        }
+        if (S_ISDIR(st.st_mode))
+        {
+            /* child 成功打开后交递归调用关闭；再次拒绝软链，避免检查和打开之间发生替换。 */
+            int child = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+            if (child < 0)
+            {
+                result = fail(error, kWebPrefix + path, errno);
+                break;
+            }
+            result = cleanup_directory(child, path, entries, visited, removed, depth + 1, error);
+            /* 子目录只在清空后回收；仍有本包保留文件导致非空是正常结果，其他错误必须上报。 */
+            if (result == OK && unlinkat(fd, name.c_str(), AT_REMOVEDIR) != 0 && errno != ENOTEMPTY && errno != EEXIST)
+            {
+                result = fail(error, kWebPrefix + path, errno);
             }
         }
-        /* 统一小写后与计算值比对 */
-        for (size_t i = 0; i < strHash.size(); i++)
+        /* 只删除本次完整网页清单不再列出的普通文件或软链；特殊文件不能猜测为旧网页。 */
+        else if (entries.count(kWebPrefix + path) == 0)
         {
-            strHash[i] = (char) tolower((unsigned char) strHash[i]);
-        }
-
-        std::string strPath = strLine.substr(66);
-        if (!is_safe_relative_path(strPath))
-        {
-            dlog_error("升级文件清单路径非法 类型[%s] 路径[%s]", strFileScope.c_str(), strPath.c_str());
-            return ERR_SYSTEM_UPGRADE;
-        }
-        if (mapEntries.find(strPath) != mapEntries.end())
-        {
-            dlog_error("升级文件清单路径重复 类型[%s] 路径[%s]", strFileScope.c_str(), strPath.c_str());
-            return ERR_SYSTEM_UPGRADE;
-        }
-
-        mapEntries[strPath] = strHash;
-
-        if (mapEntries.size() > MANIFEST_ENTRY_MAX)
-        {
-            dlog_error("升级文件清单条目超限 类型[%s]", strFileScope.c_str());
-            return ERR_SYSTEM_UPGRADE;
+            if (!S_ISREG(st.st_mode) && !S_ISLNK(st.st_mode))
+            {
+                result = fail(error, kWebPrefix + path, EINVAL);
+            }
+            else if (unlinkat(fd, name.c_str(), 0) != 0)
+            {
+                result = fail(error, kWebPrefix + path, errno);
+            }
+            else
+            {
+                /* 统计成功 unlink 的文件或软链，不把跳过项、目录或失败项算作已删文件。 */
+                ++removed;
+            }
         }
     }
-
-    if (!bMetaSeen)
+    if (closedir(dir) != 0 && result == OK)
     {
-        dlog_error("升级文件清单缺少 META 首行 类型[%s]", strFileScope.c_str());
-        return ERR_SYSTEM_UPGRADE;
+        result = fail(error, kWebPrefix + relative, errno);
     }
-    return OK;
+    return result;
 }
+} // namespace
 
-/**
- * @brief   : 逐文件计算 sha256 与清单比对
- * @return   {IpcRet_E} OK：全部一致（豁免文件跳过），其他：任一文件不一致
- */
-static IpcRet_E verify_manifest_entries(const std::string &strInstallRoot, const ManifestEntryMap_T &mapEntries, int *pnExemptCount)
+bool manifest_safe_path(const std::string &path)
 {
-    char achHex[65];
-    int nTotal = 0;
-    int nExempt = 0;
-
-    dlog_info("升级文件清单校验开始：文件[%d]个", (int) mapEntries.size());
-
-    for (ManifestEntryMap_T::const_iterator it = mapEntries.begin(); it != mapEntries.end(); ++it)
-    {
-        nTotal++;
-
-        if (is_exempt_verify_path(it->first))
-        {
-            nExempt++;
-            dlog_info("升级文件清单：文件[%s] 属于恢复类配置，跳过校验", it->first.c_str());
-            continue;
-        }
-
-        std::string strAbs = join_install_path(strInstallRoot, it->first);
-        if (0 != sha256_file_hex(strAbs.c_str(), achHex))
-        {
-            dlog_error("升级文件清单校验失败：文件[%s] 读取失败", it->first.c_str());
-            return ERR_SYSTEM_UPGRADE;
-        }
-        if (achHex != it->second)
-        {
-            dlog_error("升级文件清单校验失败：文件[%s] 内容与清单记录不一致", it->first.c_str());
-            return ERR_SYSTEM_UPGRADE;
-        }
-    }
-
-    if (NULL != pnExemptCount)
-    {
-        *pnExemptCount = nExempt;
-    }
-    dlog_info("升级文件清单校验通过：文件[%d]个 跳过恢复类配置[%d]个", nTotal, nExempt);
-    return OK;
-}
-/**
- * @brief   : 列出清单目录下的全部清单文件名
- */
-static bool list_manifest_files(const std::string &strDir, std::vector<std::string> &vecNames)
-{
-    DIR *pDir = opendir(strDir.c_str());
-    if (NULL == pDir)
+    if (path.empty() || path[0] == '/' || path[path.size() - 1] == '/' || path.size() >= MANIFEST_LINE_MAX)
     {
         return false;
     }
-
-    struct dirent *pstEntry = NULL;
-    while (NULL != (pstEntry = readdir(pDir)))
+    /* 拒绝控制字符和反斜杠，避免清单分行或 tar 文件名转义造成路径含义不一致。 */
+    for (size_t i = 0; i < path.size(); ++i)
     {
-        std::string strName = pstEntry->d_name;
-        if (strName == "." || strName == "..")
+        if (static_cast<unsigned char>(path[i]) < 32 || path[i] == '\\' || path[i] == 127)
+        {
+            return false;
+        }
+    }
+    /* 逐段检查，不允许通过点段或空段拼出另一条安装路径。 */
+    size_t start = 0;
+    while (start < path.size())
+    {
+        size_t end = path.find('/', start);
+        std::string part = path.substr(start, end == std::string::npos ? end : end - start);
+        if (part.empty() || part == "." || part == "..")
+        {
+            return false;
+        }
+        if (end == std::string::npos)
+        {
+            break;
+        }
+        start = end + 1;
+    }
+    return true;
+}
+
+bool manifest_scope_from_name(const std::string &name, std::string &scope)
+{
+    const std::string prefix = MANIFEST_NAME_PREFIX;
+    const std::string suffix = MANIFEST_NAME_SUFFIX;
+    if (name.size() <= prefix.size() + suffix.size() || name.compare(0, prefix.size(), prefix) != 0 ||
+        name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0)
+    {
+        return false;
+    }
+    scope = name.substr(prefix.size(), name.size() - prefix.size() - suffix.size());
+    if (scope.size() > 16)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < scope.size(); ++i)
+    {
+        if (!(scope[i] >= 'a' && scope[i] <= 'z') && !(scope[i] >= '0' && scope[i] <= '9'))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+IpcRet_E manifest_parse_package(const std::string &raw, const std::string &name, ManifestPackage_S &package, UpgradeError_S &error)
+{
+    package = ManifestPackage_S();
+    /* memory: 先在临时对象中解析，所有检查通过才交出；失败不能留下半份可用清单。 */
+    ManifestPackage_S parsed;
+    if (raw.size() > MANIFEST_FILE_MAX || raw.find('\0') != std::string::npos || !manifest_scope_from_name(name, parsed.scope))
+    {
+        return fail(error, name, EINVAL);
+    }
+    std::istringstream input(raw);
+    std::string line;
+    /* 记录是否已见过唯一 META；文件条目必须在它之后，第二条 META 直接拒绝。 */
+    bool meta = false;
+    while (std::getline(input, line))
+    {
+        /* 兼容 CRLF 文本，仅移除行尾回车，不放宽路径中的控制字符限制。 */
+        if (!line.empty() && line[line.size() - 1] == '\r')
+        {
+            line.resize(line.size() - 1);
+        }
+        if (line.size() >= MANIFEST_LINE_MAX)
+        {
+            return fail(error, name, EOVERFLOW);
+        }
+        if (line.empty())
         {
             continue;
         }
-        std::string strScope;
-        if (extract_scope_from_name(strName, strScope))
+        if (line.compare(0, 6, "# META") == 0)
         {
-            vecNames.push_back(strName);
+            if (meta || (line.size() > 6 && line[6] != ' '))
+            {
+                return fail(error, name, EINVAL);
+            }
+            /* 每个键只允许出现一次，不能让后面的 web=full 悄悄覆盖前面的声明。 */
+            std::map<std::string, std::string> fields;
+            std::istringstream values(line.substr(6));
+            std::string token;
+            while (values >> token)
+            {
+                size_t eq = token.find('=');
+                if (eq == std::string::npos || eq == 0 || !fields.insert(std::make_pair(token.substr(0, eq), token.substr(eq + 1))).second)
+                {
+                    return fail(error, name, EINVAL);
+                }
+            }
+            if (fields["format"] != "1" || fields["scope"] != parsed.scope ||
+                (!fields["device"].empty() && fields["device"] != "*" && fields["device"] != DEVICE_CODE))
+            {
+                return fail(error, name, EINVAL);
+            }
+            /* 旧清单没有 web 时仍可校验但不清理；未知值必须失败，不能猜成完整网页。 */
+            if (fields.count("web") && fields["web"] != "none" && fields["web"] != "full")
+            {
+                return fail(error, name, EINVAL);
+            }
+            parsed.webFull = fields["web"] == "full";
+            parsed.version = fields["version"];
+            meta = true;
+            continue;
+        }
+        if (line[0] == '#')
+        {
+            continue;
+        }
+        /* 数据行固定为 64 位摘要、两个空格和非空路径；格式不符不能转成兼容旧包。 */
+        if (!meta || line.size() < 67 || line[64] != ' ' || line[65] != ' ')
+        {
+            return fail(error, name, EINVAL);
+        }
+        /* 摘要验证为十六进制后转小写，消除大小写差异，再与文件计算结果比较。 */
+        std::string hash = line.substr(0, 64);
+        for (size_t i = 0; i < hash.size(); ++i)
+        {
+            if (!isxdigit(static_cast<unsigned char>(hash[i])))
+            {
+                return fail(error, name, EINVAL);
+            }
+            hash[i] = static_cast<char>(tolower(static_cast<unsigned char>(hash[i])));
+        }
+        /* 相同路径不能重复；插入时同时落实路径和条目数上限。 */
+        std::string path = line.substr(66);
+        if (!manifest_safe_path(path) || !parsed.entries.insert(std::make_pair(path, hash)).second ||
+            parsed.entries.size() > MANIFEST_ENTRY_MAX)
+        {
+            return fail(error, path, EINVAL);
         }
     }
-    closedir(pDir);
-    return true;
-}
-IpcRet_E manifest_verify_package(const char *pchInstallRoot, const char *pchManifestDirRel)
-{
-    std::string strRoot = (pchInstallRoot == NULL) ? "/" : pchInstallRoot;
-    std::string strDir = join_install_path(strRoot, pchManifestDirRel == NULL ? "" : pchManifestDirRel);
-
-    std::vector<std::string> vecNames;
-    if (!list_manifest_files(strDir, vecNames))
+    /* 删除旧网页前必须至少有入口 index.html；缺少入口的 full 声明在安装前就拒绝。 */
+    if (!meta || (parsed.webFull && parsed.entries.count("var/www/html/index.html") == 0))
     {
-        /* 解压后清单目录不存在：包内没有清单，走旧格式包行为 */
-        dlog_info("升级包内无升级文件清单（旧格式包），跳过校验");
+        return fail(error, name, EINVAL);
+    }
+    /* 只有整份解析通过才标记 present；移动容器避免再复制大量路径和摘要。 */
+    parsed.present = true;
+    package = std::move(parsed);
+    return OK;
+}
+
+IpcRet_E manifest_verify_package(const std::string &root, const ManifestPackage_S &package, UpgradeError_S &error, bool webOnly)
+{
+    if (!package.present)
+    {
+        dlog_info("本次升级包没有文件清单，按旧包安装，保留现有网页");
         return OK;
     }
-
-    for (size_t i = 0; i < vecNames.size(); i++)
+    /* 只统计摘要通过的文件，下面的豁免数另列，避免把恢复类配置当成包内容已校验。 */
+    size_t count = 0;
+    size_t exempt = 0;
+    for (ManifestEntryMap_T::const_iterator it = package.entries.begin(); it != package.entries.end(); ++it)
     {
-        std::string strScope;
-        extract_scope_from_name(vecNames[i], strScope);
-
-        std::string strRaw;
-        IpcRet_E enRet = read_file_limited(strDir + "/" + vecNames[i], MANIFEST_FILE_MAX, strRaw);
-        if (enRet != OK)
+        bool web = it->first.compare(0, sizeof(kWebPrefix) - 1, kWebPrefix) == 0;
+        /* 最终清理前只需复核网页，避免再次把其他子包已更新的非网页文件按旧摘要比较。 */
+        if (webOnly && !web)
         {
-            dlog_error("读取升级文件清单失败 类型[%s]", strScope.c_str());
-            return ERR_SYSTEM_UPGRADE;
+            continue;
         }
-
-        ManifestEntryMap_T mapNew;
-        enRet = parse_manifest_content(strRaw, strScope, mapNew);
-        if (enRet != OK)
+        /* 这两个文件要恢复为用户网络配置，不能要求恢复后的内容等于包内默认配置。 */
+        if (it->first == "etc/resolv.conf" || it->first == "etc/init.d/S80network")
         {
-            return enRet;
+            ++exempt;
+            continue;
         }
-
-        enRet = verify_manifest_entries(strRoot, mapNew, NULL);
-        if (enRet != OK)
+        /* memory: 打开后始终通过同一 fd 校验类型和内容，读完或失败都在本轮关闭。 */
+        int fd = -1;
+        /* 网页根、父目录和文件本身都拒绝软链；非网页保留已有库软链的兼容行为。 */
+        if (web)
         {
-            return enRet;
-        }
-    }
-
-    return OK;
-}
-
-/* ===== 删除执行原语（网页目录对账使用，全套防御：受控目录、路径合法性、常规文件/软链、豁免清单、父目录软链穿透检查）===== */
-
-/* 差集清理允许触碰的目录（绝对路径）：清单条目落在这些目录之外时拒绝删除，
- * 防止异常清单误删用户数据 */
-static const char *const MANIFEST_CLEANUP_ROOTS[] = {
-    "/opt/cam", "/bin", "/sbin", "/etc", "/var/www", "/home/admin", "/root",
-};
-
-/**
- * @brief   : 判断绝对路径是否落在清理允许范围内
- * @note    : 安装根为 "/" 时比对受控目录集（前缀比对校验边界字符，
- *            防止 /etc2 骗过 /etc 前缀）；安装根为子目录（如 AI 模型
- *            目录）时只允许该安装根内部
- */
-static bool is_under_controlled_root(const std::string &strAbs, const std::string &strInstallRoot)
-{
-    if (strInstallRoot != "/")
-    {
-        return strAbs == strInstallRoot || (0 == strAbs.compare(0, strInstallRoot.size(), strInstallRoot) &&
-                                            strAbs.size() > strInstallRoot.size() && '/' == strAbs[strInstallRoot.size()]);
-    }
-
-    for (size_t i = 0; i < sizeof(MANIFEST_CLEANUP_ROOTS) / sizeof(MANIFEST_CLEANUP_ROOTS[0]); i++)
-    {
-        std::string strRoot = MANIFEST_CLEANUP_ROOTS[i];
-        if (strAbs == strRoot)
-        {
-            return true;
-        }
-        if (0 == strAbs.compare(0, strRoot.size(), strRoot) && strAbs.size() > strRoot.size() && '/' == strAbs[strRoot.size()])
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * @brief   : 删除一个差集路径，并回收变空的父目录（限受控目录内）
- * @return   {bool} true：已删除或本就不存在
- */
-static bool remove_diff_entry(const std::string &strInstallRoot, const std::string &strRel)
-{
-    if (!is_safe_relative_path(strRel))
-    {
-        dlog_warn("清理旧文件：路径非法，跳过[%s]", strRel.c_str());
-        return false;
-    }
-
-    std::string strAbs = join_install_path(strInstallRoot, strRel);
-    if (!is_under_controlled_root(strAbs, strInstallRoot))
-    {
-        dlog_warn("清理旧文件：路径在受控目录之外，跳过[%s]", strAbs.c_str());
-        return false;
-    }
-
-    /* lstat 不跟随软链：软链本身可安全 unlink，目录与设备文件不动 */
-    struct stat stFileInfo = {};
-    if (lstat(strAbs.c_str(), &stFileInfo) != 0)
-    {
-        if (ENOENT == errno)
-        {
-            return true;
-        }
-        dlog_warn("清理旧文件：检查失败[%s] errno[%d]", strAbs.c_str(), errno);
-        return false;
-    }
-    if (!S_ISREG(stFileInfo.st_mode) && !S_ISLNK(stFileInfo.st_mode))
-    {
-        dlog_warn("清理旧文件：不是普通文件，跳过[%s]", strAbs.c_str());
-        return false;
-    }
-
-    /* 父目录软链穿透防御：路径中间某级目录若是软链（如 /usr/lib → /lib），
-       unlink 实际作用于软链指向的真实位置，可能删掉受控目录之外、甚至
-       本版刚解压落盘的文件。对目标所在目录做 realpath 解析，真实位置
-       必须仍在受控目录内才允许删除 */
-    {
-        std::string strDir = strAbs;
-        size_t nSlash = strDir.rfind('/');
-        if (std::string::npos != nSlash && nSlash > 0)
-        {
-            strDir.resize(nSlash);
-        }
-        char achRealDir[PATH_MAX] = { 0 };
-        if (realpath(strDir.c_str(), achRealDir) == NULL)
-        {
-            dlog_warn("清理旧文件：所在目录解析失败，跳过[%s] errno[%d]", strDir.c_str(), errno);
-            return false;
-        }
-        if (!is_under_controlled_root(std::string(achRealDir), strInstallRoot))
-        {
-            dlog_warn("清理旧文件：所在目录经软链指向受控目录之外，跳过[%s → %s]", strDir.c_str(), achRealDir);
-            return false;
-        }
-    }
-
-    if (unlink(strAbs.c_str()) != 0 && ENOENT != errno)
-    {
-        dlog_warn("清理旧文件：删除失败[%s] errno[%d]", strAbs.c_str(), errno);
-        return false;
-    }
-
-    /* 回收变空的父目录，逐级上溯，出到受控目录边界为止 */
-    std::string strParent = strAbs;
-    size_t nPos = strParent.rfind('/');
-    if (std::string::npos != nPos && nPos > 0)
-    {
-        strParent.resize(nPos);
-    }
-    while (strParent.size() > 1 && is_under_controlled_root(strParent, strInstallRoot))
-    {
-        if (rmdir(strParent.c_str()) != 0)
-        {
-            /* 非空（ENOTEMPTY/EEXIST）属正常，其余记录后停止 */
-            if (errno != ENOTEMPTY && errno != EEXIST && errno != ENOENT)
+            size_t slash = it->first.rfind('/');
+            int dir = open_directory(root, it->first.substr(0, slash));
+            if (dir < 0)
             {
-                dlog_warn("清理旧文件：回收空目录失败[%s] errno[%d]", strParent.c_str(), errno);
+                return fail(error, it->first, errno);
             }
-            break;
-        }
-        nPos = strParent.rfind('/');
-        if (std::string::npos == nPos || 0 == nPos)
-        {
-            break;
-        }
-        strParent.resize(nPos);
-    }
-    return true;
-}
-
-/* ===== 网页目录全量对账 ===== */
-
-/* var/www/html 顶层豁免：S81appinit 创建的 /opt 软链（网页经它访问
-   /opt 下的抓图与录像），对账时保留 */
-static bool is_web_exempt_entry(const std::string &strRelFromWebRoot)
-{
-    return ("opt" == strRelFromWebRoot);
-}
-
-static void cleanup_web_dir_recursive(const std::string &strInstallRoot,
-                                      const std::string &strAbsDir,
-                                      const std::string &strRelDir,
-                                      const ManifestEntryMap_T &mapCurrent,
-                                      int *pnRemoved,
-                                      int *pnKept)
-{
-    DIR *pDir = opendir(strAbsDir.c_str());
-    if (NULL == pDir)
-    {
-        return;
-    }
-
-    struct dirent *pstEntry = NULL;
-    while (NULL != (pstEntry = readdir(pDir)))
-    {
-        std::string strName = pstEntry->d_name;
-        if (strName == "." || strName == "..")
-        {
-            continue;
-        }
-        std::string strRel = strRelDir.empty() ? strName : strRelDir + "/" + strName;
-        std::string strAbs = strAbsDir + "/" + strName;
-
-        struct stat stEntry = {};
-        if (lstat(strAbs.c_str(), &stEntry) != 0)
-        {
-            continue;
-        }
-
-        if (S_ISDIR(stEntry.st_mode))
-        {
-            cleanup_web_dir_recursive(strInstallRoot, strAbs, strRel, mapCurrent, pnRemoved, pnKept);
-            /* 清单只记文件不记目录：内部文件对账后，变空的目录顺手回收
-               （rmdir 对非空目录自然失败，本版仍在交付其中文件的目录不受影响） */
-            rmdir(strAbs.c_str());
-            continue;
-        }
-
-        if (is_web_exempt_entry(strRel))
-        {
-            (*pnKept)++;
-            continue;
-        }
-
-        std::string strManifestRel = "var/www/html/" + strRel;
-        if (mapCurrent.count(strManifestRel) > 0)
-        {
-            (*pnKept)++;
-            continue;
-        }
-
-        /* 不在本版任何清单：删除（走差集清理同款全套防御） */
-        if (remove_diff_entry(strInstallRoot, strManifestRel))
-        {
-            (*pnRemoved)++;
+            fd = openat(dir, it->first.substr(slash + 1).c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+            int saved = errno;
+            close(dir);
+            errno = saved;
         }
         else
         {
-            (*pnKept)++;
+            fd = open(installed_path(root, it->first).c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
         }
+        if (fd < 0)
+        {
+            return fail(error, it->first, errno);
+        }
+        /* O_NONBLOCK 先避免 FIFO 打开阻塞，再以 fstat 拒绝所有非普通文件。 */
+        struct stat st = {};
+        int statResult = fstat(fd, &st);
+        if (statResult != 0 || !S_ISREG(st.st_mode))
+        {
+            int saved = statResult != 0 ? errno : EINVAL;
+            close(fd);
+            return fail(error, it->first, saved);
+        }
+        Sha256Context_T hash;
+        sha256_init(&hash);
+        /* perf: 固定 16 KiB 分块计算 SHA-256，文件再大也不整份装入内存。 */
+        unsigned char buffer[READ_BUF_SIZE];
+        while (true)
+        {
+            ssize_t n = read(fd, buffer, sizeof(buffer));
+            if (n < 0 && errno == EINTR)
+            {
+                continue;
+            }
+            if (n < 0)
+            {
+                int saved = errno;
+                close(fd);
+                return fail(error, it->first, saved);
+            }
+            if (n == 0)
+            {
+                break;
+            }
+            sha256_update(&hash, buffer, static_cast<size_t>(n));
+        }
+        close(fd);
+        /* SHA-256 输出 32 字节，转成 64 个小写十六进制字符后与清单比较。 */
+        unsigned char digest[32];
+        char hex[65];
+        sha256_final(&hash, digest);
+        for (size_t i = 0; i < 32; ++i)
+        {
+            snprintf(hex + i * 2, 3, "%02x", digest[i]);
+        }
+        if (it->second != hex)
+        {
+            return fail(error, it->first, EBADMSG);
+        }
+        ++count;
     }
-    closedir(pDir);
+    dlog_info("本次升级文件校验通过：类型[%s]，校验%zu个文件，保留%zu个网络配置文件", package.scope.c_str(), count, exempt);
+    return OK;
 }
 
-/**
- * @brief   : 网页目录全量对账（var/www/html 内不在任何清单中的文件删除）
- * @param    {const char*} pchInstallRoot：安装根
- * @param    {const char*} pchManifestDirRel：清单目录相对安装根路径
- * @return   {void} 删除失败仅记日志（少删方向安全）
- * @note    : 升级程序启动时调用（升级成功重启后即清理旧 html）。
- *            白名单 = 板上现存全部清单条目并集（设备当前交付全集）；
- *            板上无任何清单时跳过对账（防误清空）；安装根下无
- *            var/www/html 时自然跳过（AI 模型安装根不受影响）
- */
-void manifest_reconcile_web_directory(const char *pchInstallRoot, const char *pchManifestDirRel)
+IpcRet_E manifest_cleanup_web_directory(const std::string &root, const ManifestPackage_S &package, UpgradeError_S &error)
 {
-    std::string strInstallRoot = (pchInstallRoot == NULL) ? "/" : pchInstallRoot;
-    std::string strManifestDir = join_install_path(strInstallRoot, pchManifestDirRel == NULL ? "" : pchManifestDirRel);
-    std::string strWebRoot = join_install_path(strInstallRoot, "var/www/html");
-    struct stat stWeb = {};
-    if (lstat(strWebRoot.c_str(), &stWeb) != 0 || !S_ISDIR(stWeb.st_mode))
+    /* 无清单、旧格式或局部网页包都没有全目录删除权限。 */
+    if (!package.present || !package.webFull)
     {
-        return;
+        return OK;
     }
-
-    ManifestEntryMap_T mapCurrent;
-    std::vector<std::string> vecNames;
-    if (list_manifest_files(strManifestDir, vecNames))
+    /* 调用者即使已校验过，本入口仍在删除前复核所有保留网页，失败时不开始删除。 */
+    if (manifest_verify_package(root, package, error, true) != OK)
     {
-        for (size_t i = 0; i < vecNames.size(); i++)
+        return ERR_SYSTEM_UPGRADE;
+    }
+    int fd = open_directory(root, "var/www/html");
+    if (fd < 0)
+    {
+        return fail(error, "var/www/html", errno);
+    }
+    /* 在第一个删除动作之前查完挂载边界；非 opt 子挂载点不能等到 rmdir 失败才发现。 */
+    if (check_web_mounts(root, error) != OK)
+    {
+        close(fd);
+        return ERR_SYSTEM_UPGRADE;
+    }
+    /* 所有递归层共用检查数和删除数，目录深度及总条目上限不能逐层重新计数。 */
+    size_t visited = 0;
+    size_t removed = 0;
+    IpcRet_E ret = cleanup_directory(fd, "", package.entries, visited, removed, 0, error);
+    if (ret == OK)
+    {
+        dlog_info("旧网页清理完成：检查%zu个文件或目录，删除%zu个旧文件", visited, removed);
+    }
+    return ret;
+}
+
+namespace
+{
+/* 废弃条目允许的两个白名单前缀：动态库目录与第三方资源目录，其余一律拒绝。 */
+const char kPruneAllowedA[] = "opt/cam/lib/";
+const char kPruneAllowedB[] = "opt/cam/third-party/";
+
+/** @brief 判断路径落在废弃清理白名单前缀内。
+ * @param path 规范化相对路径。
+ * @return true 表示允许作为废弃条目。 */
+bool prune_path_allowed(const std::string &path)
+{
+    /* 精确豁免旧位置残留：早期版本曾生成 opt/cam/manifest/manifest_prune.txt，
+       目录前缀白名单覆盖不到，单点放行让首个新包把它清掉。 */
+    return path == "opt/cam/manifest/manifest_prune.txt" || path.compare(0, strlen(kPruneAllowedA), kPruneAllowedA) == 0 ||
+           path.compare(0, strlen(kPruneAllowedB), kPruneAllowedB) == 0;
+}
+
+/** @brief 删除前拒绝废弃目标自身及其后代出现挂载点。
+ * @param root 安装根。
+ * @param relPath 废弃条目的相对路径。
+ * @param error 失败对象与错误码。
+ * @return OK 表示目标不是挂载点且后代没有挂载点。
+ * @note 与网页清理的挂载检查同源；废弃目标在 opt/cam 下，不豁免任何子路径。 */
+IpcRet_E check_prune_mounts(const std::string &root, const std::string &relPath, UpgradeError_S &error)
+{
+    char canonical[PATH_MAX];
+    if (realpath(installed_path(root, relPath).c_str(), canonical) == NULL)
+    {
+        return fail(error, relPath, errno);
+    }
+    std::string prefix = std::string(canonical) + "/";
+    FILE *mounts = setmntent("/proc/mounts", "r");
+    if (mounts == NULL)
+    {
+        return fail(error, "/proc/mounts", errno);
+    }
+    char buffer[4096];
+    struct mntent entry = {};
+    size_t count = 0;
+    IpcRet_E result = OK;
+    while (true)
+    {
+        errno = 0;
+        if (getmntent_r(mounts, &entry, buffer, sizeof(buffer)) == NULL)
         {
-            std::string strScope;
-            extract_scope_from_name(vecNames[i], strScope);
-            std::string strRaw;
-            if (read_file_limited(strManifestDir + "/" + vecNames[i], MANIFEST_FILE_MAX, strRaw) == OK)
+            if (ferror(mounts) || errno != 0)
             {
-                ManifestEntryMap_T mapOne;
-                if (parse_manifest_content(strRaw, strScope, mapOne) == OK)
+                result = fail(error, "/proc/mounts", errno != 0 ? errno : EIO);
+            }
+            break;
+        }
+        if (++count > 1024)
+        {
+            result = fail(error, "挂载记录超过1024条", EOVERFLOW);
+            break;
+        }
+        /* 目标自身或其任何子路径是挂载点都拒绝：删除挂载点目录或跨入其他文件系统均不可接受。 */
+        std::string mount(entry.mnt_dir);
+        if (mount == canonical || mount.compare(0, prefix.size(), prefix) == 0)
+        {
+            result = fail(error, relPath, EBUSY);
+            break;
+        }
+    }
+    endmntent(mounts);
+    return result;
+}
+
+/** @brief 递归清空并删除一个废弃目录，全部成员视为待删对象。
+ * @param fd 此函数接管的目录 fd。
+ * @param relative 相对安装根的路径，用于错误报告。
+ * @param visited 已检查数量，限制异常大目录。
+ * @param removed 已删除文件数量。
+ * @param depth 目录深度，限制递归栈。
+ * @param error 最先失败的对象。
+ * @return OK 或删除失败。
+ * @note 与网页清理递归同规则：不跟随软链，普通文件与软链直接删，特殊文件报错不猜。 */
+IpcRet_E prune_directory(int fd, const std::string &relative, size_t &visited, size_t &removed, unsigned depth, UpgradeError_S &error)
+{
+    DIR *dir = fdopendir(fd);
+    if (dir == NULL)
+    {
+        int saved = errno;
+        close(fd);
+        return fail(error, relative, saved);
+    }
+    IpcRet_E result = OK;
+    while (result == OK)
+    {
+        errno = 0;
+        struct dirent *entry = readdir(dir);
+        if (entry == NULL)
+        {
+            if (errno != 0)
+            {
+                result = fail(error, relative, errno);
+            }
+            break;
+        }
+        std::string name = entry->d_name;
+        if (name == "." || name == "..")
+        {
+            continue;
+        }
+        std::string path = relative.empty() ? name : relative + "/" + name;
+        if (++visited > MANIFEST_ENTRY_MAX || path.size() >= MANIFEST_LINE_MAX || depth >= 32)
+        {
+            result = fail(error, path, EOVERFLOW);
+            break;
+        }
+        struct stat st = {};
+        if (fstatat(fd, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+        {
+            result = fail(error, path, errno);
+            break;
+        }
+        if (S_ISDIR(st.st_mode))
+        {
+            int child = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+            if (child < 0)
+            {
+                result = fail(error, path, errno);
+                break;
+            }
+            result = prune_directory(child, path, visited, removed, depth + 1, error);
+            /* 废弃目录必须整体移除；清空后 rmdir 失败即上报，不能静默留下空壳。 */
+            if (result == OK && unlinkat(fd, name.c_str(), AT_REMOVEDIR) != 0)
+            {
+                result = fail(error, path, errno);
+            }
+        }
+        else if (!S_ISREG(st.st_mode) && !S_ISLNK(st.st_mode))
+        {
+            result = fail(error, path, EINVAL);
+        }
+        else if (unlinkat(fd, name.c_str(), 0) != 0)
+        {
+            result = fail(error, path, errno);
+        }
+        else
+        {
+            ++removed;
+        }
+    }
+    if (closedir(dir) != 0 && result == OK)
+    {
+        result = fail(error, relative, errno);
+    }
+    return result;
+}
+} // namespace
+
+IpcRet_E manifest_parse_prune(const std::string &raw, std::vector<std::string> &paths, UpgradeError_S &error)
+{
+    /* 先在局部解析，全部通过才交出；失败不能留下半份可用清单。 */
+    std::vector<std::string> parsed;
+    if (raw.size() > MANIFEST_FILE_MAX)
+    {
+        fail(error, "manifest_prune.txt", EOVERFLOW);
+        return ERR_SYSTEM_UPGRADE;
+    }
+    size_t start = 0;
+    while (start < raw.size())
+    {
+        size_t end = raw.find('\n', start);
+        std::string line = raw.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        start = end == std::string::npos ? raw.size() : end + 1;
+        /* 兼容 CRLF 文本，仅移除行尾回车，不放宽路径限制。 */
+        if (!line.empty() && line[line.size() - 1] == '\r')
+        {
+            line.resize(line.size() - 1);
+        }
+        if (line.empty() || line[0] == '#')
+        {
+            continue;
+        }
+        if (line.size() >= MANIFEST_LINE_MAX || !manifest_safe_path(line) || !prune_path_allowed(line))
+        {
+            fail(error, line.empty() ? "manifest_prune.txt" : line, EINVAL);
+            return ERR_SYSTEM_UPGRADE;
+        }
+        /* 重复条目拒绝：打包侧生成时就不该出现，重复说明清单被手工拼接。 */
+        if (std::find(parsed.begin(), parsed.end(), line) != parsed.end())
+        {
+            fail(error, line, EINVAL);
+            return ERR_SYSTEM_UPGRADE;
+        }
+        parsed.push_back(line);
+        if (parsed.size() > 256)
+        {
+            fail(error, "废弃清理条目超过256", EOVERFLOW);
+            return ERR_SYSTEM_UPGRADE;
+        }
+    }
+    paths.swap(parsed);
+    return OK;
+}
+
+IpcRet_E manifest_prune_legacy(const std::string &root, const std::vector<std::string> &paths, UpgradeError_S &error)
+{
+    IpcRet_E result = OK;
+    /* 与网页清理一致的统计口径：只统计已删除的文件或软链，目录回收不计数。 */
+    size_t removed = 0;
+    for (size_t i = 0; i < paths.size() && result == OK; ++i)
+    {
+        const std::string &path = paths[i];
+        /* 防御性重查白名单：本函数是删除入口，不能只信调用者已解析。 */
+        if (!manifest_safe_path(path) || !prune_path_allowed(path))
+        {
+            result = fail(error, path, EPERM);
+            break;
+        }
+        size_t slash = path.rfind('/');
+        std::string parent = path.substr(0, slash);
+        std::string name = path.substr(slash + 1);
+        int dir = open_directory(root, parent);
+        if (dir < 0)
+        {
+            /* 父目录不存在视为该条目已清理：新装板或前次升级已删，保持幂等。 */
+            if (errno == ENOENT)
+            {
+                continue;
+            }
+            result = fail(error, parent, errno);
+            break;
+        }
+        struct stat st = {};
+        if (fstatat(dir, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+        {
+            if (errno == ENOENT)
+            {
+                close(dir);
+                continue;
+            }
+            int saved = errno;
+            close(dir);
+            result = fail(error, path, saved);
+            break;
+        }
+        if (S_ISDIR(st.st_mode))
+        {
+            /* 目录整体删除前先查挂载边界，与网页清理同规则。 */
+            result = check_prune_mounts(root, path, error);
+            if (result == OK)
+            {
+                int target = openat(dir, name.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+                if (target < 0)
                 {
-                    mapCurrent.insert(mapOne.begin(), mapOne.end());
+                    result = fail(error, path, errno);
+                }
+                else
+                {
+                    size_t visited = 0;
+                    result = prune_directory(target, path, visited, removed, 0, error);
+                    if (result == OK && unlinkat(dir, name.c_str(), AT_REMOVEDIR) != 0)
+                    {
+                        result = fail(error, path, errno);
+                    }
                 }
             }
         }
-    }
-
-    /* 启动时机的关键防御：板上无任何清单（尚未经历过带清单的升级）时，
-       白名单为空会把整个 html 目录清空——必须跳过 */
-    if (mapCurrent.empty())
-    {
-        dlog_info("板上无升级文件清单，跳过网页目录对账");
-        return;
-    }
-
-    /* 新清单不含任何网页文件（例如只升级业务二进制的包）时，网页白名单为空，
-       继续对账会把现有网页全部删除——此时保留旧网页，只做跳过处理。 */
-    const std::string strWebManifestPrefix = "var/www/html/";
-    size_t unWebEntryCount = 0;
-    for (ManifestEntryMap_T::const_iterator it = mapCurrent.begin(); it != mapCurrent.end(); ++it)
-    {
-        if (0 == it->first.compare(0, strWebManifestPrefix.size(), strWebManifestPrefix))
+        else if (S_ISREG(st.st_mode) || S_ISLNK(st.st_mode))
         {
-            ++unWebEntryCount;
+            if (unlinkat(dir, name.c_str(), 0) != 0)
+            {
+                result = fail(error, path, errno);
+            }
+            else
+            {
+                ++removed;
+            }
         }
+        else
+        {
+            /* 特殊文件不能猜测为废弃残留，交由人工判断。 */
+            result = fail(error, path, EINVAL);
+        }
+        /* 每条删除后同步父目录项；下一条目可能位于同一目录，重复 fsync 的代价可接受。 */
+        if (result == OK && fsync(dir) != 0)
+        {
+            result = fail(error, parent, errno);
+        }
+        close(dir);
     }
-    if (0 == unWebEntryCount)
+    if (result == OK)
     {
-        dlog_info("新清单不含网页文件，保留现有网页目录不做删除");
-        return;
+        dlog_info("废弃清理完成：条目%zu个，删除文件%zu个", paths.size(), removed);
     }
-
-    int nRemoved = 0;
-    int nKept = 0;
-    cleanup_web_dir_recursive(strInstallRoot, strWebRoot, "", mapCurrent, &nRemoved, &nKept);
-    dlog_info("网页目录对账完成：保留[%d]个 删除[%d]个（不在清单中的一律删除，opt 软链豁免）", nKept, nRemoved);
+    return result;
 }
-

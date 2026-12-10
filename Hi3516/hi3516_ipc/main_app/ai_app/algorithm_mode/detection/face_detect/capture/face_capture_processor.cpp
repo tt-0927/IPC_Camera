@@ -18,12 +18,20 @@
 
 #include "capture_ctrl.h"
 #include "capture_database.h"
+#include "email_event_formatter.h"
 #include "email_manage.h"
+#include "event_linkage_dict.h"
 #include "storage_manage.h"
+#include "system_manage.h"
 #include "time_utils.h"
 #include "face_capture_temp_file.hpp"
 #include "video_frame_jpeg_encoder.hpp"
 #include "jpeg_encode_service.hpp"
+#include "event_gat1400_reporter.h"
+
+#ifdef ENABLE_GAT1400_SRC
+#include "gat1400.h"
+#endif
 
 namespace
 {
@@ -177,7 +185,26 @@ void CFaceCaptureProcessor::onNewBest(int nTrackId,
     {
         m_mapBestJpegs[nTrackId] = std::move(vecJpegs.front());
     }
+#if CAP_AI_FACE_ATTRIBUTE
+    /*
+     * 属性识别与出图共用同一 best 帧与守卫（过小目标既不出图也不识别）；
+     * 失败在处理器内部告警消化，不影响上方小图缓存与后续收割。
+     */
+    m_attributeProcessor.processBestFrame(nTrackId, pFrame, stRoi);
+#endif
 }
+
+#if CAP_AI_FACE_ATTRIBUTE
+bool CFaceCaptureProcessor::initAttributeModel()
+{
+    return m_attributeProcessor.init();
+}
+
+void CFaceCaptureProcessor::deinitAttributeModel()
+{
+    m_attributeProcessor.deinit();
+}
+#endif
 
 void CFaceCaptureProcessor::onTrackEnded(int nTrackId)
 {
@@ -873,34 +900,68 @@ void CFaceCaptureProcessor::harvestWindow(const std::vector<FaceChain_NS::FaceTa
         stSdkTarget.fConfidence = stTarget.fConfidence;
         vecSdkTargets.emplace_back(stSdkTarget);
     }
-    m_sdkEventPublisher.publish(
-        vecSdkTargets,
-        pFrameInfo,
-        nChnId,
-        [this, &stContext](ot_video_frame_info *pFrame, std::vector<unsigned char> &vecJpeg)
+    /* 图片构建回调：SDK 推送与 GAT1400 上报共用，避免重复编码 */
+    auto fnBuildPanoramaImage = [this, &stContext](ot_video_frame_info *pFrame, std::vector<unsigned char> &vecJpeg)
+    {
+        if (!stContext.stImageCache.strPanoramaImagePath.empty())
         {
-            if (!stContext.stImageCache.strPanoramaImagePath.empty())
-            {
-                return loadJpegFile(stContext.stImageCache.strPanoramaImagePath, vecJpeg);
-            }
-            return buildSdkPanoramaImage(pFrame, vecJpeg);
-        },
-        [this, &stContext, vecSavedImages](const Common::RectInfo_S &stRectInfo,
-                                           ot_video_frame_info *pFrame,
-                                           size_t nIndex,
-                                           std::vector<unsigned char> &vecJpeg)
+            return loadJpegFile(stContext.stImageCache.strPanoramaImagePath, vecJpeg);
+        }
+        return buildSdkPanoramaImage(pFrame, vecJpeg);
+    };
+    auto fnBuildTargetImage = [this, &stContext, vecSavedImages](const Common::RectInfo_S &stRectInfo,
+                                                                 ot_video_frame_info *pFrame,
+                                                                 size_t nIndex,
+                                                                 std::vector<unsigned char> &vecJpeg)
+    {
+        /* 传统联动已生成多目标文件时按序号复用（nIndex 从 1 起，与落盘序号一致） */
+        if (nIndex >= 1 && nIndex <= vecSavedImages.size() && !vecSavedImages[nIndex - 1].empty())
         {
-            /* 传统联动已生成多目标文件时按序号复用（nIndex 从 1 起，与落盘序号一致） */
-            if (nIndex >= 1 && nIndex <= vecSavedImages.size() && !vecSavedImages[nIndex - 1].empty())
+            return loadJpegFile(vecSavedImages[nIndex - 1], vecJpeg);
+        }
+        if (!stContext.stImageCache.strTargetImagePath.empty())
+        {
+            return loadJpegFile(stContext.stImageCache.strTargetImagePath, vecJpeg);
+        }
+        return buildSdkTargetImage(stRectInfo, pFrame, nIndex, vecJpeg);
+    };
+    m_sdkEventPublisher.publish(vecSdkTargets, pFrameInfo, nChnId, fnBuildPanoramaImage, fnBuildTargetImage);
+
+#ifdef ENABLE_GAT1400_SRC
+    /* GAT1400 人脸上报：与 SDK 推送共用图片回调，逐脸填事件上下文交由 share 上报 */
+    if (pFrameInfo != nullptr && GAT1400::CGAT1400::instance()->isConnected())
+    {
+        EventTriggerContext_S stFaceContext;
+        stFaceContext.enEventType = Event::Type_E::FACE_CAPTURE;
+        stFaceContext.nChnId = nChnId;
+        /* 同窗口共时间戳，share 侧按其合并为一条 Images 多目标消息 */
+        stFaceContext.llTimestamp = stContext.llTimestamp > 0
+                                        ? stContext.llTimestamp
+                                        : TimeUtils_NS::get_currentTimestampMs();
+        stFaceContext.nObjectType = 4;
+        if (fnBuildPanoramaImage(pFrameInfo, stFaceContext.stPanoramaImage.vecJpeg))
+        {
+            stFaceContext.stPanoramaImage.nWidth = static_cast<int>(pFrameInfo->video_frame.width);
+            stFaceContext.stPanoramaImage.nHeight = static_cast<int>(pFrameInfo->video_frame.height);
+            for (size_t i = 0; i < vecSdkTargets.size(); ++i)
             {
-                return loadJpegFile(vecSavedImages[nIndex - 1], vecJpeg);
+                /* 框转帧分辨率：扩边保留上下文后换算到全景图坐标系 */
+                Common::RectInfo_S stRect = vecSdkTargets[i].stRect;
+                convert_region_ratio(stRect, FACE_REGION_SCALE_RATIO, m_nWidth, m_nHeight);
+                stRect.ConvertResolution(m_nWidth, m_nHeight, PIXEL_WIDTH_1920, PIXEL_HEIGHT_1080);
+                stFaceContext.nLeft = stRect.nX1;
+                stFaceContext.nTop = stRect.nY1;
+                stFaceContext.nRight = stRect.nX2;
+                stFaceContext.nBottom = stRect.nY2;
+                stFaceContext.fConfidence = vecSdkTargets[i].fConfidence;
+                /* 小图优先复用传统联动落盘文件，无文件时软编码 */
+                fnBuildTargetImage(vecSdkTargets[i].stRect, pFrameInfo, i + 1, stFaceContext.stTargetImage.vecJpeg);
+                EventLinkageDict::push_gat1400_event_alarm(stFaceContext);
+                stFaceContext.stTargetImage = EventTvSdkImage_S();
             }
-            if (!stContext.stImageCache.strTargetImagePath.empty())
-            {
-                return loadJpegFile(stContext.stImageCache.strTargetImagePath, vecJpeg);
-            }
-            return buildSdkTargetImage(stRectInfo, pFrame, nIndex, vecJpeg);
-        });
+        }
+    }
+#endif
 
     if (stOptions.bEmail)
     {
@@ -914,13 +975,13 @@ void CFaceCaptureProcessor::harvestWindow(const std::vector<FaceChain_NS::FaceTa
             vecImageFile.emplace_back(strEmailImagePath);
         }
         Network::EmailEventInfo_S stEmailInfo;
-        stEmailInfo.strSubject = "人脸抓拍";
-        const FaceCaptureTimeParts_S stTimeParts = build_face_capture_time_parts(llEventTimestamp);
-        std::ostringstream oss;
-        oss << "事件类型: " << stEmailInfo.strSubject << "\n"
-            << "日期: " << stTimeParts.strDateDash << "\n"
-            << "时间: " << stTimeParts.strTimeColon;
-        stEmailInfo.strMessage = oss.str();
+        System::DeviceConfig_S stDeviceConfig;
+        SystemManage::instance()->get_device_config(stDeviceConfig);
+        Network::CEmailEventFormatter::fill_event(
+            stEmailInfo,
+            stDeviceConfig.enLanguage,
+            EventLinkageDict::get_email_event_name(stDeviceConfig.enLanguage, Event::Type_E::FACE_CAPTURE),
+            llEventTimestamp);
         stEmailInfo.vecImageFile = vecImageFile;
         CEmailManage::instance()->HandleEmail(stEmailInfo);
     }

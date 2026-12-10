@@ -60,6 +60,7 @@ CUserSession::CUserSession(LPUSER_HANDLE userHand, const std::string& host, int 
     m_pSseClient->set_connection_timeout(nConnectTimeout);
 
     /* Initialize Alarm Manager */
+#ifndef BU_SJCL_EXCLUDE
     m_pAlarmManager = std::make_shared<CAlarmListener>(m_strHost, m_nPort, m_strUsername, m_strPassword);
 
     /* 设置 session 过期回调：当报警监听连接收到 401 时，触发重新登录流程 */
@@ -78,9 +79,10 @@ CUserSession::CUserSession(LPUSER_HANDLE userHand, const std::string& host, int 
             m_nReconnectDelay = 1;
             std::lock_guard<std::mutex> stThreadLock(m_stThreadLifecycleMutex);
             if (m_stReconnectThread.joinable()) m_stReconnectThread.detach();
-            m_stReconnectThread = std::thread(&CUserSession::ReconnectLoop, this);
+            m_stReconnectThread = SpawnLoopThread(&CUserSession::ReconnectLoop, m_pReconnectExited);
         }
     });
+#endif /* BU_SJCL_EXCLUDE */
 }
 
 /**
@@ -272,16 +274,18 @@ void CUserSession::StartHeartbeat()
     RebuildHeartbeatClient();
 
     std::lock_guard<std::mutex> stThreadLock(m_stThreadLifecycleMutex);
-    m_stHeartbeatThread = std::thread(&CUserSession::HeartbeatLoop, this);
+    m_stHeartbeatThread = SpawnLoopThread(&CUserSession::HeartbeatLoop, m_pHeartbeatExited);
 }
 
 /**
- * @brief   : 回收线程对象：非当前线程则 join，否则 detach。
+ * @brief   : 回收线程对象：非当前线程则有界等待后 join，否则（超时/自回收）detach。
  * @param [in,out] stThread 待回收的线程对象，回收后不可再使用。
+ * @param [in] pExited 与该线程配对的退出标志；为空退化为直接 join。
  * @return  无
  * @note 必须在未持有 m_stThreadLifecycleMutex 的情况下调用。
+ *       循环线程卡死（半开 TCP 在飞请求）时 3 秒兜底 detach，靠自持活到退出。
  */
-void CUserSession::ReapThread(std::thread &stThread)
+void CUserSession::ReapThread(std::thread &stThread, std::shared_ptr<std::atomic<bool>> pExited)
 {
     if (!stThread.joinable())
     {
@@ -291,11 +295,65 @@ void CUserSession::ReapThread(std::thread &stThread)
     if (std::this_thread::get_id() == stThread.get_id())
     {
         stThread.detach();
+        return;
     }
-    else
+
+    if (!pExited)
+    {
+        stThread.join();
+        return;
+    }
+
+    bool bDone = false;
+    {
+        std::unique_lock<std::mutex> lk(m_stLoopExitMutex);
+        bDone = m_cvLoopExit.wait_for(lk, std::chrono::seconds(3),
+                                      [&pExited]() { return pExited->load(); });
+    }
+
+    if (bDone)
     {
         stThread.join();
     }
+    else
+    {
+        stThread.detach();
+        NETSDK_LOG_MESSAGE_WARN("[DIAG-SESSION] User-%p session loop stuck >3s at reap, detached (self-held), session=%s",
+                      m_hUser, m_strSessionId.c_str());
+    }
+}
+
+/**
+ * @brief   : 创建会话循环线程的统一入口：shared_from_this 自持 + 退出登记。
+ * @param [in] fn 循环函数（HeartbeatLoop / ReconnectLoop / SseLoop）。
+ * @param [in,out] rpExited 输出：与本线程配对的、新生成的退出标志
+ *            （每次新生成，避免被 detach 的滞留线程误置新线程的标志）。
+ * @return  新线程对象。
+ * @note 自持保证超时 detach 后线程仍能安全跑完循环并登记退出。
+ */
+std::thread CUserSession::SpawnLoopThread(void (CUserSession::*fn)(), std::shared_ptr<std::atomic<bool>> &rpExited)
+{
+    std::shared_ptr<CUserSession> pSelf;
+    try
+    {
+        pSelf = shared_from_this();
+    }
+    catch (const std::bad_weak_ptr &)
+    {
+        /* 非 shared_ptr 管理时退化为依赖调用方持有引用 */
+    }
+
+    rpExited = std::make_shared<std::atomic<bool>>(false);
+    std::shared_ptr<std::atomic<bool>> pExited = rpExited;
+
+    return std::thread([pSelf, this, fn, pExited]() {
+        (this->*fn)();
+        pExited->store(true);
+        {
+            std::lock_guard<std::mutex> lk(m_stLoopExitMutex);
+        }
+        m_cvLoopExit.notify_all();
+    });
 }
 
 /**
@@ -348,20 +406,27 @@ void CUserSession::Stop()
                                     m_hUser, m_nReceiveTimeout);
         }
     }
-    /* 锁内移出线程对象、锁外回收：持锁 join 会与线程自身争锁而死锁 */
+    /* 锁内移出线程对象与配对的退出标志、锁外回收：持锁 join 会与线程自身争锁而死锁 */
     std::thread stReconnectThread;
     std::thread stSseThread;
     std::thread stHeartbeatThread;
+    std::shared_ptr<std::atomic<bool>> pReconnectExited;
+    std::shared_ptr<std::atomic<bool>> pSseExited;
+    std::shared_ptr<std::atomic<bool>> pHeartbeatExited;
     {
         std::lock_guard<std::mutex> lock(m_stThreadLifecycleMutex);
         stReconnectThread = std::move(m_stReconnectThread);
         stSseThread       = std::move(m_stSseThread);
         stHeartbeatThread = std::move(m_stHeartbeatThread);
+        pReconnectExited  = std::move(m_pReconnectExited);
+        pSseExited        = std::move(m_pSseExited);
+        pHeartbeatExited  = std::move(m_pHeartbeatExited);
     }
 
-    ReapThread(stReconnectThread);
-    ReapThread(stSseThread);
-    ReapThread(stHeartbeatThread);
+    /* 有界回收：卡死时 3 秒兜底 detach */
+    ReapThread(stReconnectThread, pReconnectExited);
+    ReapThread(stSseThread, pSseExited);
+    ReapThread(stHeartbeatThread, pHeartbeatExited);
 
     m_bOnline = false;
 
@@ -369,7 +434,7 @@ void CUserSession::Stop()
         m_pAlarmManager->Stop();
     }
 
-    NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p Stopped, all threads joined", m_hUser);
+    NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p Stopped, session threads reaped (bounded)", m_hUser);
 }
 
 /**
@@ -448,7 +513,7 @@ void CUserSession::SseLoop()
                 /* 赋值前必须先 detach 旧线程，否则 joinable 时赋值会 std::terminate */
                 std::lock_guard<std::mutex> stThreadLock(m_stThreadLifecycleMutex);
                 if (m_stReconnectThread.joinable()) m_stReconnectThread.detach();
-                m_stReconnectThread = std::thread(&CUserSession::ReconnectLoop, this);
+                m_stReconnectThread = SpawnLoopThread(&CUserSession::ReconnectLoop, m_pReconnectExited);
                 NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p ReconnectLoop thread started from SseLoop", m_hUser);
             }
 
@@ -540,7 +605,7 @@ void CUserSession::HeartbeatLoop()
                     /* 赋值前必须先 detach 旧线程，否则 joinable 时赋值会 std::terminate */
                     std::lock_guard<std::mutex> stThreadLock(m_stThreadLifecycleMutex);
                     if (m_stReconnectThread.joinable()) m_stReconnectThread.detach();
-                    m_stReconnectThread = std::thread(&CUserSession::ReconnectLoop, this);
+                    m_stReconnectThread = SpawnLoopThread(&CUserSession::ReconnectLoop, m_pReconnectExited);
                     NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p ReconnectLoop thread started from HeartbeatLoop", m_hUser);
                 }
 
@@ -576,11 +641,13 @@ void CUserSession::ReconnectLoop()
     /* 锁内移出、锁外回收：避免与 Stop() 并发操作同一 std::thread 对象 */
     {
         std::thread stOldHeartbeatThread;
+        std::shared_ptr<std::atomic<bool>> pOldHeartbeatExited;
         {
             std::lock_guard<std::mutex> lock(m_stThreadLifecycleMutex);
             stOldHeartbeatThread = std::move(m_stHeartbeatThread);
+            pOldHeartbeatExited  = std::move(m_pHeartbeatExited);
         }
-        ReapThread(stOldHeartbeatThread);
+        ReapThread(stOldHeartbeatThread, pOldHeartbeatExited);
     }
     NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p Heartbeat thread stopped for reconnect", m_hUser);
 
@@ -613,14 +680,23 @@ void CUserSession::ReconnectLoop()
         /* 尝试重新登录 */
         NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p Attempting reconnect to %s:%d", m_hUser, m_strHost.c_str(), m_nPort);
 
-        /* 重建 m_pCommandClient，防止旧连接 keep-alive 状态失效导致 Status: -1 */
+        /* 重建 m_pCommandClient 防止旧 keep-alive 失效导致 Status: -1；
+         * 有界尝试，锁被卡死命令长期持有时沿用旧客户端 */
         {
-            std::lock_guard<std::timed_mutex> lock(m_stCommandMutex);
-            m_pCommandClient = std::make_unique<httplib::Client>(m_strHost, m_nPort);
-            m_pCommandClient->set_digest_auth(m_strUsername.c_str(), m_strPassword.c_str());
-            m_pCommandClient->set_connection_timeout(5);  /* 重连时使用固定超时 */
-            m_pCommandClient->set_read_timeout(30);
-            m_pCommandClient->set_keep_alive(true);
+            std::unique_lock<std::timed_mutex> lock(m_stCommandMutex, std::defer_lock);
+            if (lock.try_lock_for(std::chrono::seconds(1)))
+            {
+                m_pCommandClient = std::make_unique<httplib::Client>(m_strHost, m_nPort);
+                m_pCommandClient->set_digest_auth(m_strUsername.c_str(), m_strPassword.c_str());
+                m_pCommandClient->set_connection_timeout(5);  /* 重连时使用固定超时 */
+                m_pCommandClient->set_read_timeout(30);
+                m_pCommandClient->set_keep_alive(true);
+            }
+            else
+            {
+                NETSDK_LOG_MESSAGE_WARN("[DIAG-SESSION] User-%p command mutex busy at reconnect, reuse old client",
+                              m_hUser);
+            }
         }
 
         if (!oldSessionId.empty())
@@ -672,29 +748,33 @@ void CUserSession::ReconnectLoop()
             /* 注意：HeartbeatLoop 已 break 退出，线程已结束但仍 joinable，需先回收再重启 */
             {
                 std::thread stOldHeartbeatThread;
+                std::shared_ptr<std::atomic<bool>> pOldHeartbeatExited;
                 {
                     std::lock_guard<std::mutex> lock(m_stThreadLifecycleMutex);
                     stOldHeartbeatThread = std::move(m_stHeartbeatThread);
+                    pOldHeartbeatExited  = std::move(m_pHeartbeatExited);
                 }
-                ReapThread(stOldHeartbeatThread);
+                ReapThread(stOldHeartbeatThread, pOldHeartbeatExited);
             }
             m_bRunning = true;  /* 重连成功，恢复 m_bRunning 再启动心跳 */
             /* 新会话使用新的心跳客户端，避免复用旧连接残留的 keep-alive 状态 */
             RebuildHeartbeatClient();
             {
                 std::lock_guard<std::mutex> lock(m_stThreadLifecycleMutex);
-                m_stHeartbeatThread = std::thread(&CUserSession::HeartbeatLoop, this);
+                m_stHeartbeatThread = SpawnLoopThread(&CUserSession::HeartbeatLoop, m_pHeartbeatExited);
             }
             NETSDK_LOG_MESSAGE_INFO("[DIAG-SESSION] User-%p Heartbeat thread restarted after reconnect", m_hUser);
 
             /* SSE 线程当前未启用（SseLoop 未启动），此处只做回收：锁内移出、锁外回收 */
             {
                 std::thread stOldSseThread;
+                std::shared_ptr<std::atomic<bool>> pOldSseExited;
                 {
                     std::lock_guard<std::mutex> lock(m_stThreadLifecycleMutex);
                     stOldSseThread = std::move(m_stSseThread);
+                    pOldSseExited  = std::move(m_pSseExited);
                 }
-                ReapThread(stOldSseThread);
+                ReapThread(stOldSseThread, pOldSseExited);
             }
             /* SSE 功能已由 AlarmManager 替代，不重启 SseLoop */
             /* m_stSseThread = std::thread(&CUserSession::SseLoop, this); */
@@ -909,7 +989,7 @@ bool CUserSession::SendRequest(const CommandRequest_S& req, std::string& outResp
                     m_nReconnectDelay = 1;
                     std::lock_guard<std::mutex> stThreadLock(m_stThreadLifecycleMutex);
                     if (m_stReconnectThread.joinable()) m_stReconnectThread.detach();
-                    m_stReconnectThread = std::thread(&CUserSession::ReconnectLoop, this);
+                    m_stReconnectThread = SpawnLoopThread(&CUserSession::ReconnectLoop, m_pReconnectExited);
                 }
             }
             /* 等待重连完成（最多 30 秒） */

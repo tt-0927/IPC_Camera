@@ -63,6 +63,8 @@ struct GopStorage
     std::uint64_t end_sequence = 0;
     /* payload 总字节数（字节）。 */
     std::size_t bytes = 0;
+    /** 创建 GOP 的单调钟（微秒），防止用外部 PTS 计算驻留时间。 */
+    std::int64_t created_monotonic_us = 0;
     /* 首帧时间轴（us；真实 PTS 或单调钟，估时长用）。 */
     std::int64_t first_monotonic_us = 0;
     /* 末帧时间轴（us；与 first_monotonic_us 同基准，音频回放对齐锚点）。 */
@@ -173,8 +175,8 @@ public:
     /**
      * 写入一帧音频（I/O 线程，DrainMedia 扇出前调用）。
      *
-     * 无真实 PTS 的帧在此就地规范化为入队单调钟（与视频同口径），
-     * 之后 live 发送与回放共享同一条时间轴。
+     * 生产路径在邮箱入队前补好 PTS；内部直接调用缺省用当前单调钟。
+     * live 发送与回放共享同一条时间轴。
      *
      * @param pending 音频待发帧（无 PTS 时被就地补 pts_us/has_pts）
      */
@@ -190,7 +192,7 @@ public:
      * 当前 GOP 可用于回放时输出快照。
      *
      * @param out 输出快照；失败时被置为默认值
-     * @return 关闭/未建立返回 false
+     * @return 关闭、未建立或超过起播驻留上限返回 false
      */
     bool SnapshotForReader(GopSnapshot *out) const;
 

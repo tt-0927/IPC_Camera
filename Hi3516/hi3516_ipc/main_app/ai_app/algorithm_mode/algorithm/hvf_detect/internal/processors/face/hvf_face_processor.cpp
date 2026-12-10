@@ -42,6 +42,9 @@ void CHVFFaceProcessor::process(SHVFProcessContext &stContext)
 {
     /* 当前帧是否满足人脸报警条件 */
     bool bIsAlarm = false;
+    /* 首个触发报警的人脸目标副本（拷贝脱离算法结果生命周期），事件上下文类型/框/置信度来源 */
+    ot_aidetect_object stAlarmObject;
+    bool bHasAlarmObject = false;
     /* 人脸侦测单独使用的角框数组 */
     std::vector<Common::RectInfo_S> vstRectInfo;
     /* 当前帧人脸类别算法结果 */
@@ -69,6 +72,11 @@ void CHVFFaceProcessor::process(SHVFProcessContext &stContext)
             {
                 add_result_to_vector(stObject, vstRectInfo);
             }
+            if (!bHasAlarmObject)
+            {
+                stAlarmObject = stObject;
+                bHasAlarmObject = true;
+            }
             bIsAlarm = true;
         }
     }
@@ -87,6 +95,17 @@ void CHVFFaceProcessor::process(SHVFProcessContext &stContext)
     if (bIsAlarm && m_alarmStateMachine.canStartAlarm() && stContext.pFrameInfo != nullptr &&
         AiAppCommon::tvsdk_event_image_required())
     {
+        /* 目标类型与框随事件上下文带出（TVSDK/GAT1400 共用），TVSDK 目标类型 4=人脸 */
+        if (bHasAlarmObject)
+        {
+            stEventContext.nObjectType = 4;
+            stEventContext.fConfidence = stAlarmObject.detect_confidence;
+            const Common::RectInfo_S stRect = build_object_rect(stAlarmObject);
+            stEventContext.nLeft = stRect.nX1;
+            stEventContext.nTop = stRect.nY1;
+            stEventContext.nRight = stRect.nX2;
+            stEventContext.nBottom = stRect.nY2;
+        }
         auto pPayload = std::make_shared<EventTvSdkPayload_S>();
         pPayload->enType = get_tvsdk_payload_type(stEventContext.enEventType);
         if (AiAppCommon::encode_video_frame_to_jpeg_memory(stContext.pFrameInfo, pPayload->stPanoramaImage) == OK)

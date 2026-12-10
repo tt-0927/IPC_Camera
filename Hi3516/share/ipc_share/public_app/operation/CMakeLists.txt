@@ -5,6 +5,17 @@ cmake_minimum_required(VERSION 3.12)
 SET(PRO_NAME "operation")
 project(${PRO_NAME})
 
+# operation 单独成目标，能力宏由本文件自行兜底；父工程已定义时沿用父值
+if(NOT DEFINED IPC_CAP_ALGO_MODEL)
+    set(IPC_CAP_ALGO_MODEL 0)
+endif()
+add_compile_definitions(CAP_ALGO_MODEL=${IPC_CAP_ALGO_MODEL})
+
+if(IPC_CAP_ALGO_MODEL)
+    include(${IPC_SHARE_PATH}/encrypt/sha256/sha256.cmake)
+    include(${IPC_SHARE_PATH}/encrypt/aemp/aemp.cmake)
+endif()
+
 include(${IPC_SHARE_PATH}/data_format/data_format.cmake)
 include(${IPC_SHARE_PATH}/standard/standard.cmake)
 include(${IPC_SHARE_PATH}/design/design.cmake)
@@ -78,6 +89,9 @@ foreach(item ${dirs_list})
     # 蓝牙源码只在能力开启时参与编译，确保普通型号和
     # ENABLE_BLUETOOTH=0 的 TLW/TL4G 不依赖 GLib/GIO。
     if(item MATCHES "/bluetooth$" AND NOT IPC_CAP_BLUETOOTH)
+        continue()
+    endif()
+    if(item MATCHES "/ModelDownload$" AND NOT IPC_CAP_ALGO_MODEL)
         continue()
     endif()
     include_directories (${item})

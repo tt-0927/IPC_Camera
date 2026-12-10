@@ -155,6 +155,7 @@ BOOL CConfigQuery::GetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_GET_AUDIOANOMALYALARM:  return GetDevConfig_Impl<NET_AudioAnomalyAlarmInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_PREVIEW_INFO:       return GetDevConfig_Impl<NET_PreviewInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_CHANNEL_INFO:       return GetDevConfig_Impl<NET_ChannelList_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        case NET_GET_CHANNEL_LIST:       return GetDevConfig_Impl<NET_ChannelList_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_UPGRADESTATUS:      return GetDevConfig_Impl<NET_UpgradeStatus_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_UPGRADEVERSION:     return GetDevConfig_Impl<NET_UpgradeVersion_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_CAPTURE_PLAN_INFO:  return GetDevConfig_Impl<NET_CapturePlanInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
@@ -168,6 +169,7 @@ BOOL CConfigQuery::GetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_GET_FACECAPTUREINFO:    return GetDevConfig_Impl<NET_FaceCaptureInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_TARGET_LIB:         return GetDevConfig_Impl<NET_FaceLibList_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_FACE_INFO:          return GetDevConfig_Impl<NET_FaceInfoList_S, true>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        case NET_GET_REGISTERINFO:     return GetDevConfig_Impl<NET_RegisterInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_DEVICE_STATUS:      return GetDevConfig_Impl<NET_DeviceStatusInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_CHANNEL_NAME:       return GetDevConfig_Impl<NET_ChannelNameInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_SERIAL_PORT_PARAM:  return GetDevConfig_Impl<NET_SerialPortParam_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
@@ -187,6 +189,8 @@ BOOL CConfigQuery::GetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_GET_KEY_AREA_ABNORMAL_STAY_INFO:   return GetDevConfig_Impl<NET_KeyAreaAbnormalStayInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_OPEN_FLAME_LEAVE_INFO:         return GetDevConfig_Impl<NET_OpenFlameLeaveInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_ROOFTOP_STAY_INFO:           return GetDevConfig_Impl<NET_RooftopStayInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        case NET_GET_CLASSROOM_PODIUM_STATE:      return GetDevConfig_Impl<NET_ClassroomPodiumState_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        case NET_GET_CLASSROOM_COURSE_INFO:       return GetDevConfig_Impl<NET_ClassroomCourseInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_QUEUE_CROWDING_INFO:          return GetDevConfig_Impl<NET_QueueCrowdingInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_KITCHEN_UNRELATED_PERSON_INFO: return GetDevConfig_Impl<NET_KitchenUnrelatedPersonInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_ACCESS_CONTROL_ABNORMAL_INFO: return GetDevConfig_Impl<NET_AccessControlAbnormalInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
@@ -195,6 +199,9 @@ BOOL CConfigQuery::GetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_GET_FIRE_EQUIPMENT_ABNORMAL_INFO: return GetDevConfig_Impl<NET_FireEquipmentAbnormalInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_FIGHT_DETECTION_INFO:         return GetDevConfig_Impl<NET_FightDetectionInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_MOUSE_DETECTION_INFO:         return GetDevConfig_Impl<NET_MouseDetectionInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        /* 客流热力统计(645/646)/吧台卫生(647/648): 纯前智能事件, NVR透传摄像机 */
+        case NET_GET_FLOW_HEAT_STATISTICS_CFG:     return GetDevConfig_Impl<NET_FlowHeatStatisticsCfg_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
+        case NET_GET_BAR_COUNTER_HYGIENE_CFG:      return GetDevConfig_Impl<NET_BarCounterHygieneCfg_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         case NET_GET_FACECAPTUREOVERLAYINFO: return GetDevConfig_Impl<NET_FaceCaptureOverlayInfo_S>(lpUserID, nChannelID, nCommand, lpOutBuffer, nOutBufferSize, pnBytesReturned);
         default:
             CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
@@ -213,6 +220,7 @@ BOOL CConfigQuery::SetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
     switch (nCommand)
     {
         case NET_SET_DEVICECFG:          return SetDevConfig_Impl<NET_DeviceBasicInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
+        case NET_SET_REGISTERINFO:       return SetDevConfig_Impl<NET_RegisterInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_USERPASSWORD:
         {
             BOOL bResult = SetDevConfig_Impl<NET_UserPasswordInfo_S>(lpUserID, nChannelID, nCommand,
@@ -343,6 +351,7 @@ BOOL CConfigQuery::SetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_CONTROL_PRESET_BIT:     return SetDevConfig_Impl<NET_PresetBitCtrl_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         /* ---- 平安校园智能事件（600~613） ---- */
         case NET_SET_CHANNEL_OCCUPATION_INFO:           return SetDevConfig_Impl<NET_ChannelOccupationInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
+        case NET_SET_CLIMB_DETECTION_INFO:              return SetDevConfig_Impl<NET_ClimbDetectionInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_DANGER_ZONE_APPROACH_INFO:         return SetDevConfig_Impl<NET_DangerZoneApproachInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_LONG_TIME_STAY_INFO:               return SetDevConfig_Impl<NET_LongTimeStayInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_DANGER_ZONE_STAY_INFO:             return SetDevConfig_Impl<NET_DangerZoneStayInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
@@ -350,6 +359,7 @@ BOOL CConfigQuery::SetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_SET_OPEN_FLAME_LEAVE_INFO:             return SetDevConfig_Impl<NET_OpenFlameLeaveInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_QUEUE_CROWDING_INFO:          return SetDevConfig_Impl<NET_QueueCrowdingInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_ROOFTOP_STAY_INFO:           return SetDevConfig_Impl<NET_RooftopStayInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
+        case NET_SET_CLASSROOM_COURSE_INFO:       return SetDevConfig_Impl<NET_ClassroomCourseInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_KITCHEN_UNRELATED_PERSON_INFO: return SetDevConfig_Impl<NET_KitchenUnrelatedPersonInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_ACCESS_CONTROL_ABNORMAL_INFO: return SetDevConfig_Impl<NET_AccessControlAbnormalInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_SOCIAL_RELATIONSHIP_INFO:     return SetDevConfig_Impl<NET_SocialRelationshipInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
@@ -357,6 +367,9 @@ BOOL CConfigQuery::SetDevConfig(LPVOID lpUserID, INT32 nChannelID, INT32 nComman
         case NET_SET_FIRE_EQUIPMENT_ABNORMAL_INFO: return SetDevConfig_Impl<NET_FireEquipmentAbnormalInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_FIGHT_DETECTION_INFO:         return SetDevConfig_Impl<NET_FightDetectionInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_MOUSE_DETECTION_INFO:         return SetDevConfig_Impl<NET_MouseDetectionInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
+        /* 客流热力统计(645/646)/吧台卫生(647/648): 纯前智能事件, NVR透传摄像机 */
+        case NET_SET_FLOW_HEAT_STATISTICS_CFG:     return SetDevConfig_Impl<NET_FlowHeatStatisticsCfg_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
+        case NET_SET_BAR_COUNTER_HYGIENE_CFG:      return SetDevConfig_Impl<NET_BarCounterHygieneCfg_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_SET_FACECAPTUREOVERLAYINFO: return SetDevConfig_Impl<NET_FaceCaptureOverlayInfo_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         case NET_TRIGGER_SOUND_LIGHT_ALARM: return SetDevConfig_Impl<NET_SoundLightAlarmTrigger_S>(lpUserID, nChannelID, nCommand, lpInBuffer, nInBufferSize, pnBytesReturned);
         default:

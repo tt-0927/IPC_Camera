@@ -9,6 +9,7 @@
 
 #include "svp_ive.h"
 #include "ss_mpi_sys_mem.h"
+#include "hp_log.h"
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -111,7 +112,7 @@ static int ive_set_image_addr(ot_svp_img *pImg, ot_ive_image_loop_info *pInfo)
         TD_NULL, TD_NULL, size);
     if(nRet != 0)
     {
-        printf("ss_mpi_sys_mmz_alloc error!nRet:%u\n",nRet);
+        HP_LOGE("IVE", "分配 MMZ 内存失败，ss_mpi_sys_mmz_alloc 返回 %d", nRet);
         return -1;
     }
 
@@ -206,7 +207,7 @@ static int ive_set_image_addr(ot_svp_img *pImg, ot_ive_image_loop_info *pInfo)
     nRet = ss_mpi_sys_mmz_free(pImg->phys_addr[0],(void *)(td_uintptr_t)pImg->virt_addr[0]);
     if(nRet != 0)
     {
-        printf("ss_mpi_sys_mmz_free error!nRet:%u\n",nRet);
+        HP_LOGE("IVE", "释放 MMZ 内存失败，ss_mpi_sys_mmz_free 返回 %d", nRet);
         return -1;
     }
  

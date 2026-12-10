@@ -85,18 +85,20 @@ enum class TransportKind
 /** 客户端断开原因，用于可观测性。 */
 enum class DisconnectReason
 {
-    Unknown = 0,      /* 尚未断开或原因未知 */
-    ClientTeardown,   /**< 客户端显式 TEARDOWN */
-    ConnectionClosed, /**< 对端关闭连接 */
-    IdleTimeout,      /**< 长时间没有合法请求 */
-    SessionTimeout,   /**< 会话超时（未保活） */
-    OutputCongested,  /**< 输出积压超硬上限或拥塞超时 */
-    ParseError,       /**< 请求非法 */
-    InputOverflow,    /**< 输入缓冲超上限 */
-    AuthFailures,     /**< 认证失败次数超限 */
-    ServerShutdown,   /**< 服务关停 */
-    IoError,          /**< socket 错误 */
-    Internal,         /**< 内部错误（不变量被破坏） */
+    Unknown = 0,       /* 尚未断开或原因未知 */
+    ClientTeardown,    /**< 客户端显式 TEARDOWN */
+    ConnectionClosed,  /**< 对端关闭连接 */
+    IdleTimeout,       /**< 长时间没有合法请求 */
+    SessionTimeout,    /**< 会话超时（未保活） */
+    OutputCongested,   /**< 输出积压超硬上限或拥塞超时 */
+    ParseError,        /**< 请求非法 */
+    InputOverflow,     /**< 输入缓冲超上限 */
+    AuthFailures,      /**< 认证失败次数超限 */
+    CredentialChanged, /**< 服务端凭据变更（会话失效，对齐 NIST SP 800-63B §5.2） */
+    ServerShutdown,    /**< 服务关停 */
+    IoError,           /**< socket 错误 */
+    Internal,          /**< 内部错误（不变量被破坏） */
+    AuthPolicyChanged, /**< 认证策略改变，要求重新连接认证 */
 };
 
 /**
@@ -127,10 +129,14 @@ inline const char *DisconnectReasonToString(DisconnectReason reason)
         return "输入超限";
     case DisconnectReason::AuthFailures:
         return "认证失败超限";
+    case DisconnectReason::CredentialChanged:
+        return "凭据变更";
     case DisconnectReason::ServerShutdown:
         return "服务关停";
     case DisconnectReason::IoError:
         return "网络错误";
+    case DisconnectReason::AuthPolicyChanged:
+        return "认证策略变更";
     case DisconnectReason::Internal:
         return "内部错误";
     }

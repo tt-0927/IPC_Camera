@@ -57,87 +57,126 @@ include CMakeFiles/NetTVSDK-shared.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/NetTVSDK-shared.dir/flags.make
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.i: cmake_force
@@ -148,61 +187,113 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/inte
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.s"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i
 
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s"
-	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp > CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i
+
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.i: cmake_force
@@ -215,7 +306,7 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/dis
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.i: cmake_force
@@ -228,7 +319,7 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/jso
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building C object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building C object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.i: cmake_force
@@ -241,7 +332,7 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/jso
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o: CMakeFiles/NetTVSDK-shared.dir/flags.make
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp
 
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.i: cmake_force
@@ -254,17 +345,24 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log
 
 # Object files for target NetTVSDK-shared
 NetTVSDK__shared_OBJECTS = \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o" \
 "CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o" \
-"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o" \
+"CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o" \
 "CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o" \
 "CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o" \
 "CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o" \
@@ -273,26 +371,33 @@ NetTVSDK__shared_OBJECTS = \
 # External object files for target NetTVSDK-shared
 NetTVSDK__shared_EXTERNAL_OBJECTS =
 
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/build.make
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib64/libssl.so.3
-/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib64/libcrypto.so.3
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib64/libssl.a
+/home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib64/libcrypto.a
 /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so: CMakeFiles/NetTVSDK-shared.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Linking CXX shared library /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=$(CMAKE_PROGRESS_23) "Linking CXX shared library /home/qinjt/workdir/sdk/af_sdk/build/client/lib64/libNetTVSDK.so"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/NetTVSDK-shared.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

@@ -154,7 +154,7 @@ public:
     /**
      * 更新鉴权算法。
      *
-     * @param algorithm 目标算法；非 MD5 时降级为 MD5 并打告警日志
+     * @param algorithm 目标算法；变化时断开旧连接，未知值返回 InvalidArgument
      * @return Ok 成功；NotInitialized 实例未创建；Busy/ShuttingDown/Timeout 控制面忙
      */
     Result UpdateDigestAlgorithm(DigestAlgorithm algorithm);

@@ -2,9 +2,9 @@
  * @FilePath     : task_manage.cpp
  * @Author       : zhangjc (zhangjc@kfb.cn)
  * @Date         : 2024-10-16 14:05:00
- * @LastEditors  : huangjunda
- * @LastEditTime : 2025-04-22 15:41:53
- * @Description  : 
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 任务表实现：按命令码查找任务实例，分发执行、结果回投与订阅推送
  */
 
 #include <map>
@@ -99,5 +99,24 @@ int CTaskManage::publish(int nActionCode, const void *pData, int nLen)
         return -1;
     }
     task->publish(pData, nLen);
+    return 0;
+}
+
+int CTaskManage::publish(int nActionCode, const std::string &message)
+{
+    /* 该重载由任务统一补 ActionCode、DeviceName、Return=0，调用方只给 Data。 */
+    auto it = m_taskMap.find(nActionCode);
+    if (it == m_taskMap.end())
+    {
+        dlog_error("发布失败，没找到相关任务[%u]", nActionCode);
+        return -1;
+    }
+    std::shared_ptr<Task::CTask> task = it->second;
+    if (task == nullptr)
+    {
+        dlog_error("任务指针为空");
+        return -1;
+    }
+    task->publish(message);
     return 0;
 }

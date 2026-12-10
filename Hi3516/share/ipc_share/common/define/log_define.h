@@ -250,10 +250,20 @@ namespace Log
         FIGHT_DETECTION_STOP               = 1332,   /**< 打架斗殴检测结束 */
         MOUSE_INFESTATION_START             = 1333,   /**< 鼠患识别开始 */
         MOUSE_INFESTATION_STOP              = 1334,   /**< 鼠患识别结束 */
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        KITCHEN_CLEANING_CLOTHING_COMPLIANCE_START = 1341, /**< 后厨清洗穿戴规范开始 */
+        KITCHEN_CLEANING_CLOTHING_COMPLIANCE_STOP = 1342, /**< 后厨清洗穿戴规范结束 */
+        CORRIDOR_CROWDING_START = 1343,                    /**< 楼道拥挤开始 */
+        CORRIDOR_CROWDING_STOP = 1344,                     /**< 楼道拥挤结束 */
+#endif
 #endif
 
         /* 剩余部分报警日志需实现后在这里添加 */
         /* --------------------报警日志类型(1000~1999)-------------------- */
+#if CAP_AI_PET_LEASH
+        PET_LEASH_START                        = 1335, /**< 人宠共存识别开始 */
+        PET_LEASH_STOP                         = 1336, /**< 人宠共存识别结束 */
+#endif
 
         /* --------------------异常日志类型(2000~2999)-------------------- */
         /* 硬盘异常(2000~2099) */
@@ -333,234 +343,120 @@ namespace Log
 
         /* --------------------操作日志类型(3000~3999)-------------------- */
         /* 基础操作(3000~3049) */
-        LOCAL_LOGIN                   = 3000, /**< 本地登录 */
-        LOCAL_LOGOUT                  = 3001, /**< 本地注销 */
-        REMOTE_LOGIN                  = 3002, /**< 远程登录 */
-        REMOTE_LOGOUT                 = 3003, /**< 远程注销 */
-        LOCAL_STARTUP                 = 3004, /**< 开机 */
-        LOCAL_SHUTDOWN                = 3005, /**< 本地关机 */
-        ABNORMAL_SHUTDOWN             = 3006, /**< 异常关机 */
-        LOCAL_REBOOT                  = 3007, /**< 本地重启 */
-        REMOTE_SHUTDOWN               = 3008, /**< 远程关机 */
-        REMOTE_REBOOT                 = 3009, /**< 远程重启 */
+        REMOTE_LOGIN                    = 3002, /**< 远程登录 */
+        REMOTE_LOGOUT                   = 3003, /**< 远程注销 */
+        LOCAL_STARTUP                   = 3004, /**< 开机 */
+        REMOTE_REBOOT                   = 3009, /**< 远程重启 */
         /* 配置管理(3050~3099) */
-        LOCAL_CONFIG                  = 3050, /**< 本地配置 */
-        REMOTE_CONFIG                 = 3051, /**< 远程配置 */
-        LOCAL_IMPORT_CONFIG           = 3052, /**< 本地导入配置文件 */
-        LOCAL_EXPORT_CONFIG           = 3053, /**< 本地导出配置文件 */
-        REMOTE_IMPORT_CONFIG          = 3054, /**< 远程导入配置文件 */
-        REMOTE_EXPORT_CONFIG          = 3055, /**< 远程导出配置文件 */
-        LOCAL_SIMPLE_RESET            = 3056, /**< 本地简单恢复默认参数 */
-        LOCAL_FACTORY_RESET           = 3057, /**< 本地恢复出厂默认参数 */
-        REMOTE_SIMPLE_RESET           = 3058, /**< 远程简单恢复默认参数 */
-        REMOTE_FACTORY_RESET          = 3059, /**< 远程恢复出厂默认参数 */
-        LOCAL_RESET_ADMIN_PWD         = 3060, /**< 本地恢复管理员默认密码 */
-        LOCAL_RESET_LOGIN_PWD         = 3061, /**< 本地重置登录密码 */
-        REMOTE_RESET_LOGIN_PWD        = 3062, /**< 远程重置登录密码 */
-        LOCAL_RESET_CHANNEL_PWD       = 3063, /**< 本地重置通道密码 */
-        REMOTE_RESET_CHANNEL_PWD      = 3064, /**< 远程重置通道密码 */
-        /* 存储管理(3100~3149) */
-        LOCAL_ADD_NETDISK             = 3100, /**< 本地添加网络盘 */
-        LOCAL_DEL_NETDISK             = 3101, /**< 本地删除网络盘 */
-        LOCAL_SET_NETDISK             = 3102, /**< 本地设置网络盘 */
-        REMOTE_ADD_NETDISK            = 3103, /**< 远程添加网络盘 */
-        REMOTE_DEL_NETDISK            = 3104, /**< 远程删除网络盘 */
-        REMOTE_SET_NETDISK            = 3105, /**< 远程设置网络盘 */
-        LOCAL_INIT_DISK               = 3106, /**< 本地初始化硬盘 */
-        LOCAL_DISK_SELF_TEST          = 3107, /**< 本地物理硬盘自检 */
-        REMOTE_INIT_DISK              = 3108, /**< 远程初始化硬盘 */
-        REMOTE_MOUNT_DISK             = 3109, /**< 远程加载硬盘 */
-        REMOTE_UNMOUNT_DISK           = 3110, /**< 远程卸载硬盘 */
-        REMOTE_CREATE_STORAGE_POOL    = 3111, /**< 远程创建存储池 */
-        REMOTE_DEL_STORAGE_POOL       = 3112, /**< 远程删除存储池 */
-        REMOTE_SET_STORAGE_PARAMS     = 3113, /**< 远程设置存储池参数 */
-        REMOTE_SET_STORAGE_CAPACITY   = 3114, /**< 远程设置存储池容量 */
-        REMOTE_DEL_INVALID_DISK       = 3115, /**< 远程删除异常不存在的硬盘 */
-        STORAGE_MEDIA_ERASE           = 3116, /**< 存储介质安全擦除 */
-        /* 通道管理(3150~3199) */
-        LOCAL_ADD_IP_CHANNEL          = 3150, /**< 本地添加IP通道 */
-        LOCAL_DEL_IP_CHANNEL          = 3151, /**< 本地删除IP通道 */
-        LOCAL_CONFIG_IP_CHANNEL       = 3152, /**< 本地配置IP通道 */
-        REMOTE_ADD_IP_CHANNEL         = 3153, /**< 远程添加IP通道 */
-        REMOTE_DEL_IP_CHANNEL         = 3154, /**< 远程删除IP通道 */
-        REMOTE_SET_IP_CHANNEL         = 3155, /**< 远程设置IP通道 */
-        LOCAL_ADD_IOT_CHANNEL         = 3156, /**< 本地添加IoT通道 */
-        LOCAL_DEL_IOT_CHANNEL         = 3157, /**< 本地删除IoT通道 */
-        LOCAL_CONFIG_IOT_CHANNEL      = 3158, /**< 本地配置IoT通道 */
-        REMOTE_ADD_IOT_CHANNEL        = 3159, /**< 远程添加IoT通道 */
-        REMOTE_DEL_IOT_CHANNEL        = 3160, /**< 远程删除IoT通道 */
-        REMOTE_CONFIG_IOT_CHANNEL     = 3161, /**< 远程配置IoT通道 */
-        CHANNEL_SORT                  = 3162, /**< 通道排序 */
-        CHANNEL_DND_CONFIG            = 3163, /**< 通道勿扰配置 */
+        REMOTE_IMPORT_CONFIG            = 3054, /**< 远程导入配置文件 */
+        REMOTE_EXPORT_CONFIG            = 3055, /**< 远程导出配置文件 */
+        REMOTE_SIMPLE_RESET             = 3058, /**< 远程恢复默认参数 */
+        REMOTE_FACTORY_RESET            = 3059, /**< 远程恢复出厂设置 */
+        REMOTE_RESET_LOGIN_PWD          = 3062, /**< 远程重置登录密码 */
         /* 媒体操作(3200~3249) */
-        LOCAL_START_RECORDING         = 3200, /**< 本地启动录像 */
-        LOCAL_STOP_RECORDING          = 3201, /**< 本地停止录像 */
-        LOCAL_START_SNAPSHOT          = 3202, /**< 本地启动抓图 */
-        LOCAL_STOP_SNAPSHOT           = 3203, /**< 本地停止抓图 */
-        REMOTE_START_RECORDING        = 3204, /**< 远程启动录像 */
-        REMOTE_STOP_RECORDING         = 3205, /**< 远程停止录像 */
-        REMOTE_START_SNAPSHOT         = 3206, /**< 远程启动抓图 */
-        REMOTE_STOP_SNAPSHOT          = 3207, /**< 远程停止抓图 */
-        LOCAL_FILE_PLAYBACK           = 3208, /**< 本地按文件回放 */
-        LOCAL_TIME_PLAYBACK           = 3209, /**< 本地按时间回放 */
-        REMOTE_FILE_PLAYBACK          = 3210, /**< 远程按文件回放 */
-        REMOTE_TIME_PLAYBACK          = 3211, /**< 远程按时间回放 */
-        LOCAL_BACKUP_IMAGES           = 3212, /**< 本地备份图片文件 */
-        LOCAL_BACKUP_RECORDS          = 3213, /**< 本地备份录像文件 */
-        REMOTE_BACKUP_IMAGES          = 3214, /**< 远程备份图片文件 */
-        REMOTE_BACKUP_RECORDS         = 3215, /**< 远程备份录像文件 */
-        REMOTE_DEL_IMAGE_DATA         = 3216, /**< 远程删除图片数据 */
-        REMOTE_DEL_RECORD_SEGMENT     = 3217, /**< 远程删除录像片段操作 */
-        LOCAL_PTZ_CTRL                = 3218, /**< 本地云台控制 */
-        REMOTE_PTZ_CTRL               = 3219, /**< 远程云台控制 */
+        REMOTE_START_RECORDING          = 3204, /**< 远程启动录像 */
+        REMOTE_STOP_RECORDING           = 3205, /**< 远程停止录像 */
+        REMOTE_START_SNAPSHOT           = 3206, /**< 远程手动抓图 */
+        REMOTE_BACKUP_IMAGES            = 3214, /**< 远程下载图片 */
+        REMOTE_BACKUP_RECORDS           = 3215, /**< 远程下载录像 */
+        REMOTE_PTZ_CTRL                 = 3219, /**< 远程云台控制 */
         /* 网络通信(3250~3299) */
-        LOCAL_DIAL_CTRL               = 3250, /**< 本地手动启动断开拨号 */
-        LOCAL_SET_DIAL_PARAM          = 3251, /**< 本地配置拨号参数 */
-        LOCAL_SET_DIAL_PLAN           = 3252, /**< 本地配置拨号计划 */
-        REMOTE_START_DIAL             = 3253, /**< 远程开启手动拨号 */
-        REMOTE_STOP_DIAL              = 3254, /**< 远程停止手动拨号 */
-        REMOTE_SET_DIAL_PARAM         = 3255, /**< 远程配置拨号参数 */
-        REMOTE_SET_DIAL_PLAN          = 3256, /**< 远程配置拨号计划 */
-        LOCAL_CONFIG_SIP_SERVER       = 3257, /**< 本地配置SIP Server */
-        REMOTE_CONFIG_SIP_SERVER      = 3258, /**< 远程配置SIP Server */
-        CREATE_TUNNEL                 = 3259, /**< 建立透明通道 */
-        DISCONNECT_TUNNEL             = 3260, /**< 断开透明通道 */
-        LOCAL_MANUAL_TIME_SYNC        = 3261, /**< 本地手动校时 */
-        REMOTE_MANUAL_TIME_SYNC       = 3262, /**< 远程手动校时 */
-        LOCAL_WPS_CONNECT             = 3263, /**< 本地WPS连接 */
-        REMOTE_WPS_CONNECT            = 3264, /**< 远程WPS连接 */
-        LOCAL_IP_ADAPTIVE_CONFIG      = 3265, /**< 本地IP自适应配置 */
-        REMOTE_IP_ADAPTIVE_CONFIG     = 3266, /**< 远程IP自适应配置 */
-        LOCAL_CONFIG_SNMP             = 3267, /**< 本地配置SNMP */
-        REMOTE_CONFIG_SNMP            = 3268, /**< 远程配置SNMP */
-        LOCAL_CONFIG_EMAIL            = 3269, /**< 本地配置EMAIL */
-        REMOTE_CONFIG_EMAIL           = 3270, /**< 远程配置EMAIL */
+        REMOTE_SET_DIAL_PARAM           = 3255, /**< 远程配置无线拨号 */
+        REMOTE_CONFIG_SIP_SERVER        = 3258, /**< 远程配置SIP */
+        REMOTE_MANUAL_TIME_SYNC         = 3262, /**< 远程手动校时 */
+        REMOTE_CONFIG_SNMP              = 3268, /**< 远程配置 SNMP */
+        REMOTE_CONFIG_EMAIL             = 3270, /**< 远程配置Email */
         /* 报警与通知(3300~3349) */
-        LOCAL_MANUAL_ALARM            = 3300, /**< 本地手动报警 */
-        REMOTE_MANUAL_ALARM           = 3301, /**< 远程手动报警 */
-        LOCAL_ALARM_ARM               = 3302, /**< 本地报警布防 */
-        REMOTE_ALARM_ARM              = 3303, /**< 远程布防 */
-        LOCAL_ALARM_DISARM            = 3304, /**< 本地撤防 */
-        REMOTE_ALARM_DISARM           = 3305, /**< 远程撤防 */
-        SEND_SMS_ALARM                = 3306, /**< 发送短信报警 */
-        LOCAL_SEND_SMS                = 3307, /**< 本地发送短信 */
-        LOCAL_VIEW_SMS                = 3308, /**< 本地查看短信 */
-        LOCAL_SEARCH_SMS              = 3309, /**< 本地搜索短信 */
-        REMOTE_SEND_SMS               = 3310, /**< 远程发送短信 */
-        REMOTE_VIEW_SMS               = 3311, /**< 远程查看短信 */
-        REMOTE_SEARCH_SMS             = 3312, /**< 远程搜索短信 */
-        RECEIVE_SMS                   = 3313, /**< 接收短信 */
-        CALL_CTRL_ONLINE              = 3314, /**< 呼叫控制上线 */
-        SMS_CTRL_ONLINE               = 3315, /**< 短信控制上下线 */
-        VOICE_TALK_START              = 3316, /**< 语音对讲开始 */
-        VOICE_TALK_END                = 3317, /**< 语音对讲结束 */
-        CUSTOM_VOICE_OPERATION        = 3318, /**< 自定义语音操作 */
+        VOICE_TALK_START                = 3316, /**< 语音对讲开始 */
+        VOICE_TALK_END                  = 3317, /**< 语音对讲结束 */
         /* 系统管理(3350~3399) */
-        LOCAL_ACTIVATE_DEVICE         = 3350, /**< 本地激活设备 */
-        REMOTE_ACTIVATE_DEVICE        = 3351, /**< 远程激活设备 */
-        LOCAL_UPGRADE                 = 3352, /**< 本地升级 */
-        REMOTE_MAINTENANCE            = 3353, /**< 远程升级、格式化 */
-        LOCAL_UPGRADE_IPC_FIRMWARE    = 3354, /**< 本地升级IP通道固件 */
-        REMOTE_UPGRADE_IPC_FIRMWARE   = 3355, /**< 远程升级IP通道固件 */
-        LOCAL_ENABLE_CLOUD_SYS        = 3356, /**< 本地启用云系统 */
-        REMOTE_ENABLE_CLOUD_SYS       = 3357, /**< 远程启用云系统 */
-        LOCAL_DISABLE_CLOUD_SYS       = 3358, /**< 本地禁用云系统 */
-        REMOTE_DISABLE_CLOUD_SYS      = 3359, /**< 远程禁用云系统 */
-        LOCAL_AUTO_REBOOT_CONFIG      = 3360, /**< 本地配置自动重启 */
-        REMOTE_AUTO_REBOOT_CONFIG     = 3361, /**< 远程配置自动重启 */
-        LOCAL_STORAGE_OPTIMIZE        = 3362, /**< 本地存储优化配置 */
-        REMOTE_STORAGE_OPTIMIZE       = 3363, /**< 远程存储优化配置 */
+        REMOTE_ACTIVATE_DEVICE          = 3351, /**< 远程激活设备 */
+        REMOTE_MAINTENANCE              = 3353, /**< 远程升级 */
         /* 智能功能(3400~3449) */
-        LOCAL_CONFIG_ANALYTICS        = 3400, /**< 本地智能分析配置 */
-        REMOTE_CONFIG_ANALYTICS       = 3401, /**< 远程智能分析配置 */
-        LOCAL_CREATE_TARGET_DB        = 3402, /**< 本地创建目标对比库 */
-        LOCAL_MODIFY_TARGET_DB        = 3403, /**< 本地修改目标对比库 */
-        LOCAL_DEL_TARGET_DB           = 3404, /**< 本地删除目标对比库 */
-        LOCAL_IMPORT_TARGET_IMG       = 3405, /**< 本地导入目标图片 */
-        LOCAL_MODIFY_TARGET_IMG       = 3406, /**< 本地修改目标图片 */
-        LOCAL_DEL_TARGET_IMG          = 3407, /**< 本地删除目标图片 */
-        LOCAL_IMPORT_TARGET_DB        = 3408, /**< 本地导入目标库 */
-        LOCAL_EXPORT_TARGET_DB        = 3409, /**< 本地导出目标库 */
-        REMOTE_CREATE_TARGET_DB       = 3410, /**< 远程创建目标库 */
-        REMOTE_MODIFY_TARGET_DB       = 3411, /**< 远程修改目标库 */
-        REMOTE_DEL_TARGET_DB          = 3412, /**< 远程删除目标库 */
-        REMOTE_IMPORT_TARGET_IMG      = 3413, /**< 远程导入目标图片 */
-        REMOTE_MODIFY_TARGET_IMG      = 3414, /**< 远程修改目标图片 */
-        REMOTE_DEL_TARGET_IMG         = 3415, /**< 远程删除目标图片 */
-        REMOTE_TARGET_COMPARE_CONFIG  = 3416, /**< 远程目标比对任务配置 */
-        LOCAL_IMPORT_FILTER_DB_IMG    = 3417, /**< 本地导入过滤库图片 */
-        LOCAL_DEL_FILTER_DB_IMG       = 3418, /**< 本地删除过滤库图片 */
-        LOCAL_ENABLE_FILTER_DB        = 3419, /**< 本地配置过滤库使能 */
-        LOCAL_FILTER_DB_UPDATE        = 3420, /**< 本地过滤库更新 */
-        REMOTE_IMPORT_FILTER_DB_IMG   = 3421, /**< 远程导入过滤库图片 */
-        REMOTE_DEL_FILTER_DB_IMG      = 3422, /**< 远程删除过滤库图片 */
-        REMOTE_ENABLE_FILTER_DB       = 3423, /**< 远程配置过滤库使能 */
-        REMOTE_FILTER_DB_UPDATE       = 3424, /**< 远程过滤库更新 */
-        LOCAL_ALGORITHM_DISPATCH      = 3425, /**< 本地算法包调度 */
-        REMOTE_ALGORITHM_DISPATCH     = 3426, /**< 远程算法包调度 */
-        /* 特殊硬件(3450~3499) */
-        LOCAL_SET_POE_MODE            = 3450, /**< 本地设置PoE工作模式 */
-        LOCAL_POE_CONFIG              = 3451, /**< 本地POE配置 */
-        REMOTE_SET_POE_MODE           = 3452, /**< 远程设置PoE工作模式 */
-        REMOTE_POE_CONFIG             = 3453, /**< 远程POE配置 */
-        LOCAL_SSD_INIT_START          = 3454, /**< 本地SSD初始化开始 */
-        LOCAL_SSD_INIT_END            = 3455, /**< 本地SSD初始化结束 */
-        REMOTE_SSD_INIT_START         = 3456, /**< 远程SSD初始化开始 */
-        REMOTE_SSD_INIT_END           = 3457, /**< 远程SSD初始化结束 */
-        SSD_SELF_REPAIR               = 3458, /**< SSD自修复 */
-#if 0
-        /* 萤石功能(3500~3549) */
-        EZ_REGISTER                   = 3500, /**< 萤石注册 */
-        EZ_UPGRADE                    = 3501, /**< 萤石升级 */
-        LOCAL_EZ_CONFIG               = 3502, /**< 本地萤石参数配置 */
-        REMOTE_EZ_CONFIG              = 3503, /**< 远程萤石参数配置 */
-        LOCAL_EZ_OPERATION            = 3504, /**< 本地萤石操作 */
-        REMOTE_EZ_OPERATION           = 3505, /**< 远程萤石操作 */
-        EZ_STREAM_CONFIG              = 3506, /**< 萤石码流参数配置 */
-        EZ_ALARM_CONFIG               = 3507, /**< 萤石报警参数配置 */
+        REMOTE_CONFIG_ANALYTICS         = 3401, /**< 远程智能分析配置 */
+        REMOTE_CREATE_TARGET_DB         = 3410, /**< 远程创建目标比对库 */
+        REMOTE_MODIFY_TARGET_DB         = 3411, /**< 远程修改目标比对库 */
+        REMOTE_DEL_TARGET_DB            = 3412, /**< 远程删除目标比对库 */
+        REMOTE_IMPORT_TARGET_IMG        = 3413, /**< 远程导入目标图片 */
+        REMOTE_MODIFY_TARGET_IMG        = 3414, /**< 远程修改目标图片 */
+        REMOTE_DEL_TARGET_IMG           = 3415, /**< 远程删除目标图片 */
+        REMOTE_TARGET_COMPARE_CONFIG    = 3416, /**< 远程配置目标比对 */
+        REMOTE_ALGORITHM_DISPATCH       = 3426, /**< 远程算法包调度 */
+        /* 用户与安全(3600~3619) */
+        REMOTE_ADD_USER                 = 3600, /**< 远程新增用户 */
+        REMOTE_MODIFY_USER              = 3601, /**< 远程修改用户 */
+        REMOTE_DEL_USER                 = 3602, /**< 远程删除用户 */
+        REMOTE_CONFIG_AUTH_METHOD       = 3603, /**< 远程配置认证方式 */
+        REMOTE_CONFIG_SECURITY_SERVICE  = 3604, /**< 远程配置安全服务 */
+        REMOTE_CONFIG_ADDR_FILTER       = 3605, /**< 远程配置地址过滤 */
+        REMOTE_IMPORT_CLIENT_CERT       = 3606, /**< 远程导入客户端证书 */
+        REMOTE_DEL_CLIENT_CERT          = 3607, /**< 远程删除客户端证书 */
+        REMOTE_IMPORT_CA_CERT           = 3608, /**< 远程导入 CA 证书 */
+        REMOTE_DEL_CA_CERT              = 3609, /**< 远程删除 CA 证书 */
+        REMOTE_CONFIG_HTTPS             = 3610, /**< 远程配置 HTTPS */
+        REMOTE_CONFIG_QOS               = 3611, /**< 远程配置 QoS */
+        /* 系统配置(3620~3629) */
+        REMOTE_CONFIG_DEVICE            = 3620, /**< 远程配置设备参数 */
+        REMOTE_CONFIG_DEVICE_INFO       = 3621, /**< 远程配置设备基本信息 */
+        REMOTE_CONFIG_SMART_PROTOCOL    = 3622, /**< 远程配置智能协议 */
+        REMOTE_CONFIG_PERIPHERAL        = 3623, /**< 远程配置外设 */
+        REMOTE_CONFIG_TIME              = 3624, /**< 远程配置时间参数 */
+        REMOTE_CONFIG_NET_SERVICE       = 3625, /**< 远程配置网络服务 */
+        /* 网络配置(3630~3639) */
+        REMOTE_CONFIG_TCPIP             = 3630, /**< 远程配置 TCP/IP */
+        REMOTE_CONFIG_PORT              = 3631, /**< 远程配置端口 */
+        REMOTE_CONFIG_PORT_MAP          = 3632, /**< 远程配置端口映射 */
+        REMOTE_CONFIG_PLATFORM          = 3633, /**< 远程配置智能平台 */
+        REMOTE_CONFIG_INTEGRATION_PROTO = 3634, /**< 远程配置集成协议 */
+        /* 音视频与图像(3640~3649) */
+        REMOTE_CONFIG_VIDEO             = 3640, /**< 远程配置视频参数 */
+        REMOTE_CONFIG_AUDIO             = 3641, /**< 远程配置音频参数 */
+        REMOTE_CONFIG_ROI               = 3642, /**< 远程配置 ROI */
+        REMOTE_CONFIG_AREA_CROP         = 3643, /**< 远程配置区域裁剪 */
+        REMOTE_CONFIG_IMAGE_DISPLAY     = 3644, /**< 远程配置图像显示参数 */
+        REMOTE_CONFIG_OSD               = 3645, /**< 远程配置 OSD */
+        REMOTE_CONFIG_VIDEO_COVER       = 3646, /**< 远程配置视频遮盖 */
+        REMOTE_CONFIG_IMAGE_SCENE       = 3647, /**< 远程配置图像参数切换 */
+        /* 存储与媒体(3670~3679) */
+        REMOTE_FORMAT_SD                = 3670, /**< 远程格式化存储卡 */
+        REMOTE_CONFIG_RECORD_PLAN       = 3671, /**< 远程配置录像计划 */
+        REMOTE_CONFIG_CAPTURE_PLAN      = 3672, /**< 远程配置抓图计划 */
+        REMOTE_PLAYBACK                 = 3673, /**< 远程回放 */
+        /* 报警配置(3700~3719) */
+        REMOTE_CONFIG_MOTION            = 3700, /**< 远程配置移动侦测 */
+        REMOTE_CONFIG_OCCLUSION         = 3701, /**< 远程配置遮挡报警 */
+        REMOTE_CONFIG_ANOMALY           = 3702, /**< 远程配置异常报警 */
+        REMOTE_CONFIG_AUDIO_ALARM_OUTPUT = 3703, /**< 远程配置声音报警输出 */
+        REMOTE_CONFIG_ALARM_INPUT       = 3704, /**< 远程配置报警输入 */
+        REMOTE_CONFIG_ALARM_OUTPUT      = 3705, /**< 远程配置报警输出 */
+        REMOTE_CONFIG_FLASH_ALARM       = 3706, /**< 远程配置闪光报警灯输出 */
+        REMOTE_CONFIG_PIR               = 3707, /**< 远程配置 PIR 报警 */
+        /* 智能事件配置(3720~3799) */
+        REMOTE_CONFIG_LINE_CROSSING     = 3720, /**< 远程配置越界侦测 */
+        REMOTE_CONFIG_INTRUSION         = 3721, /**< 远程配置区域入侵侦测 */
+        REMOTE_CONFIG_ENTER_REGION      = 3722, /**< 远程配置进入区域侦测 */
+        REMOTE_CONFIG_LEAVE_REGION      = 3723, /**< 远程配置离开区域侦测 */
+        REMOTE_CONFIG_LOITERING         = 3724, /**< 远程配置徘徊侦测 */
+        REMOTE_CONFIG_CROWD_GATHERING   = 3725, /**< 远程配置人员聚集侦测 */
+        REMOTE_CONFIG_PARKING           = 3726, /**< 远程配置停车侦测 */
+        REMOTE_CONFIG_AUDIO_ANOMALY     = 3727, /**< 远程配置音频异常侦测 */
+        REMOTE_CONFIG_SCENE_CHANGE      = 3728, /**< 远程配置场景变更侦测 */
+        REMOTE_CONFIG_UNATTENDED_OBJECT = 3729, /**< 远程配置物品遗留侦测 */
+        REMOTE_CONFIG_OBJECT_REMOVAL    = 3730, /**< 远程配置物品拿取侦测 */
+        REMOTE_CONFIG_FACE_DETECT       = 3731, /**< 远程配置人脸侦测 */
+        REMOTE_CONFIG_PET_RECOGNITION   = 3732, /**< 远程配置宠物识别 */
+        REMOTE_CONFIG_FENCE_CLIMBING    = 3733, /**< 远程配置翻越围栏识别 */
+        REMOTE_CONFIG_LEAVE_POST        = 3734, /**< 远程配置离岗识别 */
+        REMOTE_CONFIG_ILLEGAL_LANE_CHANGE = 3735, /**< 远程配置违规变道识别 */
+        REMOTE_CONFIG_REVERSE_DIRECTION = 3736, /**< 远程配置逆行识别 */
+        REMOTE_CONFIG_NON_MOTOR_INTRUSION = 3737, /**< 远程配置非机动车闯入识别 */
+        REMOTE_CONFIG_EMERGENCY_LANE    = 3738, /**< 远程配置应急车道占用识别 */
+        REMOTE_CONFIG_PEDESTRIAN_INTRUSION = 3739, /**< 远程配置行人闯入识别 */
+        REMOTE_CONFIG_FACE_CAPTURE      = 3740, /**< 远程配置人脸抓拍 */
+        REMOTE_CONFIG_FACE_CAPTURE_OVERLAY = 3741, /**< 远程配置人脸抓拍叠加信息 */
+#if CAP_AI_PET_LEASH
+        REMOTE_CONFIG_PET_LEASH         = 3742, /**< 远程配置人宠共存识别 */
 #endif
-        /* 附加功能(3550~3599) */
-        SVC_CONFIG                    = 3550, /**< SVC配置 */
-        LOCAL_ENABLE_DECODE_ENHANCE   = 3551, /**< 本地开启解码增强功能 */
-        LOCAL_DISABLE_DECODE_ENHANCE  = 3552, /**< 本地关闭解码增强功能 */
-        REMOTE_ENABLE_DECODE_ENHANCE  = 3553, /**< 远程开启解码增强功能 */
-        REMOTE_DISABLE_DECODE_ENHANCE = 3554, /**< 远程关闭解码增强功能 */
-        LOCAL_MANAGE_WORKER           = 3555, /**< 本地添加/删除工作机 */
-        REMOTE_MANAGE_WORKER          = 3556, /**< 远程添加/删除工作机 */
-        LOCAL_PIN_OPERATION           = 3557, /**< 本地PIN功能操作 */
-        REMOTE_PIN_OPERATION          = 3558, /**< 远程PIN功能操作 */
-        LOCAL_TAG_OPERATION           = 3559, /**< 本地标签操作 */
-        REMOTE_TAG_OPERATION          = 3560, /**< 远程标签操作 */
-        LOCAL_OPERATION_LOCK          = 3561, /**< 本地操作锁定 */
-        LOCAL_OPERATION_UNLOCK        = 3562, /**< 本地操作解除锁定 */
-        LOCAL_FILE_LOCK               = 3563, /**< 本地锁定文件 */
-        LOCAL_FILE_UNLOCK             = 3564, /**< 本地解锁文件 */
-        REMOTE_FILE_LOCK              = 3565, /**< 远程锁定文件 */
-        REMOTE_FILE_UNLOCK            = 3566, /**< 远程解锁文件 */
-        LOCAL_EXPORT_PASSENGER_FLOW   = 3567, /**< 本地导出客流量文件 */
-        LOCAL_EXPORT_HEATMAP          = 3568, /**< 本地导出热度图文件 */
-        LOCAL_EXPORT_ALLOW_DENY_LIST  = 3569, /**< 本地导出允许拒绝名单文件 */
-        LOCAL_EXPORT_IP_CHANNEL_LIST  = 3570, /**< 本地导出IP通道列表文件 */
-        LOCAL_IMPORT_ALLOW_DENY_LIST  = 3571, /**< 本地导入允许拒绝名单文件 */
-        LOCAL_IMPORT_IP_CHANNEL_LIST  = 3572, /**< 本地导入IP通道列表文件 */
-        LOCAL_CONFIG_ALLOW_LIST       = 3573, /**< 本地配置允许名单 */
-        REMOTE_EXPORT_ALLOW_DENY_LIST = 3574, /**< 远程导出允许拒绝名单文件 */
-        REMOTE_EXPORT_IP_CHANNEL_LIST = 3575, /**< 远程导出IP通道列表文件 */
-        REMOTE_IMPORT_ALLOW_DENY_LIST = 3576, /**< 远程导入允许拒绝名单文件 */
-        REMOTE_IMPORT_IP_CHANNEL_LIST = 3577, /**< 远程导入IP通道列表文件 */
-        REMOTE_CONFIG_ALLOW_LIST      = 3578, /**< 远程配置允许名单 */
-        REMOTE_GET_PARAMS             = 3579, /**< 远程获取参数 */
-        REMOTE_GET_STATUS             = 3580, /**< 远程获取状态 */
-        LOCAL_CLUSTER_CONFIG          = 3581, /**< 本地集群组网配置 */
-        LOCAL_CLUSTER_ADD_DEV         = 3582, /**< 本地集群添加设备 */
-        LOCAL_CLUSTER_DEL_DEV         = 3583, /**< 本地集群删除设备 */
-        REMOTE_CLUSTER_CONFIG         = 3584, /**< 远程集群组网配置 */
-        REMOTE_CLUSTER_ADD_DEV        = 3585, /**< 远程集群添加设备 */
-        REMOTE_CLUSTER_DEL_DEV        = 3586, /**< 远程集群删除设备 */
-        LOCAL_IMPORT_IOT_CONFIG       = 3587, /**< 本地导入IoT配置文件 */
-        LOCAL_EXPORT_IOT_CONFIG       = 3588, /**< 本地导出IoT配置文件 */
-        REMOTE_IMPORT_IOT_CONFIG      = 3589, /**< 远程导入IoT配置文件 */
-        REMOTE_EXPORT_IOT_CONFIG      = 3590, /**< 远程导出IoT配置文件 */
         /* --------------------操作日志类型(3000~3999)-------------------- */
 
         /* --------------------信息日志类型(4000~4999)-------------------- */
@@ -687,6 +583,10 @@ namespace Log
             return bStart ? OBJECT_REMOVAL_START : OBJECT_REMOVAL_STOP;
         case Event::Type::PET_RECOGNITION:
             return bStart ? PET_RECOGNITION_START : PET_RECOGNITION_STOP;
+#if CAP_AI_PET_LEASH
+        case Event::Type::PET_LEASH:
+            return bStart ? PET_LEASH_START : PET_LEASH_STOP;
+#endif
         case Event::Type::FACE_CAPTURE:
             return bStart ? FACE_CAPTURE_START : FACE_CAPTURE_STOP;
 #ifdef SCENE_INTELLIGENCE
@@ -828,6 +728,14 @@ namespace Log
             return bStart ? KITCHEN_CLOTHING_COMPLIANCE_START : KITCHEN_CLOTHING_COMPLIANCE_STOP;
         case Event::Type::MOUSE_INFESTATION:
             return bStart ? MOUSE_INFESTATION_START : MOUSE_INFESTATION_STOP;
+        case Event::Type::FIGHT_DETECTION:
+            return bStart ? FIGHT_DETECTION_START : FIGHT_DETECTION_STOP;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Event::Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE:
+            return bStart ? KITCHEN_CLEANING_CLOTHING_COMPLIANCE_START : KITCHEN_CLEANING_CLOTHING_COMPLIANCE_STOP;
+        case Event::Type::CORRIDOR_CROWDING:
+            return bStart ? CORRIDOR_CROWDING_START : CORRIDOR_CROWDING_STOP;
+#endif
 #endif
         default:
             return UNDEFINED;
@@ -884,6 +792,10 @@ namespace Log
         case OBJECT_REMOVAL_STOP:     return "物品拿取侦测结束";
         case PET_RECOGNITION_START:   return "宠物识别侦测开始";
         case PET_RECOGNITION_STOP:    return "宠物识别侦测结束";
+#if CAP_AI_PET_LEASH
+        case PET_LEASH_START:         return "人宠共存识别开始";
+        case PET_LEASH_STOP:          return "人宠共存识别结束";
+#endif
         case FACE_CAPTURE_START:      return "人脸抓拍侦测开始";
         case FACE_CAPTURE_STOP:       return "人脸抓拍侦测结束";
 #ifdef SCENE_INTELLIGENCE
@@ -1024,6 +936,14 @@ namespace Log
         case KITCHEN_CLOTHING_COMPLIANCE_STOP:      return "后厨穿戴规范结束";
         case MOUSE_INFESTATION_START:               return "鼠患识别开始";
         case MOUSE_INFESTATION_STOP:                return "鼠患识别结束";
+        case FIGHT_DETECTION_START:                 return "打架斗殴检测开始";
+        case FIGHT_DETECTION_STOP:                  return "打架斗殴检测结束";
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case KITCHEN_CLEANING_CLOTHING_COMPLIANCE_START: return "后厨清洗穿戴规范开始";
+        case KITCHEN_CLEANING_CLOTHING_COMPLIANCE_STOP: return "后厨清洗穿戴规范结束";
+        case CORRIDOR_CROWDING_START: return "楼道拥挤开始";
+        case CORRIDOR_CROWDING_STOP: return "楼道拥挤结束";
+#endif
 #endif
         /* 剩余部分报警日志需实现后在这里添加 */
         /* --------------------报警日志类型-------------------- */
@@ -1089,6 +1009,7 @@ namespace Log
         case ALARM_DEPLOY_FAIL:          return "IP通道报警布防失败";
         case ALARM_UPLOAD_FAIL:          return "报警上传失败";
         case VCA_PIC_UPLOAD_ABNORMAL:    return "VCA图片上传显示异常";
+        case REPEATED_LOGIN:             return "同一ip重复登陆";
         /* 系统级异常 */
         case IPC_MIGRATION_FAIL:         return "IPC迁移失败";
         case CLUSTER_CONFIG_FAIL:        return "集群内设备配置失败";
@@ -1104,235 +1025,121 @@ namespace Log
         /* --------------------异常日志类型-------------------- */
 
         /* --------------------操作日志类型-------------------- */
-        /* 基础操作 */
-        case LOCAL_LOGIN:                   return "本地登录";
-        case LOCAL_LOGOUT:                  return "本地注销";
-        case REMOTE_LOGIN:                  return "远程登录";
-        case REMOTE_LOGOUT:                 return "远程注销";
-        case LOCAL_STARTUP:                 return "开机";
-        case LOCAL_SHUTDOWN:                return "本地关机";
-        case ABNORMAL_SHUTDOWN:             return "异常关机";
-        case LOCAL_REBOOT:                  return "本地重启";
-        case REMOTE_SHUTDOWN:               return "远程关机";
-        case REMOTE_REBOOT:                 return "远程重启";
-        /* 配置管理 */
-        case LOCAL_CONFIG:                  return "本地配置";
-        case REMOTE_CONFIG:                 return "远程配置";
-        case LOCAL_IMPORT_CONFIG:           return "本地导入配置文件";
-        case LOCAL_EXPORT_CONFIG:           return "本地导出配置文件";
-        case REMOTE_IMPORT_CONFIG:          return "远程导入配置文件";
-        case REMOTE_EXPORT_CONFIG:          return "远程导出配置文件";
-        case LOCAL_SIMPLE_RESET:            return "本地简单恢复默认参数";
-        case LOCAL_FACTORY_RESET:           return "本地恢复出厂默认参数";
-        case REMOTE_SIMPLE_RESET:           return "远程简单恢复默认参数";
-        case REMOTE_FACTORY_RESET:          return "远程恢复出厂默认参数";
-        case LOCAL_RESET_ADMIN_PWD:         return "本地恢复管理员默认密码";
-        case LOCAL_RESET_LOGIN_PWD:         return "本地重置登录密码";
-        case REMOTE_RESET_LOGIN_PWD:        return "远程重置登录密码";
-        case LOCAL_RESET_CHANNEL_PWD:       return "本地重置通道密码";
-        case REMOTE_RESET_CHANNEL_PWD:      return "远程重置通道密码";
-        /* 存储管理 */
-        case LOCAL_ADD_NETDISK:             return "本地添加网络盘";
-        case LOCAL_DEL_NETDISK:             return "本地删除网络盘";
-        case LOCAL_SET_NETDISK:             return "本地设置网络盘";
-        case REMOTE_ADD_NETDISK:            return "远程添加网络盘";
-        case REMOTE_DEL_NETDISK:            return "远程删除网络盘";
-        case REMOTE_SET_NETDISK:            return "远程设置网络盘";
-        case LOCAL_INIT_DISK:               return "本地初始化硬盘";
-        case LOCAL_DISK_SELF_TEST:          return "本地物理硬盘自检";
-        case REMOTE_INIT_DISK:              return "远程初始化硬盘";
-        case REMOTE_MOUNT_DISK:             return "远程加载硬盘";
-        case REMOTE_UNMOUNT_DISK:           return "远程卸载硬盘";
-        case REMOTE_CREATE_STORAGE_POOL:    return "远程创建存储池";
-        case REMOTE_DEL_STORAGE_POOL:       return "远程删除存储池";
-        case REMOTE_SET_STORAGE_PARAMS:     return "远程设置存储池参数";
-        case REMOTE_SET_STORAGE_CAPACITY:   return "远程设置存储池容量";
-        case REMOTE_DEL_INVALID_DISK:       return "远程删除异常不存在的硬盘";
-        case STORAGE_MEDIA_ERASE:           return "存储介质安全擦除";
-        /* 通道管理 */
-        case LOCAL_ADD_IP_CHANNEL:          return "本地添加IP通道";
-        case LOCAL_DEL_IP_CHANNEL:          return "本地删除IP通道";
-        case LOCAL_CONFIG_IP_CHANNEL:       return "本地配置IP通道";
-        case REMOTE_ADD_IP_CHANNEL:         return "远程添加IP通道";
-        case REMOTE_DEL_IP_CHANNEL:         return "远程删除IP通道";
-        case REMOTE_SET_IP_CHANNEL:         return "远程设置IP通道";
-        case LOCAL_ADD_IOT_CHANNEL:         return "本地添加IoT通道";
-        case LOCAL_DEL_IOT_CHANNEL:         return "本地删除IoT通道";
-        case LOCAL_CONFIG_IOT_CHANNEL:      return "本地配置IoT通道";
-        case REMOTE_ADD_IOT_CHANNEL:        return "远程添加IoT通道";
-        case REMOTE_DEL_IOT_CHANNEL:        return "远程删除IoT通道";
-        case REMOTE_CONFIG_IOT_CHANNEL:     return "远程配置IoT通道";
-        case CHANNEL_SORT:                  return "通道排序";
-        case CHANNEL_DND_CONFIG:            return "通道勿扰配置";
-        /* 媒体操作 */
-        case LOCAL_START_RECORDING:         return "本地启动录像";
-        case LOCAL_STOP_RECORDING:          return "本地停止录像";
-        case LOCAL_START_SNAPSHOT:          return "本地启动抓图";
-        case LOCAL_STOP_SNAPSHOT:           return "本地停止抓图";
-        case REMOTE_START_RECORDING:        return "远程启动录像";
-        case REMOTE_STOP_RECORDING:         return "远程停止录像";
-        case REMOTE_START_SNAPSHOT:         return "远程启动抓图";
-        case REMOTE_STOP_SNAPSHOT:          return "远程停止抓图";
-        case LOCAL_FILE_PLAYBACK:           return "本地按文件回放";
-        case LOCAL_TIME_PLAYBACK:           return "本地按时间回放";
-        case REMOTE_FILE_PLAYBACK:          return "远程按文件回放";
-        case REMOTE_TIME_PLAYBACK:          return "远程按时间回放";
-        case LOCAL_BACKUP_IMAGES:           return "本地备份图片文件";
-        case LOCAL_BACKUP_RECORDS:          return "本地备份录像文件";
-        case REMOTE_BACKUP_IMAGES:          return "远程备份图片文件";
-        case REMOTE_BACKUP_RECORDS:         return "远程备份录像文件";
-        case REMOTE_DEL_IMAGE_DATA:         return "远程删除图片数据";
-        case REMOTE_DEL_RECORD_SEGMENT:     return "远程删除录像片段操作";
-        case LOCAL_PTZ_CTRL:                return "本地云台控制";
-        case REMOTE_PTZ_CTRL:               return "远程云台控制";
-        /* 网络通信 */
-        case LOCAL_DIAL_CTRL:               return "本地手动启动断开拨号";
-        case LOCAL_SET_DIAL_PARAM:          return "本地配置拨号参数";
-        case LOCAL_SET_DIAL_PLAN:           return "本地配置拨号计划";
-        case REMOTE_START_DIAL:             return "远程开启手动拨号";
-        case REMOTE_STOP_DIAL:              return "远程停止手动拨号";
-        case REMOTE_SET_DIAL_PARAM:         return "远程配置拨号参数";
-        case REMOTE_SET_DIAL_PLAN:          return "远程配置拨号计划";
-        case LOCAL_CONFIG_SIP_SERVER:       return "本地配置SIP Server";
-        case REMOTE_CONFIG_SIP_SERVER:      return "远程配置SIP Server";
-        case CREATE_TUNNEL:                 return "建立透明通道";
-        case DISCONNECT_TUNNEL:             return "断开透明通道";
-        case LOCAL_MANUAL_TIME_SYNC:        return "本地手动校时";
-        case REMOTE_MANUAL_TIME_SYNC:       return "远程手动校时";
-        case LOCAL_WPS_CONNECT:             return "本地WPS连接";
-        case REMOTE_WPS_CONNECT:            return "远程WPS连接";
-        case LOCAL_IP_ADAPTIVE_CONFIG:      return "本地IP自适应配置";
-        case REMOTE_IP_ADAPTIVE_CONFIG:     return "远程IP自适应配置";
-        case LOCAL_CONFIG_SNMP:             return "本地配置SNMP";
-        case REMOTE_CONFIG_SNMP:            return "远程配置SNMP";
-        case LOCAL_CONFIG_EMAIL:             return "本地配置EMAIL";
-        case REMOTE_CONFIG_EMAIL:            return "远程配置EMAIL";
-        /* 报警与通知 */
-        case LOCAL_MANUAL_ALARM:            return "本地手动报警";
-        case REMOTE_MANUAL_ALARM:           return "远程手动报警";
-        case LOCAL_ALARM_ARM:               return "本地报警布防";
-        case REMOTE_ALARM_ARM:              return "远程布防";
-        case LOCAL_ALARM_DISARM:            return "本地撤防";
-        case REMOTE_ALARM_DISARM:           return "远程撤防";
-        case SEND_SMS_ALARM:                return "发送短信报警";
-        case LOCAL_SEND_SMS:                return "本地发送短信";
-        case LOCAL_VIEW_SMS:                return "本地查看短信";
-        case LOCAL_SEARCH_SMS:              return "本地搜索短信";
-        case REMOTE_SEND_SMS:               return "远程发送短信";
-        case REMOTE_VIEW_SMS:               return "远程查看短信";
-        case REMOTE_SEARCH_SMS:             return "远程搜索短信";
-        case RECEIVE_SMS:                   return "接收短信";
-        case CALL_CTRL_ONLINE:              return "呼叫控制上线";
-        case SMS_CTRL_ONLINE:               return "短信控制上下线";
-        case VOICE_TALK_START:              return "语音对讲开始";
-        case VOICE_TALK_END:                return "语音对讲结束";
-        case CUSTOM_VOICE_OPERATION:        return "自定义语音操作";
-        /* 系统管理 */
-        case LOCAL_ACTIVATE_DEVICE:         return "本地激活设备";
-        case REMOTE_ACTIVATE_DEVICE:        return "远程激活设备";
-        case LOCAL_UPGRADE:                 return "本地升级";
-        case REMOTE_MAINTENANCE:            return "远程升级、格式化";
-        case LOCAL_UPGRADE_IPC_FIRMWARE:    return "本地升级IP通道固件";
-        case REMOTE_UPGRADE_IPC_FIRMWARE:   return "远程升级IP通道固件";
-        case LOCAL_ENABLE_CLOUD_SYS:        return "本地启用云系统";
-        case REMOTE_ENABLE_CLOUD_SYS:       return "远程启用云系统";
-        case LOCAL_DISABLE_CLOUD_SYS:       return "本地禁用云系统";
-        case REMOTE_DISABLE_CLOUD_SYS:      return "远程禁用云系统";
-        case LOCAL_AUTO_REBOOT_CONFIG:      return "本地配置自动重启";
-        case REMOTE_AUTO_REBOOT_CONFIG:     return "远程配置自动重启";
-        case LOCAL_STORAGE_OPTIMIZE:        return "本地存储优化配置";
-        case REMOTE_STORAGE_OPTIMIZE:       return "远程存储优化配置";
-        /* 智能功能 */
-        case LOCAL_CONFIG_ANALYTICS:        return "本地智能分析配置";
-        case REMOTE_CONFIG_ANALYTICS:       return "远程智能分析配置";
-        case LOCAL_CREATE_TARGET_DB:        return "本地创建目标对比库";
-        case LOCAL_MODIFY_TARGET_DB:        return "本地修改目标对比库";
-        case LOCAL_DEL_TARGET_DB:           return "本地删除目标对比库";
-        case LOCAL_IMPORT_TARGET_IMG:       return "本地导入目标图片";
-        case LOCAL_MODIFY_TARGET_IMG:       return "本地修改目标图片";
-        case LOCAL_DEL_TARGET_IMG:          return "本地删除目标图片";
-        case LOCAL_IMPORT_TARGET_DB:        return "本地导入目标库";
-        case LOCAL_EXPORT_TARGET_DB:        return "本地导出目标库";
-        case REMOTE_CREATE_TARGET_DB:       return "远程创建目标库";
-        case REMOTE_MODIFY_TARGET_DB:       return "远程修改目标库";
-        case REMOTE_DEL_TARGET_DB:          return "远程删除目标库";
-        case REMOTE_IMPORT_TARGET_IMG:      return "远程导入目标图片";
-        case REMOTE_MODIFY_TARGET_IMG:      return "远程修改目标图片";
-        case REMOTE_DEL_TARGET_IMG:         return "远程删除目标图片";
-        case REMOTE_TARGET_COMPARE_CONFIG:  return "远程目标比对任务配置";
-        case LOCAL_IMPORT_FILTER_DB_IMG:    return "本地导入过滤库图片";
-        case LOCAL_DEL_FILTER_DB_IMG:       return "本地删除过滤库图片";
-        case LOCAL_ENABLE_FILTER_DB:        return "本地配置过滤库使能";
-        case LOCAL_FILTER_DB_UPDATE:        return "本地过滤库更新";
-        case REMOTE_IMPORT_FILTER_DB_IMG:   return "远程导入过滤库图片";
-        case REMOTE_DEL_FILTER_DB_IMG:      return "远程删除过滤库图片";
-        case REMOTE_ENABLE_FILTER_DB:       return "远程配置过滤库使能";
-        case REMOTE_FILTER_DB_UPDATE:       return "远程过滤库更新";
-        case LOCAL_ALGORITHM_DISPATCH:      return "本地算法包调度";
-        case REMOTE_ALGORITHM_DISPATCH:     return "远程算法包调度";
-        /* 特殊硬件 */
-        case LOCAL_SET_POE_MODE:            return "本地设置PoE工作模式";
-        case LOCAL_POE_CONFIG:              return "本地POE配置";
-        case REMOTE_SET_POE_MODE:           return "远程设置PoE工作模式";
-        case REMOTE_POE_CONFIG:             return "远程POE配置";
-        case LOCAL_SSD_INIT_START:          return "本地SSD初始化开始";
-        case LOCAL_SSD_INIT_END:            return "本地SSD初始化结束";
-        case REMOTE_SSD_INIT_START:         return "远程SSD初始化开始";
-        case REMOTE_SSD_INIT_END:           return "远程SSD初始化结束";
-        case SSD_SELF_REPAIR:               return "SSD自修复";
-#if 0
-        /* 萤石功能 */
-        case EZ_REGISTER:                   return "萤石注册";
-        case EZ_UPGRADE:                    return "萤石升级";
-        case LOCAL_EZ_CONFIG:               return "本地萤石参数配置";
-        case REMOTE_EZ_CONFIG:              return "远程萤石参数配置";
-        case LOCAL_EZ_OPERATION:            return "本地萤石操作";
-        case REMOTE_EZ_OPERATION:           return "远程萤石操作";
-        case EZ_STREAM_CONFIG:              return "萤石码流参数配置";
-        case EZ_ALARM_CONFIG:               return "萤石报警参数配置";
+        /* 基础操作(3000~3049) */
+        case REMOTE_LOGIN:              return "远程登录";
+        case REMOTE_LOGOUT:             return "远程注销";
+        case LOCAL_STARTUP:             return "开机";
+        case REMOTE_REBOOT:             return "远程重启";
+        /* 配置管理(3050~3099) */
+        case REMOTE_IMPORT_CONFIG:      return "远程导入配置文件";
+        case REMOTE_EXPORT_CONFIG:      return "远程导出配置文件";
+        case REMOTE_SIMPLE_RESET:       return "远程恢复默认参数";
+        case REMOTE_FACTORY_RESET:      return "远程恢复出厂设置";
+        case REMOTE_RESET_LOGIN_PWD:    return "远程重置登录密码";
+        /* 媒体操作(3200~3249) */
+        case REMOTE_START_RECORDING:    return "远程启动录像";
+        case REMOTE_STOP_RECORDING:     return "远程停止录像";
+        case REMOTE_START_SNAPSHOT:     return "远程手动抓图";
+        case REMOTE_BACKUP_IMAGES:      return "远程下载图片";
+        case REMOTE_BACKUP_RECORDS:     return "远程下载录像";
+        case REMOTE_PTZ_CTRL:           return "远程云台控制";
+        /* 网络通信(3250~3299) */
+        case REMOTE_SET_DIAL_PARAM:     return "远程配置无线拨号";
+        case REMOTE_CONFIG_SIP_SERVER:  return "远程配置SIP";
+        case REMOTE_MANUAL_TIME_SYNC:   return "远程手动校时";
+        case REMOTE_CONFIG_SNMP:        return "远程配置 SNMP";
+        case REMOTE_CONFIG_EMAIL:       return "远程配置Email";
+        /* 报警与通知(3300~3349) */
+        case VOICE_TALK_START:          return "语音对讲开始";
+        case VOICE_TALK_END:            return "语音对讲结束";
+        /* 系统管理(3350~3399) */
+        case REMOTE_ACTIVATE_DEVICE:    return "远程激活设备";
+        case REMOTE_MAINTENANCE:        return "远程升级";
+        /* 智能功能(3400~3449) */
+        case REMOTE_CONFIG_ANALYTICS:   return "远程智能分析配置";
+        case REMOTE_CREATE_TARGET_DB:   return "远程创建目标比对库";
+        case REMOTE_MODIFY_TARGET_DB:   return "远程修改目标比对库";
+        case REMOTE_DEL_TARGET_DB:      return "远程删除目标比对库";
+        case REMOTE_IMPORT_TARGET_IMG:  return "远程导入目标图片";
+        case REMOTE_MODIFY_TARGET_IMG:  return "远程修改目标图片";
+        case REMOTE_DEL_TARGET_IMG:     return "远程删除目标图片";
+        case REMOTE_TARGET_COMPARE_CONFIG:  return "远程配置目标比对";
+        case REMOTE_ALGORITHM_DISPATCH:  return "远程算法包调度";
+        /* 用户与安全(3600~3619) */
+        case REMOTE_ADD_USER:           return "远程新增用户";
+        case REMOTE_MODIFY_USER:        return "远程修改用户";
+        case REMOTE_DEL_USER:           return "远程删除用户";
+        case REMOTE_CONFIG_AUTH_METHOD:  return "远程配置认证方式";
+        case REMOTE_CONFIG_SECURITY_SERVICE:  return "远程配置安全服务";
+        case REMOTE_CONFIG_ADDR_FILTER:  return "远程配置地址过滤";
+        case REMOTE_IMPORT_CLIENT_CERT:  return "远程导入客户端证书";
+        case REMOTE_DEL_CLIENT_CERT:    return "远程删除客户端证书";
+        case REMOTE_IMPORT_CA_CERT:     return "远程导入 CA 证书";
+        case REMOTE_DEL_CA_CERT:        return "远程删除 CA 证书";
+        case REMOTE_CONFIG_HTTPS:       return "远程配置 HTTPS";
+        case REMOTE_CONFIG_QOS:         return "远程配置 QoS";
+        /* 系统配置(3620~3629) */
+        case REMOTE_CONFIG_DEVICE:      return "远程配置设备参数";
+        case REMOTE_CONFIG_DEVICE_INFO:  return "远程配置设备基本信息";
+        case REMOTE_CONFIG_SMART_PROTOCOL:  return "远程配置智能协议";
+        case REMOTE_CONFIG_PERIPHERAL:  return "远程配置外设";
+        case REMOTE_CONFIG_TIME:        return "远程配置时间参数";
+        case REMOTE_CONFIG_NET_SERVICE:  return "远程配置网络服务";
+        /* 网络配置(3630~3639) */
+        case REMOTE_CONFIG_TCPIP:       return "远程配置 TCP/IP";
+        case REMOTE_CONFIG_PORT:        return "远程配置端口";
+        case REMOTE_CONFIG_PORT_MAP:    return "远程配置端口映射";
+        case REMOTE_CONFIG_PLATFORM:    return "远程配置智能平台";
+        case REMOTE_CONFIG_INTEGRATION_PROTO:  return "远程配置集成协议";
+        /* 音视频与图像(3640~3649) */
+        case REMOTE_CONFIG_VIDEO:       return "远程配置视频参数";
+        case REMOTE_CONFIG_AUDIO:       return "远程配置音频参数";
+        case REMOTE_CONFIG_ROI:         return "远程配置 ROI";
+        case REMOTE_CONFIG_AREA_CROP:   return "远程配置区域裁剪";
+        case REMOTE_CONFIG_IMAGE_DISPLAY:  return "远程配置图像显示参数";
+        case REMOTE_CONFIG_OSD:         return "远程配置 OSD";
+        case REMOTE_CONFIG_VIDEO_COVER:  return "远程配置视频遮盖";
+        case REMOTE_CONFIG_IMAGE_SCENE:  return "远程配置图像参数切换";
+        /* 存储与媒体(3670~3679) */
+        case REMOTE_FORMAT_SD:          return "远程格式化存储卡";
+        case REMOTE_CONFIG_RECORD_PLAN:  return "远程配置录像计划";
+        case REMOTE_CONFIG_CAPTURE_PLAN:  return "远程配置抓图计划";
+        case REMOTE_PLAYBACK:           return "远程回放";
+        /* 报警配置(3700~3719) */
+        case REMOTE_CONFIG_MOTION:      return "远程配置移动侦测";
+        case REMOTE_CONFIG_OCCLUSION:   return "远程配置遮挡报警";
+        case REMOTE_CONFIG_ANOMALY:     return "远程配置异常报警";
+        case REMOTE_CONFIG_AUDIO_ALARM_OUTPUT:  return "远程配置声音报警输出";
+        case REMOTE_CONFIG_ALARM_INPUT:  return "远程配置报警输入";
+        case REMOTE_CONFIG_ALARM_OUTPUT:  return "远程配置报警输出";
+        case REMOTE_CONFIG_FLASH_ALARM:  return "远程配置闪光报警灯输出";
+        case REMOTE_CONFIG_PIR:         return "远程配置 PIR 报警";
+        /* 智能事件配置(3720~3799) */
+        case REMOTE_CONFIG_LINE_CROSSING:  return "远程配置越界侦测";
+        case REMOTE_CONFIG_INTRUSION:   return "远程配置区域入侵侦测";
+        case REMOTE_CONFIG_ENTER_REGION:  return "远程配置进入区域侦测";
+        case REMOTE_CONFIG_LEAVE_REGION:  return "远程配置离开区域侦测";
+        case REMOTE_CONFIG_LOITERING:   return "远程配置徘徊侦测";
+        case REMOTE_CONFIG_CROWD_GATHERING:  return "远程配置人员聚集侦测";
+        case REMOTE_CONFIG_PARKING:     return "远程配置停车侦测";
+        case REMOTE_CONFIG_AUDIO_ANOMALY:  return "远程配置音频异常侦测";
+        case REMOTE_CONFIG_SCENE_CHANGE:  return "远程配置场景变更侦测";
+        case REMOTE_CONFIG_UNATTENDED_OBJECT:  return "远程配置物品遗留侦测";
+        case REMOTE_CONFIG_OBJECT_REMOVAL:  return "远程配置物品拿取侦测";
+        case REMOTE_CONFIG_FACE_DETECT:  return "远程配置人脸侦测";
+        case REMOTE_CONFIG_PET_RECOGNITION:  return "远程配置宠物识别";
+#if CAP_AI_PET_LEASH
+        case REMOTE_CONFIG_PET_LEASH:  return "远程配置人宠共存识别";
 #endif
-        /* 附加功能 */
-        case SVC_CONFIG:                    return "SVC配置";
-        case LOCAL_ENABLE_DECODE_ENHANCE:   return "本地开启解码增强功能";
-        case LOCAL_DISABLE_DECODE_ENHANCE:  return "本地关闭解码增强功能";
-        case REMOTE_ENABLE_DECODE_ENHANCE:  return "远程开启解码增强功能";
-        case REMOTE_DISABLE_DECODE_ENHANCE: return "远程关闭解码增强功能";
-        case LOCAL_MANAGE_WORKER:           return "本地添加/删除工作机";
-        case REMOTE_MANAGE_WORKER:          return "远程添加/删除工作机";
-        case LOCAL_PIN_OPERATION:           return "本地PIN功能操作";
-        case REMOTE_PIN_OPERATION:          return "远程PIN功能操作";
-        case LOCAL_TAG_OPERATION:           return "本地标签操作";
-        case REMOTE_TAG_OPERATION:          return "远程标签操作";
-        case LOCAL_OPERATION_LOCK:          return "本地操作锁定";
-        case LOCAL_OPERATION_UNLOCK:        return "本地操作解除锁定";
-        case LOCAL_FILE_LOCK:               return "本地锁定文件";
-        case LOCAL_FILE_UNLOCK:             return "本地解锁文件";
-        case REMOTE_FILE_LOCK:              return "远程锁定文件";
-        case REMOTE_FILE_UNLOCK:            return "远程解锁文件";
-        case LOCAL_EXPORT_PASSENGER_FLOW:   return "本地导出客流量文件";
-        case LOCAL_EXPORT_HEATMAP:          return "本地导出热度图文件";
-        case LOCAL_EXPORT_ALLOW_DENY_LIST:  return "本地导出允许拒绝名单文件";
-        case LOCAL_EXPORT_IP_CHANNEL_LIST:  return "本地导出IP通道列表文件";
-        case LOCAL_IMPORT_ALLOW_DENY_LIST:  return "本地导入允许拒绝名单文件";
-        case LOCAL_IMPORT_IP_CHANNEL_LIST:  return "本地导入IP通道列表文件";
-        case LOCAL_CONFIG_ALLOW_LIST:       return "本地配置允许名单";
-        case REMOTE_EXPORT_ALLOW_DENY_LIST: return "远程导出允许拒绝名单文件";
-        case REMOTE_EXPORT_IP_CHANNEL_LIST: return "远程导出IP通道列表文件";
-        case REMOTE_IMPORT_ALLOW_DENY_LIST: return "远程导入允许拒绝名单文件";
-        case REMOTE_IMPORT_IP_CHANNEL_LIST: return "远程导入IP通道列表文件";
-        case REMOTE_CONFIG_ALLOW_LIST:      return "远程配置允许名单";
-        case REMOTE_GET_PARAMS:             return "远程获取参数";
-        case REMOTE_GET_STATUS:             return "远程获取状态";
-        case LOCAL_CLUSTER_CONFIG:          return "本地集群组网配置";
-        case LOCAL_CLUSTER_ADD_DEV:         return "本地集群添加设备";
-        case LOCAL_CLUSTER_DEL_DEV:         return "本地集群删除设备";
-        case REMOTE_CLUSTER_CONFIG:         return "远程集群组网配置";
-        case REMOTE_CLUSTER_ADD_DEV:        return "远程集群添加设备";
-        case REMOTE_CLUSTER_DEL_DEV:        return "远程集群删除设备";
-        case LOCAL_IMPORT_IOT_CONFIG:       return "本地导入IoT配置文件";
-        case LOCAL_EXPORT_IOT_CONFIG:       return "本地导出IoT配置文件";
-        case REMOTE_IMPORT_IOT_CONFIG:      return "远程导入IoT配置文件";
-        case REMOTE_EXPORT_IOT_CONFIG:      return "远程导出IoT配置文件";
+        case REMOTE_CONFIG_FENCE_CLIMBING:  return "远程配置翻越围栏识别";
+        case REMOTE_CONFIG_LEAVE_POST:  return "远程配置离岗识别";
+        case REMOTE_CONFIG_ILLEGAL_LANE_CHANGE:  return "远程配置违规变道识别";
+        case REMOTE_CONFIG_REVERSE_DIRECTION:  return "远程配置逆行识别";
+        case REMOTE_CONFIG_NON_MOTOR_INTRUSION:  return "远程配置非机动车闯入识别";
+        case REMOTE_CONFIG_EMERGENCY_LANE:  return "远程配置应急车道占用识别";
+        case REMOTE_CONFIG_PEDESTRIAN_INTRUSION:  return "远程配置行人闯入识别";
+        case REMOTE_CONFIG_FACE_CAPTURE:  return "远程配置人脸抓拍";
+        case REMOTE_CONFIG_FACE_CAPTURE_OVERLAY:  return "远程配置人脸抓拍叠加信息";
         /* --------------------操作日志类型-------------------- */
 
         /* --------------------信息日志类型-------------------- */
@@ -1386,7 +1193,472 @@ namespace Log
         case OPS_NOT_EXECUTED:      return "运维未执行";
         /* --------------------信息日志类型-------------------- */
 
-        default:return "全部类型";
+        default:return "未知";
+        }
+    }
+
+    /**
+    * @brief 日志次类型名称（按设备语言输出）
+    * @param action 日志次类型
+    * @param bEnglish true=英文，false=中文
+    * @return 对应语言的日志次类型名称
+    */
+    inline std::string to_string(Action_E action, bool bEnglish)
+    {
+        if (!bEnglish)
+        {
+            return to_string(action);
+        }
+        switch (action)
+        {
+        /* --------------------报警日志类型-------------------- */
+        /* 普通事件 */
+        case MOTION_DETECT_START: return "Motion Detection Started";
+        case MOTION_DETECT_STOP: return "Motion Detection Ended";
+        case OCCLUSION_DETECT_START: return "Tampering Detection Started";
+        case OCCLUSION_DETECT_STOP: return "Tampering Detection Ended";
+        case ANOMALY_ALARM_START: return "Exception Alarm Started";
+        case ANOMALY_ALARM_STOP: return "Exception Alarm Ended";
+        case AUDIO_ALARM_START: return "Audio Alarm Started";
+        case AUDIO_ALARM_STOP: return "Audio Alarm Ended";
+        case ALARM_INPUT_START: return "Alarm Input Started";
+        case ALARM_INPUT_STOP: return "Alarm Input Ended";
+        case ALARM_OUTPUT_START: return "Alarm Output Started";
+        case ALARM_OUTPUT_STOP: return "Alarm Output Ended";
+        case FLASH_ALARM_START: return "Strobe Alarm Started";
+        case FLASH_ALARM_STOP: return "Strobe Alarm Ended";
+        case PIR_ALARM_START: return "PIR Alarm Started";
+        case PIR_ALARM_STOP: return "PIR Alarm Ended";
+        /* 周界事件 */
+        case LINE_CROSSING_START: return "Line Crossing Detection Started";
+        case LINE_CROSSING_STOP: return "Line Crossing Detection Ended";
+        case INTRUSION_START: return "Region Intrusion Detection Started";
+        case INTRUSION_STOP: return "Region Intrusion Detection Ended";
+        case ENTER_REGION_START: return "Region Entrance Detection Started";
+        case ENTER_REGION_STOP: return "Region Entrance Detection Ended";
+        case LEAVE_REGION_START: return "Region Exiting Detection Started";
+        case LEAVE_REGION_STOP: return "Region Exiting Detection Ended";
+        /* Smart事件 */
+        case AUDIO_ANOMALY_START: return "Audio Input Exception Started";
+        case AUDIO_ANOMALY_STOP: return "Audio Input Exception Ended";
+        case SCENE_CHANGE_START: return "Scene Change Detection Started";
+        case SCENE_CHANGE_STOP: return "Scene Change Detection Ended";
+        case FACE_DETECT_START: return "Face Detection Started";
+        case FACE_DETECT_STOP: return "Face Detection Ended";
+        case LOITERING_DETECT_START: return "Loitering Detection Started";
+        case LOITERING_DETECT_STOP: return "Loitering Detection Ended";
+        case CROWD_GATHERING_START: return "People Gathering Detection Started";
+        case CROWD_GATHERING_STOP: return "People Gathering Detection Ended";
+        case PARKING_DETECT_START: return "Parking Detection Started";
+        case PARKING_DETECT_STOP: return "Parking Detection Ended";
+        case UNATTENDED_OBJECT_START: return "Unattended Baggage Detection Started";
+        case UNATTENDED_OBJECT_STOP: return "Unattended Baggage Detection Ended";
+        case OBJECT_REMOVAL_START: return "Object Removal Detection Started";
+        case OBJECT_REMOVAL_STOP: return "Object Removal Detection Ended";
+        case PET_RECOGNITION_START: return "Pet Recognition Detection Started";
+        case PET_RECOGNITION_STOP: return "Pet Recognition Detection Ended";
+#if CAP_AI_PET_LEASH
+        case PET_LEASH_START: return "Pet Leash Detection Started";
+        case PET_LEASH_STOP: return "Pet Leash Detection Ended";
+#endif
+        case FACE_CAPTURE_START: return "Face Capture Detection Started";
+        case FACE_CAPTURE_STOP: return "Face Capture Detection Ended";
+#ifdef SCENE_INTELLIGENCE
+        /* 行为监管 */
+        case SLEEP_ON_DUTY_START: return "Sleeping on Duty Detection Started";
+        case SLEEP_ON_DUTY_STOP: return "Sleeping on Duty Detection Ended";
+        case LEAVE_POST_START: return "Absence Detection Started";
+        case LEAVE_POST_STOP: return "Absence Detection Ended";
+        case PERSON_FALL_DOWN_START: return "Person Fall Detection Started";
+        case PERSON_FALL_DOWN_STOP: return "Person Fall Detection Ended";
+        case FENCE_CLIMBING_START: return "Fence Crossing Detection Started";
+        case FENCE_CLIMBING_STOP: return "Fence Crossing Detection Ended";
+        case SMOKING_START: return "Smoking Detection Started";
+        case SMOKING_STOP: return "Smoking Detection Ended";
+        case PHONE_USAGE_START: return "Phone Use Detection Started";
+        case PHONE_USAGE_STOP: return "Phone Use Detection Ended";
+        // case SMOKE_FIRE_START:        return "烟火识别开始";
+        // case SMOKE_FIRE_STOP:         return "烟火识别结束";
+        case OPEN_FLAME_START: return "Open Flame Detection Started";
+        case OPEN_FLAME_STOP: return "Open Flame Detection Ended";
+        case BARE_SOIL_START: return "Bare Soil Detection Started";
+        case BARE_SOIL_STOP: return "Bare Soil Detection Ended";
+        case PERSON_TRIP_STAR: return "Fall Detection Started";
+        case PERSON_TRIP_STOP: return "Fall Detection Ended";
+        case ELECTRIC_VEHICLE_IN_ELEVATOR_START: return "E-Bike in Elevator Detection Started";
+        case ELECTRIC_VEHICLE_IN_ELEVATOR_STOP: return "E-Bike in Elevator Detection Ended";
+        case MANHOLE_COVER_ABNORMAL_START: return "Manhole Cover Anomaly Detection Started";
+        case MANHOLE_COVER_ABNORMAL_STOP: return "Manhole Cover Anomaly Detection Ended";
+        case HOLE_PROTECTION_BAR_START: return "Opening Guardrail Detection Started";
+        case HOLE_PROTECTION_BAR_STOP: return "Opening Guardrail Detection Ended";
+        case PEDESTRIAN_INTRUSION_START: return "Pedestrian Intrusion Detection Started";
+        case PEDESTRIAN_INTRUSION_STOP: return "Pedestrian Intrusion Detection Ended";
+        /* 穿戴规范 */
+        case SAFETY_HELMET_START: return "Hard Hat Detection Started";
+        case SAFETY_HELMET_STOP: return "Hard Hat Detection Ended";
+        case REFLECTIVE_CLOTHING_START: return "Reflective Vest Detection Started";
+        case REFLECTIVE_CLOTHING_STOP: return "Reflective Vest Detection Ended";
+        case HIGH_ALTITUDE_SEATBELT_START: return "High-Altitude Safety Belt Detection Started";
+        case HIGH_ALTITUDE_SEATBELT_STOP: return "High-Altitude Safety Belt Detection Ended";
+        /* 交通行为监管 */
+        case CONSTRUCTION_OCCUPY_ROAD_START: return "Construction Occupying Road Detection Started";
+        case CONSTRUCTION_OCCUPY_ROAD_STOP: return "Construction Occupying Road Detection Ended";
+        case EMERGENCY_LANE_OCCUPANCY_START: return "Emergency Lane Occupancy Detection Started";
+        case EMERGENCY_LANE_OCCUPANCY_STOP: return "Emergency Lane Occupancy Detection Ended";
+        case REVERSE_DIRECTION_START: return "Wrong-Way Driving Detection Started";
+        case REVERSE_DIRECTION_STOP: return "Wrong-Way Driving Detection Ended";
+        case NON_MOTOR_VEHICLE_INTRUSION_START: return "Non-Motor Vehicle Intrusion Detection Started";
+        case NON_MOTOR_VEHICLE_INTRUSION_STOP: return "Non-Motor Vehicle Intrusion Detection Ended";
+        case ROAD_PONDING_START: return "Road Waterlogging Detection Started";
+        case ROAD_PONDING_STOP: return "Road Waterlogging Detection Ended";
+        case CONGESTION_START: return "Congestion Detection Started";
+        case CONGESTION_STOP: return "Congestion Detection Ended";
+        case ILLEGAL_LANE_CHANGE_START: return "Illegal Lane Change Detection Started";
+        case ILLEGAL_LANE_CHANGE_STOP: return "Illegal Lane Change Detection Ended";
+        /*属性识别*/
+        case PLATE_NUMBER_START: return "License Plate Recognition Started";
+        case PLATE_NUMBER_STOP: return "License Plate Recognition Ended";
+        case PERSON_DETECTION_START: return "Person Detection Started";
+        case PERSON_DETECTION_STOP: return "Person Detection Ended";
+        case MOTORVEHICLE_DETECTION_START: return "Motor Vehicle Detection Started";
+        case MOTORVEHICLE_DETECTION_STOP: return "Motor Vehicle Detection Ended";
+        case NONMOTORVEHICLE_DETECTION_START: return "Non-motor Vehicle Detection Started";
+        case NONMOTORVEHICLE_DETECTION_STOP: return "Non-motor Vehicle Detection Ended";
+#endif
+#if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
+        case SMOKE_FIRE_START: return "Smoke and Fire Detection Started";
+        case SMOKE_FIRE_STOP: return "Smoke and Fire Detection Ended";
+#endif
+#if defined(SCENE_INTELLIGENCE) || CAP_AI_GARBAGE_DETECT
+        case GARBAGE_EXPOSURE_START: return "Exposed Garbage Detection Started";
+        case GARBAGE_EXPOSURE_STOP: return "Exposed Garbage Detection Ended";
+        case GARBAGE_OVERFLOW_START: return "Overflowing Garbage Detection Started";
+        case GARBAGE_OVERFLOW_STOP: return "Overflowing Garbage Detection Ended";
+#endif
+#if defined CAP_AI_FACE_COMPARE
+        case FACE_COMPARE_SUCCESS_START: return "Face Match Success Started";
+        case FACE_COMPARE_SUCCESS_STOP: return "Face Match Success Ended";
+        case FACE_COMPARE_FAIL_START: return "Face Match Failure Started";
+        case FACE_COMPARE_FAIL_STOP: return "Face Match Failure Ended";
+#endif
+#if CAP_AI_PEOPLE_STATISTICS
+        case PEOPLE_FLOW_STATISTICS_START: return "People flow statistics Started";
+        case PEOPLE_FLOW_STATISTICS_STOP: return "People flow statistics Ended";
+        case PEOPLE_DENSITY_DETECTION_START: return "People density detection Started";
+        case PEOPLE_DENSITY_DETECTION_STOP: return "People density detection Ended";
+        case PEOPLE_FLOW_STAY_NORMAL_START: return "People flow statistics - stay normal alarm Started";
+        case PEOPLE_FLOW_STAY_NORMAL_STOP: return "People flow statistics - stay normal alarm Ended";
+        case PEOPLE_FLOW_STAY_MEDIUM_START: return "People flow statistics - stay medium alarm Started";
+        case PEOPLE_FLOW_STAY_MEDIUM_STOP: return "People flow statistics - stay medium alarm Ended";
+        case PEOPLE_FLOW_STAY_SEVERE_START: return "People flow statistics - stay severe alarm Started";
+        case PEOPLE_FLOW_STAY_SEVERE_STOP: return "People flow statistics - stay severe alarm Ended";
+        case PEOPLE_DENSITY_NORMAL_START: return "People density detection - normal alarm Started";
+        case PEOPLE_DENSITY_NORMAL_STOP: return "People density detection - normal alarm Ended";
+        case PEOPLE_DENSITY_MEDIUM_START: return "People density detection - medium alarm Started";
+        case PEOPLE_DENSITY_MEDIUM_STOP: return "People density detection - medium alarm Ended";
+        case PEOPLE_DENSITY_SEVERE_START: return "People density detection - severe alarm Started";
+        case PEOPLE_DENSITY_SEVERE_STOP: return "People density detection - severe alarm Ended";
+#endif
+
+#ifdef SCENE_INTELLIGENT_ANALYSIS
+        /*大模型场景智能分析*/
+        case TEXT_PRESET_ALARM: return "AI Text Preset Task Condition Met";
+#endif
+
+#if CAP_AI_FACE_RECOGNITION
+        case FACE_RECOGNITION_START: return "Face recognition Started";
+        case FACE_RECOGNITION_STOP: return "Face recognition Ended";
+#endif
+#ifdef SCENE_INTELLIGENCE
+        /*平安校园*/
+        case CHANNEL_OCCUPATION_START: return "Channel Occupation Detection Started";
+        case CHANNEL_OCCUPATION_STOP: return "Channel Occupation Detection Ended";
+        case CLIMB_DETECTION_START: return "Climbing detection Started";
+        case CLIMB_DETECTION_STOP: return "Climbing detection Ended";
+        case DANGER_ZONE_APPROACH_START: return "Danger zone approach Started";
+        case DANGER_ZONE_APPROACH_STOP: return "Danger zone approach Ended";
+        case LONG_TIME_STAY_START: return "Long-time stay Started";
+        case LONG_TIME_STAY_STOP: return "Long-time stay Ended";
+        case DANGER_ZONE_STAY_START: return "Danger zone stay Started";
+        case DANGER_ZONE_STAY_STOP: return "Danger zone stay Ended";
+        case KEY_AREA_ABNORMAL_STAY_START: return "Key area abnormal stay Started";
+        case KEY_AREA_ABNORMAL_STAY_STOP: return "Key area abnormal stay Ended";
+        case ROOFTOP_STAY_START: return "Rooftop stay Started";
+        case ROOFTOP_STAY_STOP: return "Rooftop stay Ended";
+        case OPEN_FLAME_LEAVE_START: return "Open flame with person leaving detection Started";
+        case OPEN_FLAME_LEAVE_STOP: return "Open flame with person leaving detection Ended";
+        case FIRE_EQUIPMENT_ABNORMAL_START: return "Fire equipment abnormal Started";
+        case FIRE_EQUIPMENT_ABNORMAL_STOP: return "Fire equipment abnormal Ended";
+        case QUEUE_CROWDING_START: return "Queue Crowding Detection Started";
+        case QUEUE_CROWDING_STOP: return "Queue Crowding Detection Ended";
+        case KITCHEN_UNRELATED_PERSON_ENTRY_START: return "Unrelated person entering kitchen Started";
+        case KITCHEN_UNRELATED_PERSON_ENTRY_STOP: return "Unrelated person entering kitchen Ended";
+        case ACCESS_CONTROL_ABNORMAL_PASSAGE_START: return "Access control abnormal passage Started";
+        case ACCESS_CONTROL_ABNORMAL_PASSAGE_STOP: return "Access control abnormal passage Ended";
+        case SOCIAL_RELATIONSHIP_ANALYSIS_START: return "Social relationship analysis Started";
+        case SOCIAL_RELATIONSHIP_ANALYSIS_STOP: return "Social relationship analysis Ended";
+        case KITCHEN_CLOTHING_COMPLIANCE_START: return "Kitchen clothing compliance Started";
+        case KITCHEN_CLOTHING_COMPLIANCE_STOP: return "Kitchen clothing compliance Ended";
+        case MOUSE_INFESTATION_START: return "Mouse infestation Started";
+        case MOUSE_INFESTATION_STOP: return "Mouse infestation Ended";
+        case FIGHT_DETECTION_START: return "Fight Detection Started";
+        case FIGHT_DETECTION_STOP: return "Fight Detection Ended";
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case KITCHEN_CLEANING_CLOTHING_COMPLIANCE_START: return "Kitchen cleaning clothing compliance Started";
+        case KITCHEN_CLEANING_CLOTHING_COMPLIANCE_STOP: return "Kitchen cleaning clothing compliance Ended";
+        case CORRIDOR_CROWDING_START: return "Corridor crowding Started";
+        case CORRIDOR_CROWDING_STOP: return "Corridor crowding Ended";
+#endif
+#endif
+        /* 剩余部分报警日志需实现后在这里添加 */
+        /* --------------------报警日志类型-------------------- */
+
+        /* --------------------异常日志类型-------------------- */
+        /* 硬盘异常 */
+        case DISK_FULL: return "HDD Full";
+        case DISK_ERROR: return "HDD Error";
+        case DATA_DISK_ERROR: return "Data Disk Error";
+        case DISK_HIGH_TEMP: return "HDD Over-Temperature";
+        case DISK_LOW_TEMP: return "HDD Under-Temperature";
+        case DISK_BAD_BLOCK: return "HDD Bad Sectors";
+        case DISK_SHOCK: return "HDD Shock";
+        case DISK_CRITICAL_FAILURE: return "HDD Critical Failure";
+        case DISK_SHM_ABNORMAL: return "HDD SHM Check Exception";
+        case CLUSTER_DISK_FULL: return "Cluster HDD Full";
+        case LOG_DISK_ABNORMAL: return "Log Disk Exception";
+        case SSD_ABNORMAL: return "SSD Exception";
+        case SSD_TEMP_ABNORMAL: return "SSD Temperature Exception";
+        case SSD_LIFE_ABNORMAL: return "SSD Lifespan Exception";
+        /* 网络通信异常 */
+        case NET_BROKEN: return "Network Disconnected";
+        case IP_CONFLICT: return "IP Conflict";
+        case IPC_IP_CONFLICT: return "IPC IP Address Conflict";
+        case IPC_OFFLINE: return "IP Camera Disconnected";
+        case DEVICE_OFFLINE: return "Device Offline";
+        case SUBSTREAM_CONNECT_FAIL: return "IP Channel Sub-Stream Connection Failed";
+        case PORT_ABNORMAL: return "Port Exception";
+        case CLOUD_STORAGE_ABNORMAL: return "Cloud Storage Exception";
+        case DATA_UPLOAD_ABNORMAL: return "Data Upload Exception";
+        /* 电源与硬件 */
+        case POE_POWER_ABNORMAL: return "PoE Power Exception";
+        case IPC_REBOOT_ABNORMAL: return "IPC Abnormal Restart";
+        case POC_ABNORMAL: return "POC Module Exception";
+        case HARDWARE_ABNORMAL: return "Accessory Board Exception";
+        case HOT_STANDBY_ABNORMAL: return "Hot Spare Exception";
+        /* 视频流异常 */
+        case VIDEO_LOST: return "Video Signal Loss";
+        case VIDEO_SIGNAL_ABNORMAL: return "Video Signal Exception";
+        case CAMERA_VIEW_ABNORMAL: return "Camera Image Exception";
+        case RESOLUTION_MISMATCH: return "Frontend/Recording Resolution Mismatch";
+        case VIDEO_FORMAT_MISMATCH: return "Video I/O Standard Mismatch";
+        case ENCODE_PARAM_ABNORMAL: return "Encoding Parameter Exception";
+        case STREAM_CAUSED_SNAP_FAIL: return "Stream Exception Caused Scheduled Capture Failure";
+        /* 录像抓图异常 */
+        case RECORD_SNAP_ERROR: return "Recording/Capture Exception";
+        case SNAPSHOT_FAIL: return "Capture Failed";
+        case RECORD_BUFFER_OVERFLOW: return "Recording Buffer Overflow";
+        case OVERLOAD_CAUSED_SNAP_FAIL: return "Performance Limit Caused Scheduled Capture Failure";
+        case RECORD_CYCLE_INSUFFICIENT: return "Insufficient Recording Period";
+        case ANR_RECORD_ABNORMAL: return "ANR Recording Exception";
+        /* 智能分析 */
+        case INTELLIGENT_SYS_ABNORMAL: return "Smart System Runtime Exception";
+        case INTELLIGENT_SCENE_ABNORMAL: return "Smart Analytics Scene Exception";
+        case INTELLIGENT_SYNC_ABNORMAL: return "Smart System Sync Exception";
+        case TARGET_SNAP_OVERFLOW: return "Target Capture Stream Resolution Exceeded";
+        case SMD_STREAM_OVERFLOW: return "SMD Stream Resolution Exceeded";
+        case MOTION_STREAM_OVERFLOW: return "Motion Detection Stream Resolution Exceeded";
+        case SAFETY_HELMET_ABNORMAL: return "Hard Hat Detection Exception";
+        /* 安全与访问 */
+        case UNAUTHORIZED_ACCESS: return "Illegal Access";
+        case PASSWORD_SYNC_ABNORMAL: return "Password Sync Exception";
+        case ALARM_DEPLOY_FAIL: return "IP Channel Alarm Arming Failed";
+        case ALARM_UPLOAD_FAIL: return "Alarm Upload Failed";
+        case VCA_PIC_UPLOAD_ABNORMAL: return "VCA Image Upload/Display Exception";
+        case REPEATED_LOGIN: return "Duplicate IP Login";
+        /* 系统级异常 */
+        case IPC_MIGRATION_FAIL: return "IPC Migration Failed";
+        case CLUSTER_CONFIG_FAIL: return "Cluster Device Configuration Failed";
+        case DIAL_ABNORMAL: return "Dial-Up Exception";
+        case CHANNEL_MOTION_ABNORMAL: return "IP Channel Motion Detection Analytics Exception";
+#if 0
+        /* 萤石服务 */
+        case EZ_OFFLINE_ABNORMAL: return "Ezviz Offline Exception";
+        case EZ_UPGRADE_ABNORMAL: return "Ezviz Upgrade Exception";
+        case EZ_OPERATION_ABNORMAL: return "Ezviz Operation Exception";
+#endif
+        case TIME_SYNC_ABNORMAL: return "Time Sync Exception";
+        /* --------------------异常日志类型-------------------- */
+
+        /* --------------------操作日志类型-------------------- */
+        /* 基础操作(3000~3049) */
+        case REMOTE_LOGIN: return "Remote Login";
+        case REMOTE_LOGOUT: return "Remote Logout";
+        case LOCAL_STARTUP: return "Power On";
+        case REMOTE_REBOOT: return "Remote Restart";
+        /* 配置管理(3050~3099) */
+        case REMOTE_IMPORT_CONFIG: return "Remote Import Config File";
+        case REMOTE_EXPORT_CONFIG: return "Remote Export Config File";
+        case REMOTE_SIMPLE_RESET: return "Remote Restore Default Parameters";
+        case REMOTE_FACTORY_RESET: return "Remote Restore Factory Settings";
+        case REMOTE_RESET_LOGIN_PWD: return "Remote Reset Login Password";
+        /* 媒体操作(3200~3249) */
+        case REMOTE_START_RECORDING: return "Remote Start Recording";
+        case REMOTE_STOP_RECORDING: return "Remote Stop Recording";
+        case REMOTE_START_SNAPSHOT: return "Remote Manual Snapshot";
+        case REMOTE_BACKUP_IMAGES: return "Remote Download Images";
+        case REMOTE_BACKUP_RECORDS: return "Remote Download Recordings";
+        case REMOTE_PTZ_CTRL: return "Remote PTZ Control";
+        /* 网络通信(3250~3299) */
+        case REMOTE_SET_DIAL_PARAM: return "Remote Configure Wireless Dial-Up";
+        case REMOTE_CONFIG_SIP_SERVER: return "Remote Configure SIP";
+        case REMOTE_MANUAL_TIME_SYNC: return "Remote Manual Time Sync";
+        case REMOTE_CONFIG_SNMP: return "Remote Configure SNMP";
+        case REMOTE_CONFIG_EMAIL: return "Remote Configure Email";
+        /* 报警与通知(3300~3349) */
+        case VOICE_TALK_START: return "Two-Way Audio Started";
+        case VOICE_TALK_END: return "Two-Way Audio Ended";
+        /* 系统管理(3350~3399) */
+        case REMOTE_ACTIVATE_DEVICE: return "Remote Activate Device";
+        case REMOTE_MAINTENANCE: return "Remote Upgrade";
+        /* 智能功能(3400~3449) */
+        case REMOTE_CONFIG_ANALYTICS: return "Remote Smart Analytics Config";
+        case REMOTE_CREATE_TARGET_DB: return "Remote Create Target Comparison Library";
+        case REMOTE_MODIFY_TARGET_DB: return "Remote Modify Target Comparison Library";
+        case REMOTE_DEL_TARGET_DB: return "Remote Delete Target Comparison Library";
+        case REMOTE_IMPORT_TARGET_IMG: return "Remote Import Target Images";
+        case REMOTE_MODIFY_TARGET_IMG: return "Remote Modify Target Images";
+        case REMOTE_DEL_TARGET_IMG: return "Remote Delete Target Images";
+        case REMOTE_TARGET_COMPARE_CONFIG: return "Remote Configure Target Comparison";
+        case REMOTE_ALGORITHM_DISPATCH: return "Remote Algorithm Package Scheduling";
+        /* 用户与安全(3600~3619) */
+        case REMOTE_ADD_USER: return "Remote Add User";
+        case REMOTE_MODIFY_USER: return "Remote Modify User";
+        case REMOTE_DEL_USER: return "Remote Delete User";
+        case REMOTE_CONFIG_AUTH_METHOD: return "Remote Configure Authentication Method";
+        case REMOTE_CONFIG_SECURITY_SERVICE: return "Remote Configure Security Service";
+        case REMOTE_CONFIG_ADDR_FILTER: return "Remote Configure Address Filter";
+        case REMOTE_IMPORT_CLIENT_CERT: return "Remote Import Client Certificate";
+        case REMOTE_DEL_CLIENT_CERT: return "Remote Delete Client Certificate";
+        case REMOTE_IMPORT_CA_CERT: return "Remote Import CA Certificate";
+        case REMOTE_DEL_CA_CERT: return "Remote Delete CA Certificate";
+        case REMOTE_CONFIG_HTTPS: return "Remote Configure HTTPS";
+        case REMOTE_CONFIG_QOS: return "Remote Configure QoS";
+        /* 系统配置(3620~3629) */
+        case REMOTE_CONFIG_DEVICE: return "Remote Configure Device Parameters";
+        case REMOTE_CONFIG_DEVICE_INFO: return "Remote Configure Device Information";
+        case REMOTE_CONFIG_SMART_PROTOCOL: return "Remote Configure Smart Protocol";
+        case REMOTE_CONFIG_PERIPHERAL: return "Remote Configure Peripherals";
+        case REMOTE_CONFIG_TIME: return "Remote Configure Time Parameters";
+        case REMOTE_CONFIG_NET_SERVICE: return "Remote Configure Network Service";
+        /* 网络配置(3630~3639) */
+        case REMOTE_CONFIG_TCPIP: return "Remote Configure TCP/IP";
+        case REMOTE_CONFIG_PORT: return "Remote Configure Port";
+        case REMOTE_CONFIG_PORT_MAP: return "Remote Configure Port Mapping";
+        case REMOTE_CONFIG_PLATFORM: return "Remote Configure Smart Platform";
+        case REMOTE_CONFIG_INTEGRATION_PROTO: return "Remote Configure Integration Protocol";
+        /* 音视频与图像(3640~3649) */
+        case REMOTE_CONFIG_VIDEO: return "Remote Configure Video Parameters";
+        case REMOTE_CONFIG_AUDIO: return "Remote Configure Audio Parameters";
+        case REMOTE_CONFIG_ROI: return "Remote Configure ROI";
+        case REMOTE_CONFIG_AREA_CROP: return "Remote Configure Area Crop";
+        case REMOTE_CONFIG_IMAGE_DISPLAY: return "Remote Configure Image Display Parameters";
+        case REMOTE_CONFIG_OSD: return "Remote Configure OSD";
+        case REMOTE_CONFIG_VIDEO_COVER: return "Remote Configure Video Cover";
+        case REMOTE_CONFIG_IMAGE_SCENE: return "Remote Configure Image Scene";
+        /* 存储与媒体(3670~3679) */
+        case REMOTE_FORMAT_SD: return "Remote Format Storage Card";
+        case REMOTE_CONFIG_RECORD_PLAN: return "Remote Configure Recording Plan";
+        case REMOTE_CONFIG_CAPTURE_PLAN: return "Remote Configure Snapshot Plan";
+        case REMOTE_PLAYBACK: return "Remote Playback";
+        /* 报警配置(3700~3719) */
+        case REMOTE_CONFIG_MOTION: return "Remote Configure Motion Detection";
+        case REMOTE_CONFIG_OCCLUSION: return "Remote Configure Occlusion Alarm";
+        case REMOTE_CONFIG_ANOMALY: return "Remote Configure Abnormal Alarm";
+        case REMOTE_CONFIG_AUDIO_ALARM_OUTPUT: return "Remote Configure Audio Alarm Output";
+        case REMOTE_CONFIG_ALARM_INPUT: return "Remote Configure Alarm Input";
+        case REMOTE_CONFIG_ALARM_OUTPUT: return "Remote Configure Alarm Output";
+        case REMOTE_CONFIG_FLASH_ALARM: return "Remote Configure Flash Alarm Output";
+        case REMOTE_CONFIG_PIR: return "Remote Configure PIR Alarm";
+        /* 智能事件配置(3720~3799) */
+        case REMOTE_CONFIG_LINE_CROSSING: return "Remote Configure Line Crossing";
+        case REMOTE_CONFIG_INTRUSION: return "Remote Configure Region Intrusion";
+        case REMOTE_CONFIG_ENTER_REGION: return "Remote Configure Enter Region";
+        case REMOTE_CONFIG_LEAVE_REGION: return "Remote Configure Leave Region";
+        case REMOTE_CONFIG_LOITERING: return "Remote Configure Loitering Detection";
+        case REMOTE_CONFIG_CROWD_GATHERING: return "Remote Configure Crowd Gathering Detection";
+        case REMOTE_CONFIG_PARKING: return "Remote Configure Parking Detection";
+        case REMOTE_CONFIG_AUDIO_ANOMALY: return "Remote Configure Audio Anomaly Detection";
+        case REMOTE_CONFIG_SCENE_CHANGE: return "Remote Configure Scene Change Detection";
+        case REMOTE_CONFIG_UNATTENDED_OBJECT: return "Remote Configure Unattended Object Detection";
+        case REMOTE_CONFIG_OBJECT_REMOVAL: return "Remote Configure Object Removal Detection";
+        case REMOTE_CONFIG_FACE_DETECT: return "Remote Configure Face Detection";
+        case REMOTE_CONFIG_PET_RECOGNITION: return "Remote Configure Pet Recognition";
+#if CAP_AI_PET_LEASH
+        case REMOTE_CONFIG_PET_LEASH: return "Remote Configure Pet Leash Detection";
+#endif
+        case REMOTE_CONFIG_FENCE_CLIMBING: return "Remote Configure Fence Climbing Detection";
+        case REMOTE_CONFIG_LEAVE_POST: return "Remote Configure Leave Post Detection";
+        case REMOTE_CONFIG_ILLEGAL_LANE_CHANGE: return "Remote Configure Illegal Lane Change Detection";
+        case REMOTE_CONFIG_REVERSE_DIRECTION: return "Remote Configure Reverse Direction Detection";
+        case REMOTE_CONFIG_NON_MOTOR_INTRUSION: return "Remote Configure Non-motor Vehicle Intrusion Detection";
+        case REMOTE_CONFIG_EMERGENCY_LANE: return "Remote Configure Emergency Lane Occupancy Detection";
+        case REMOTE_CONFIG_PEDESTRIAN_INTRUSION: return "Remote Configure Pedestrian Intrusion Detection";
+        case REMOTE_CONFIG_FACE_CAPTURE: return "Remote Configure Face Capture";
+        case REMOTE_CONFIG_FACE_CAPTURE_OVERLAY: return "Remote Configure Face Capture Overlay Information";
+        /* --------------------操作日志类型-------------------- */
+
+        /* --------------------信息日志类型-------------------- */
+        /* 系统基础状态 */
+        case SYSTEM_STATUS: return "System Runtime Status Info";
+        case DISK_INFO: return "Local HDD Info";
+        case NET_DISK_INFO: return "Network HDD Info";
+        case RAID_INFO: return "RAID Info";
+        case SMART_INFO: return "S.M.A.R.T Info";
+        case WORKER_STATUS: return "Worker Device Info";
+        case DEVICE_RUNTIME: return "Device Uptime";
+        /* 录像抓图状态 */
+        case ANR_RECORD_START: return "ANR Recording Started";
+        case ANR_RECORD_END: return "ANR Recording Ended";
+        case SNAPSHOT_START: return "Capture Started";
+        case RECORD_START: return "Recording Started";
+        case SNAPSHOT_STOP: return "Capture Ended";
+        case RECORD_STOP: return "Recording Ended";
+        case EXPIRE_RECORD_DELETED: return "Delete Expired Recordings";
+        case RECORD_STOP_INFO: return "Stop Recording Info";
+        case ANR_SCHEDULE_ADD: return "IP Channel ANR Period Added";
+        case ANR_SCHEDULE_DEL: return "IP Channel ANR Period Removed";
+        /* 网络与连接 */
+        case DIAL_STATUS: return "Dial-Up Status";
+        case IPC_CONNECTION: return "IPC Connection Status";
+        case NETWORK_CONNECTED: return "IPC Connected";
+        case PLATFORM_STATUS: return "Platform Info";
+        case IEEE8021X_AUTH_FAILED: return "802.1X Authentication Failed";
+        case RE_AUTH_PASSED: return "Secondary Authentication Passed";
+        /* 存储操作 */
+        case DISK_FORMAT_START: return "HDD Format Started";
+        case DISK_FORMAT_END: return "HDD Format Ended";
+        case DATA_REBUILD_START: return "Data Rebuild Started";
+        case DATA_REBUILD_END: return "Data Rebuild Ended";
+        /* 集群与热备 */
+        case CLUSTER_DEV_ONLINE: return "Cluster Device Online";
+        case CLUSTER_SERVICE_START: return "Cluster Management Service Started";
+        case CLUSTER_MIGRATION: return "Cluster Service Migration";
+        case CLUSTER_STATUS: return "Cluster Status Info";
+        case HOTBACKUP_START: return "Hot Spare Started Backup Worker";
+        case HOTBACKUP_STOP: return "Hot Spare Stopped Backup Worker";
+        /* 智能与识别 */
+        case SMART_BOARD_STATUS: return "Smart Board Status";
+        case TARGET_EVENT_NO_IMAGE: return "Target Event (Detection/Capture) No Image";
+        /* 其他状态 */
+        case TIME_SYNC: return "System Time Sync";
+#if 0
+        case EZ_RUNTIME_STATUS: return "Ezviz Runtime Status";
+        case EZ_LINKAGE_INFO: return "Ezviz Linkage Info";
+#endif
+        case OPS_NOT_EXECUTED: return "Maintenance Not Executed";
+        /* --------------------信息日志类型-------------------- */
+
+        default:return "Unknown";
         }
     }
     /**

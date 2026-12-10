@@ -14,6 +14,7 @@
 #include "replay_convert.h"
 #include "record_convert.h"
 #include "convert_interface.h"
+#include "timezone_runtime.h"
 
 #include "UDSClient.h"
 
@@ -92,6 +93,14 @@ void CRecordClient::deal_status(Net::Message_S &stMessage, Net::UserParam_S &stU
 void CRecordClient::deal_message(Net::Message_S &stMessage, Net::UserParam_S &stUserParam)
 {
     dlog_debug("接收到[%d]消息：%s", stMessage.nActionCode, (char *)stMessage.pData);
+
+    /* 时区刷新不携带业务数据，也不需要回包，单独处理避免落到后续的解析和应答流程 */
+    if (stMessage.nActionCode == AC_RELOAD_TIMEZONE)
+    {
+        TimezoneRuntime_NS::reload_timezone("record", "控制通道通知");
+        return;
+    }
+
     std::string strData(static_cast<const char *>(stMessage.pData),
                         stMessage.nDataLength);
     auto data = get_data(strData);

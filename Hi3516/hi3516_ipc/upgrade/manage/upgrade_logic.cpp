@@ -3,7 +3,7 @@
  * @Author       : yanzeh yanzeh@kfb.cn
  * @Date         : 2023-08-26 11:22:17
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-26 15:01:40
+ * @LastEditTime : 2026-11-21 10:43:49
  * @Description  : 升级逻辑模块（流式校验、解压与上传临时目录清理）
  */
 
@@ -21,6 +21,12 @@
 #include <limits.h>
 #include <unistd.h>
 #include <errno.h>
+#include <mutex>
+#include <mntent.h>
+#include <set>
+#include <vector>
+#include <utility>
+#include "package_manifest_reader.h"
 
 #include "upgrade_define.h"
 #include "data_manage.h"
@@ -28,6 +34,16 @@
 #include "md5lib.h"
 #include "manifest_manage.h"
 #include "path_define.h"
+
+namespace
+{
+/** @brief 保存第一个错误，后续恢复失败只另记日志。
+ * @param error 一次升级共享的错误输出，已非空时不覆盖。
+ * @param path 失败文件或操作。
+ * @param code 系统错误或格式错误码。
+ * @return ERR_SYSTEM_UPGRADE。 */
+IpcRet_E upgrade_failure(UpgradeError_S &error, const std::string &path, int code);
+}
 
 static IpcRet_E remove_upload_entry(const char *pchPath, int *pnRemovedCount);
 
@@ -37,8 +53,7 @@ static IpcRet_E remove_upload_entry(const char *pchPath, int *pnRemovedCount);
  * @param    {int*} pnRemovedCount：已删除目录项数量
  * @return   {IpcRet_E} OK：成功，其他：清理失败
  */
-static IpcRet_E remove_upload_directory_contents(const char *pchDirectory,
-                                                 int *pnRemovedCount)
+static IpcRet_E remove_upload_directory_contents(const char *pchDirectory, int *pnRemovedCount)
 {
     if (NULL == pchDirectory || NULL == pnRemovedCount)
     {
@@ -73,21 +88,16 @@ static IpcRet_E remove_upload_directory_contents(const char *pchDirectory,
             break;
         }
 
-        if (0 == strcmp(pstEntry->d_name, ".") ||
-            0 == strcmp(pstEntry->d_name, ".."))
+        if (0 == strcmp(pstEntry->d_name, ".") || 0 == strcmp(pstEntry->d_name, ".."))
         {
             continue;
         }
 
         /* 使用固定大小缓冲区构造子项路径，避免路径拼接越界。 */
-        char achChildPath[PATH_MAX] = {0};
+        char achChildPath[PATH_MAX] = { 0 };
         /* snprintf 返回未截断时的完整路径长度，用于识别截断结果。 */
-        int nPathLength = snprintf(achChildPath,
-                                   sizeof(achChildPath),
-                                   "%s/%s",
-                                   pchDirectory,
-                                   pstEntry->d_name);
-        if (nPathLength < 0 || nPathLength >= (int)sizeof(achChildPath))
+        int nPathLength = snprintf(achChildPath, sizeof(achChildPath), "%s/%s", pchDirectory, pstEntry->d_name);
+        if (nPathLength < 0 || nPathLength >= (int) sizeof(achChildPath))
         {
             dlog_error("上传目录项路径过长[%s/%s]", pchDirectory, pstEntry->d_name);
             enRetCode = ERR_FILE_ERR;
@@ -193,9 +203,8 @@ static IpcRet_E cleanup_upload_directory()
         /* S81appinit 每次开机把上传路径建为 /tmp/upload 的软链（兼容旧
            路径，实际文件落在 /tmp/upload），软链是合法形态——但只允许
            指向 /tmp 之下，防止上传目录被替换成指向别处的软链 */
-        char achReal[PATH_MAX] = {0};
-        if (realpath(UPLOAD_PATH, achReal) == NULL ||
-            0 != strncmp(achReal, "/tmp/", strlen("/tmp/")))
+        char achReal[PATH_MAX] = { 0 };
+        if (realpath(UPLOAD_PATH, achReal) == NULL || 0 != strncmp(achReal, "/tmp/", strlen("/tmp/")))
         {
             dlog_error("上传目录软链指向 /tmp 之外，拒绝清理[%s]", UPLOAD_PATH);
             return ERR_FILE_ERR;
@@ -236,9 +245,7 @@ static void cleanup_upload_directory_with_log(const char *pchReason)
     IpcRet_E enRetCode = cleanup_upload_directory();
     if (enRetCode != OK)
     {
-        dlog_error("上传目录清理失败，触发原因[%s] 返回码[%d]",
-                   (NULL == pchReason) ? "未知" : pchReason,
-                   enRetCode);
+        dlog_error("上传目录清理失败，触发原因[%s] 返回码[%d]", (NULL == pchReason) ? "未知" : pchReason, enRetCode);
     }
 }
 
@@ -298,11 +305,10 @@ static void parse_version_stamp(const char *pchVersion, int nFieldSize, std::str
  * @param    {int} nFd：升级包文件描述符
  * @param    {Upgrade_Package_t*} pstInfo：升级包头输出
  * @param    {bool*} pbEndOfFile：是否在读取包头前到达文件尾
+ * @param    {UpgradeError_S&} error：读取失败或包头不完整时输出首个错误
  * @return   {IpcRet_E} OK：读取成功或正常文件尾，其他：读取失败
  */
-static IpcRet_E read_package_header(int nFd,
-                                    Upgrade_Package_t *pstInfo,
-                                    bool *pbEndOfFile)
+static IpcRet_E read_package_header(int nFd, Upgrade_Package_t *pstInfo, bool *pbEndOfFile, UpgradeError_S &error)
 {
     if (NULL == pstInfo || NULL == pbEndOfFile)
     {
@@ -316,9 +322,7 @@ static IpcRet_E read_package_header(int nFd,
     while (nReadTotal < sizeof(Upgrade_Package_t))
     {
         /* 本次 read 实际读取的字节数。 */
-        ssize_t nReadSize = read(nFd,
-                                 reinterpret_cast<char *>(pstInfo) + nReadTotal,
-                                 sizeof(Upgrade_Package_t) - nReadTotal);
+        ssize_t nReadSize = read(nFd, reinterpret_cast<char *>(pstInfo) + nReadTotal, sizeof(Upgrade_Package_t) - nReadTotal);
         if (nReadSize < 0)
         {
             if (EINTR == errno)
@@ -326,8 +330,7 @@ static IpcRet_E read_package_header(int nFd,
                 continue;
             }
 
-            dlog_error("读取升级包头失败 errno[%d]", errno);
-            return ERR_FREAD;
+            return upgrade_failure(error, "读取升级包头", errno);
         }
 
         if (0 == nReadSize)
@@ -338,13 +341,11 @@ static IpcRet_E read_package_header(int nFd,
                 return OK;
             }
 
-            dlog_error("升级包头不完整，实际读取[%zu] 期望[%zu]",
-                       nReadTotal,
-                       sizeof(Upgrade_Package_t));
-            return ERR_FREAD;
+            dlog_error("升级包头不完整，实际读取[%zu] 期望[%zu]", nReadTotal, sizeof(Upgrade_Package_t));
+            return upgrade_failure(error, "升级包头不完整", EINVAL);
         }
 
-        nReadTotal += (size_t)nReadSize;
+        nReadTotal += (size_t) nReadSize;
     }
 
     return OK;
@@ -372,74 +373,388 @@ static IpcRet_E check_path_exsit(char *pchPath)
     return OK;
 }
 
-/**
- * @brief   : 备份网络配置文件，防止升级包覆盖后丢失
- * @return   {bool} true 备份可用，false 任一文件备份失败
- * @note    : 仅备份 resolv.conf 和 S80network，其他网络配置不在此范围。
- *            备份失败必须让升级中止：解压可能覆盖用户网络配置，
- *            无备份可恢复会导致设备升级后失联。
- */
-static bool network_config_backup()
+namespace
 {
-    dlog_info("正在备份网络配置");
-    bool bOk = true;
+/* 仅这两项按用户网络配置恢复，数组顺序与 NetworkBackup_S::created 一致。 */
+const char *const kNetworkFiles[] = { "etc/resolv.conf", "etc/init.d/S80network" };
+/* 预检只保留适用子包的偏移和长度，最多 32 份，不把全部清单长期驻留内存。 */
+const size_t kPackageMax = 32;
 
-    if (system("cp -a /etc/resolv.conf /etc/resolv.conf.bak") != 0 || access("/etc/resolv.conf.bak", F_OK) != 0)
+/** @brief 本次安装拥有的网络备份；不能用它接管上次遗留的 .bak。 */
+struct NetworkBackup_S
+{
+    /* 本次已生成且尚未删除的备份；同步失败时也保留此标志，供统一恢复路径判断。 */
+    bool created[2];
+    /** @brief 初始没有本次备份，失败收尾不能误动历史备份。
+     * @return {void} */
+    NetworkBackup_S()
     {
-        dlog_error("备份 resolv.conf 失败 errno[%d]", errno);
-        bOk = false;
+        created[0] = created[1] = false;
     }
+};
 
-    if (system("cp -a /etc/init.d/S80network /etc/init.d/S80network.bak") != 0 || access("/etc/init.d/S80network.bak", F_OK) != 0)
+/** @brief 已通过预检的适用子包范围，后续始终从同一打开文件读取。 */
+struct InstallPart_S
+{
+    /* tar 数据区相对整个上传文件开头的字节偏移，不含包头。 */
+    off_t offset;
+    /* tar 数据区字节数，预检保证大于零且未超出上传文件末尾。 */
+    int64_t length;
+};
+
+IpcRet_E upgrade_failure(UpgradeError_S &error, const std::string &path, int code)
+{
+    if (error.path.empty())
     {
-        dlog_error("备份 S80network 失败 errno[%d]", errno);
-        bOk = false;
+        error.path = path;
+        error.code = code;
     }
-
-    return bOk;
+    dlog_error("升级失败：文件或操作[%s]，错误码[%d]，文件可能已更新", path.c_str(), code);
+    return ERR_SYSTEM_UPGRADE;
 }
 
-/**
- * @brief   : 恢复网络配置文件
- * @note    : 从 .bak 文件还原，还原成功后删除备份文件；cp 与 rm 联动，
- *            避免 cp 失败仍删掉唯一备份
- */
-static void network_config_restore()
+/** @brief 安装根与固定相对路径拼接。
+ * @param root 安装根。
+ * @param path 固定相对路径。
+ * @return 文件路径。 */
+std::string root_path(const std::string &root, const std::string &path)
 {
-    dlog_info("正在恢复网络配置");
-    if (access("/etc/resolv.conf.bak", F_OK) == 0)
-    {
-        if (system("cp /etc/resolv.conf.bak /etc/resolv.conf && rm -f /etc/resolv.conf.bak") != 0)
-        {
-            dlog_error("恢复 resolv.conf 失败，保留备份文件待下次恢复");
-        }
-    }
-    if (access("/etc/init.d/S80network.bak", F_OK) == 0)
-    {
-        if (system("cp /etc/init.d/S80network.bak /etc/init.d/S80network && rm -f /etc/init.d/S80network.bak") != 0)
-        {
-            dlog_error("恢复 S80network 失败，保留备份文件待下次恢复");
-        }
-    }
+    return root + (root.empty() || root[root.size() - 1] != '/' ? "/" : "") + path;
 }
+
+/** @brief 复制并同步普通配置文件，不沿目标软链写入。
+ * @param from 原配置或备份路径。
+ * @param to 备份或恢复路径。
+ * @param exclusive 新建备份时禁止覆盖旧备份。
+ * @return 0 成功，否则系统错误码。 */
+int copy_network_file(const std::string &from, const std::string &to, bool exclusive)
+{
+    /* memory: 源、目标 fd 都由本函数关闭；不跟随文件本身的软链，FIFO 也不能阻塞复制。 */
+    int source = open(from.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW);
+    if (source < 0)
+    {
+        return errno;
+    }
+    struct stat st = {};
+    /* 保留最先发生的复制或同步错误，后续 close 不能把失败变成成功。 */
+    int code = 0;
+    if (fstat(source, &st) != 0)
+    {
+        code = errno;
+    }
+    else if (!S_ISREG(st.st_mode) || st.st_size > 1024 * 1024)
+    {
+        code = EINVAL;
+    }
+    /* 源文件类型和 1 MiB 上限确认后才打开目标，避免坏输入先截断原配置。 */
+    int dest = -1;
+    if (code == 0)
+    {
+        /* 备份用 O_EXCL 拒绝覆盖现有 .bak；恢复才允许截断目标，唯一备份仍保留到同步成功。 */
+        dest = open(to.c_str(),
+                    O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | (exclusive ? O_EXCL : O_TRUNC),
+                    st.st_mode & 0777);
+        if (dest < 0)
+        {
+            code = errno;
+        }
+    }
+    /* perf: 固定 16 KiB 复制缓冲；total 还限制读取中途增长的配置，不能只信初始文件大小。 */
+    char buffer[READ_BUF_SIZE];
+    size_t total = 0;
+    while (code == 0)
+    {
+        ssize_t n = read(source, buffer, sizeof(buffer));
+        if (n < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (n < 0)
+        {
+            code = errno;
+            break;
+        }
+        if (n == 0)
+        {
+            break;
+        }
+        total += static_cast<size_t>(n);
+        if (total > 1024 * 1024)
+        {
+            code = EOVERFLOW;
+            break;
+        }
+        /* 本块可能短写；送完它后才能读取下一块，EINTR 则重试尚未完成的部分。 */
+        size_t written = 0;
+        while (written < static_cast<size_t>(n))
+        {
+            ssize_t result = write(dest, buffer + written, static_cast<size_t>(n) - written);
+            if (result < 0 && errno == EINTR)
+            {
+                continue;
+            }
+            if (result <= 0)
+            {
+                code = result == 0 ? EIO : errno;
+                break;
+            }
+            written += static_cast<size_t>(result);
+        }
+    }
+    close(source);
+    if (dest >= 0)
+    {
+        /* 先恢复权限位再同步数据；目录项是否落盘由调用者随后同步父目录保证。 */
+        if (code == 0 && fchmod(dest, st.st_mode & 0777) != 0)
+        {
+            code = errno;
+        }
+        if (code == 0 && fsync(dest) != 0)
+        {
+            code = errno;
+        }
+        if (close(dest) != 0 && code == 0)
+        {
+            code = errno;
+        }
+        /* 仅删除本次创建但未完成的备份；恢复失败不能删除作为输入的原备份。 */
+        if (code != 0 && exclusive)
+        {
+            unlink(to.c_str());
+        }
+    }
+    return code;
+}
+
+/** @brief 让配置文件或备份的目录项先落盘，再进入覆盖或删除。
+ * @param path 已写好的文件路径。
+ * @return 0 成功，否则系统错误码。 */
+int sync_parent_directory(const std::string &path)
+{
+    /* 文件 fsync 只保证文件自身，新增、替换或删除名字还需同步它所在的目录。 */
+    int fd = open(path.substr(0, path.rfind('/')).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+    {
+        return errno;
+    }
+    int code = fsync(fd) == 0 ? 0 : errno;
+    close(fd);
+    return code;
+}
+
+/** @brief 一次升级只备份一次，旧备份未恢复时拒绝新安装。
+ * @param root 安装根。
+ * @param backup 记录本次已完成的备份。
+ * @param error 错误输出。
+ * @return OK 或失败。 */
+IpcRet_E network_config_backup(const std::string &root, NetworkBackup_S &backup, UpgradeError_S &error)
+{
+    /* 先检查两个历史备份都不存在，再建立任何本次备份；遗留备份可能是恢复失败后的唯一原件。 */
+    for (size_t i = 0; i < 2; ++i)
+    {
+        std::string path = root_path(root, std::string(kNetworkFiles[i]) + ".bak");
+        struct stat st = {};
+        if (lstat(path.c_str(), &st) == 0)
+        {
+            return upgrade_failure(error, path, EEXIST);
+        }
+        if (errno != ENOENT)
+        {
+            return upgrade_failure(error, path, errno);
+        }
+    }
+    for (size_t i = 0; i < 2; ++i)
+    {
+        std::string path = root_path(root, kNetworkFiles[i]);
+        int code = copy_network_file(path, path + ".bak", true);
+        if (code != 0)
+        {
+            return upgrade_failure(error, path + ".bak", code);
+        }
+        /* 文件已复制成功就标记归本次所有；紧接着目录同步失败时也必须走统一恢复。 */
+        backup.created[i] = true;
+        /* 备份数据和它的目录项都落盘后，外层才可以开始 tar 覆盖原配置。 */
+        code = sync_parent_directory(path);
+        if (code != 0)
+        {
+            return upgrade_failure(error, path + ".bak", code);
+        }
+    }
+    return OK;
+}
+
+/** @brief 未被包改变的配置无需重写，兼容 DNS 被 chattr +i 锁定的设备。
+ * @param first 备份文件。
+ * @param second 当前配置。
+ * @return 两个普通文件内容和权限一致时 true。 */
+bool same_network_file(const std::string &first, const std::string &second)
+{
+    /* memory: 两个只读 fd 由本函数关闭；只比较普通文件内容与权限，不修改 immutable 等属性。 */
+    int a = open(first.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    int b = open(second.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    struct stat sa = {}, sb = {};
+    bool same = a >= 0 && b >= 0 && fstat(a, &sa) == 0 && fstat(b, &sb) == 0 && S_ISREG(sa.st_mode) && S_ISREG(sb.st_mode) &&
+                sa.st_size == sb.st_size && sa.st_size <= 1024 * 1024 && (sa.st_mode & 0777) == (sb.st_mode & 0777);
+    /* 按相同偏移比较，内存固定为两个 16 KiB 缓冲，不把整份配置加载进来。 */
+    unsigned char left[READ_BUF_SIZE], right[READ_BUF_SIZE];
+    off_t offset = 0;
+    while (same && offset < sa.st_size)
+    {
+        size_t count = static_cast<size_t>(sa.st_size - offset > READ_BUF_SIZE ? READ_BUF_SIZE : sa.st_size - offset);
+        ssize_t n = pread(a, left, count, offset);
+        if (n < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (n <= 0)
+        {
+            same = false;
+            break;
+        }
+        /* 第二个文件也可能短读，先补足本次比较长度，再调用 memcmp。 */
+        size_t used = 0;
+        while (used < static_cast<size_t>(n))
+        {
+            ssize_t m = pread(b, right + used, static_cast<size_t>(n) - used, offset + used);
+            if (m < 0 && errno == EINTR)
+            {
+                continue;
+            }
+            if (m <= 0)
+            {
+                same = false;
+                break;
+            }
+            used += static_cast<size_t>(m);
+        }
+        if (same)
+        {
+            same = memcmp(left, right, static_cast<size_t>(n)) == 0;
+        }
+        offset += n;
+    }
+    if (a >= 0)
+    {
+        close(a);
+    }
+    if (b >= 0)
+    {
+        close(b);
+    }
+    return same;
+}
+
+/** @brief 相同配置也先同步文件数据，再允许删除备份，不要求写打开。
+ * @param path 已确认内容相同的配置。
+ * @return 0 成功，否则系统错误码。 */
+int sync_network_file(const std::string &path)
+{
+    /* 即使内容相同，也可能刚被 tar 重写；只读打开后 fsync，不需要解除 DNS 的写保护。 */
+    int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0)
+    {
+        return errno;
+    }
+    int code = fsync(fd) == 0 ? 0 : errno;
+    close(fd);
+    return code;
+}
+
+/** @brief 尝试恢复本次所有备份，恢复失败保留原备份。
+ * @param root 安装根。
+ * @param backup 本次备份标记。
+ * @param error 最先失败对象。
+ * @return 任一恢复失败即失败。 */
+IpcRet_E network_config_restore(const std::string &root, NetworkBackup_S &backup, UpgradeError_S &error)
+{
+    /* 一个文件恢复失败也继续尝试另一个，不能因首个错误而放弃其余网络配置。 */
+    IpcRet_E result = OK;
+    for (size_t i = 0; i < 2; ++i)
+    {
+        /* 只处理本次已建立的备份，不能删除或覆盖进入本次升级前就存在的 .bak。 */
+        if (!backup.created[i])
+        {
+            continue;
+        }
+        std::string path = root_path(root, kNetworkFiles[i]);
+        /* 内容与权限未变时只读同步，兼容锁定 DNS；变了才从备份复制，失败保留备份。 */
+        int code = same_network_file(path + ".bak", path) ? sync_network_file(path) : copy_network_file(path + ".bak", path, false);
+        /* 先确认恢复后的文件数据与名字已落盘，再删除备份，避免断电时两份原配置都丢失。 */
+        if (code == 0)
+        {
+            code = sync_parent_directory(path);
+        }
+        if (code == 0)
+        {
+            if (unlink((path + ".bak").c_str()) != 0)
+            {
+                code = errno;
+            }
+            else
+            {
+                /* unlink 已成功就立即更新所有权标志，后续目录同步失败也不能再说备份仍在。 */
+                backup.created[i] = false;
+            }
+        }
+        if (code == 0)
+        {
+            code = sync_parent_directory(path);
+        }
+        /* 目录同步失败仍是升级失败；日志按备份是否已删除分别说明，不能暗示已经回滚。 */
+        if (code != 0)
+        {
+            result = upgrade_failure(error, path, code);
+            if (backup.created[i])
+            {
+                dlog_error("网络配置恢复失败，保留原备份[%s.bak]，本次升级未完成", path.c_str());
+            }
+            else
+            {
+                dlog_error("原配置已恢复，删除备份后的目录同步失败[%s]，备份文件已移除，本次升级未完成", path.c_str());
+            }
+        }
+        else
+        {
+            backup.created[i] = false;
+        }
+    }
+    return result;
+}
+
+/** @brief 检查同一已打开的升级文件是否在预检后被修改。
+ * @param fd 源文件。
+ * @param initial 预检时属性。
+ * @return 未变化时 true。 */
+bool unchanged_source(int fd, const struct stat &initial)
+{
+    /* 比较同一 fd 的设备号、inode、大小及纳秒级修改时间；安装前后发现可观察变化就停止。 */
+    struct stat now = {};
+    return fstat(fd, &now) == 0 && now.st_dev == initial.st_dev && now.st_ino == initial.st_ino && now.st_size == initial.st_size &&
+           now.st_mtim.tv_sec == initial.st_mtim.tv_sec && now.st_mtim.tv_nsec == initial.st_mtim.tv_nsec &&
+           now.st_ctim.tv_sec == initial.st_ctim.tv_sec && now.st_ctim.tv_nsec == initial.st_ctim.tv_nsec;
+}
+} // namespace
 
 /**
  * @brief   : 流式计算 MD5，不产生中间文件
  * @param    {int} fd：文件描述符，当前位置应为数据区起始
  * @param    {int64_t} len：待校验数据的字节数
  * @param    {const char*} expected_md5：期望的 MD5 十六进制字符串（33 字节含 \0）
- * @return   {IpcRet_E} OK 校验通过，ERR_FREAD 读取失败，ERR_SYSTEM_UPGRADE MD5 不匹配
- * @note    : 读完后 fd 位于数据区末尾，调用方需 lseek 回退后再进行解压
+ * @param    {UpgradeError_S&} error：读取或摘要不匹配时输出首个错误
+ * @return   {IpcRet_E} OK：校验通过；ERR_SYSTEM_UPGRADE：读取失败或 MD5 不匹配
+ * @note    : 成功后 fd 位于数据区末尾；清单读取和安装另用 pread，不依赖此偏移
  */
-static IpcRet_E verify_md5_stream(int fd, int64_t len, const char *expected_md5)
+static IpcRet_E verify_md5_stream(int fd, int64_t len, const char *expected_md5, UpgradeError_S &error)
 {
+    /* 只读取包头声明的数据长度，不把下一子包并入本次 MD5；缓冲固定为 16 KiB。 */
     unsigned char buffer[READ_BUF_SIZE];
+    /* 尚待校验的本子包字节数；文件提前结束属于读取失败，不能按正常 EOF 通过。 */
     int64_t remain = len;
     ssize_t nRead = 0;
 
     MD5_CTX ctx;
     unsigned char digest[16];
-    char pcMd5[33] = {0};
+    char pcMd5[33] = { 0 };
 
     MD5Init1(&ctx);
 
@@ -447,10 +762,13 @@ static IpcRet_E verify_md5_stream(int fd, int64_t len, const char *expected_md5)
     {
         size_t to_read = (remain > READ_BUF_SIZE) ? READ_BUF_SIZE : remain;
         nRead = read(fd, buffer, to_read);
+        if (nRead < 0 && errno == EINTR)
+        {
+            continue;
+        }
         if (nRead <= 0)
         {
-            dlog_error("流式 MD5 读取失败 remain[%lld] nRead[%zd]", (long long)remain, nRead);
-            return ERR_FREAD;
+            return upgrade_failure(error, "读取升级包MD5数据", nRead == 0 ? EIO : errno);
         }
         MD5Update1(&ctx, buffer, nRead);
         remain -= nRead;
@@ -466,303 +784,355 @@ static IpcRet_E verify_md5_stream(int fd, int64_t len, const char *expected_md5)
     if (strcmp(pcMd5, expected_md5) != 0)
     {
         dlog_error("MD5 校验失败: 计算值[%s] != 期望值[%s]", pcMd5, expected_md5);
-        return ERR_SYSTEM_UPGRADE;
+        return upgrade_failure(error, "升级包MD5", EBADMSG);
     }
 
     dlog_info("MD5 校验通过");
     return OK;
 }
 
-/**
- * @brief   : 流式解压安装，通过管道将数据逐块送入 tar
- * @param    {int} fd：文件描述符，当前位置应为数据区起始
- * @param    {int64_t} len：待解压数据的字节数
- * @param    {const char*} destPath：解压目标目录
- * @return   {IpcRet_E} OK 成功，ERR_OPEN 管道打开失败，ERR_FREAD/ERR_FWRITE 读写失败，
- *              ERR_SYSTEM_UPGRADE tar 退出异常
- * @note    : 使用 popen 创建 tar 子进程，通过 fwrite 将数据流式写入管道
- */
-static IpcRet_E install_stream(int fd, int64_t len, const char *destPath)
+namespace
 {
-    unsigned char buffer[READ_BUF_SIZE];
-    int64_t remain = len;
-    ssize_t nRead = 0;
-    char cmd[256] = {0};
-
-    snprintf(cmd, sizeof(cmd), "tar -zxf - -C %s", destPath);
-    dlog_info("执行流式解压: %s", cmd);
-
-    FILE *pipe_tar = popen(cmd, "w");
-    if (NULL == pipe_tar)
-    {
-        dlog_error("无法启动 tar 管道 errno[%d]", errno);
-        return ERR_OPEN;
-    }
-
-    while (remain > 0)
-    {
-        size_t to_read = (remain > READ_BUF_SIZE) ? READ_BUF_SIZE : remain;
-        nRead = read(fd, buffer, to_read);
-        if (nRead <= 0)
-        {
-            dlog_error("流式解压读取失败 remain[%lld]", (long long)remain);
-            pclose(pipe_tar);
-            return ERR_FREAD;
-        }
-
-        if (fwrite(buffer, 1, nRead, pipe_tar) != (size_t)nRead)
-        {
-            dlog_error("写入 tar 管道失败");
-            pclose(pipe_tar);
-            return ERR_FWRITE;
-        }
-
-        remain -= nRead;
-    }
-
-    /* pclose 会等待 tar 子进程结束并返回其退出状态 */
-    int status = pclose(pipe_tar);
-    if (status != 0)
-    {
-        int exit_code = 0;
-        if (WIFEXITED(status))
-        {
-            exit_code = WEXITSTATUS(status);
-        }
-        dlog_error("tar 解压异常 状态[%d] 退出码[%d]", status, exit_code);
-        return ERR_SYSTEM_UPGRADE;
-    }
-
-    dlog_info("流式解压完成");
-    return OK;
-}
-
-/**
- * @brief   : 流式升级主流程，替代旧版拆包+校验+解压三步流程
- * @param    {char*} pchSrcFile：升级包 .bin 文件的绝对路径
- * @return   {IpcRet_E} OK 成功，其他失败
- * @note    : 处理流程：
- *            1. 打开 .bin 文件
- *            2. 循环读取 Upgrade_Package_t 包头
- *            3. 对 id == UPGRADE_ID 的包：流式 MD5 校验 → lseek 回退 → 流式解压
- *            4. 对非本机包：lseek 跳过数据区
- *            5. 处理完成后删除源 .bin 文件
- *          全程无中间文件（不写 update.tar.gz），峰值磁盘占用仅为 .bin 本身
- */
-static IpcRet_E process_upgrade(char *pchSrcFile)
+/** @brief 在写入设备前完成整个文件的结构、MD5、清单和网页冲突检查。
+ * @param fd 已打开的升级文件。
+ * @param fileSize 打开上传文件时取得的字节数。
+ * @param root 安装根，读取成员列表时检查现有路径别名。
+ * @param plan 最多 32 个适用子包。
+ * @param full 完整网页清单，最多一份。
+ * @param prune all 包声明的废弃路径，最多一份，局部包携带即失败。
+ * @param error 失败对象。
+ * @param tarExecutable tar 程序。
+ * @return OK 或预检失败。 */
+IpcRet_E preflight_packages(int fd,
+                            off_t fileSize,
+                            const std::string &root,
+                            std::vector<InstallPart_S> &plan,
+                            ManifestPackage_S &full,
+                            std::vector<std::string> &prune,
+                            UpgradeError_S &error,
+                            const char *tarExecutable)
 {
-    if (NULL == pchSrcFile)
-    {
-        dlog_error("传入参数为空");
-        return ERR_PARAM_NULL;
-    }
-
-    int srcFd = open(pchSrcFile, O_RDONLY);
-    if (srcFd < 0)
-    {
-        dlog_error("打开升级包失败 [%s]", pchSrcFile);
-        return ERR_OPEN;
-    }
-
-    /* 源文件属性快照，用于校验每个包的数据区不会超出上传文件范围。 */
-    struct stat stSrcFile = {};
-    if (fstat(srcFd, &stSrcFile) != 0)
-    {
-        dlog_error("获取升级包属性失败[%s] errno[%d]", pchSrcFile, errno);
-        close(srcFd);
-        return ERR_FILE_ERR;
-    }
-
-    Upgrade_Package_t stInfo;
-    IpcRet_E enRetCode = ERR;
-    /* 是否装过至少一个子包：全包 ID/型号均不匹配时必须报失败，
-       否则会误报成功并触发无意义重启 */
-    bool bInstalledAny = false;
-
-    /* 循环读取所有的包头 */
+    /* 适用子包中含网页成员的数量，包含无清单旧包，用来识别整次网页覆盖冲突。 */
+    size_t webParts = 0;
     while (true)
     {
-        /* 读取包头时区分正常文件尾和不完整包头。 */
-        bool bEndOfFile = false;
-        /* 包头读取结果。 */
-        IpcRet_E enReadRetCode = read_package_header(srcFd, &stInfo, &bEndOfFile);
-        if (enReadRetCode != OK)
+        Upgrade_Package_t header = {};
+        /* 只有尚未读到任何包头字节的 EOF 才正常；半个包头必须在安装前失败。 */
+        bool end = false;
+        if (read_package_header(fd, &header, &end, error) != OK)
         {
-            close(srcFd);
-            return enReadRetCode;
+            return ERR_SYSTEM_UPGRADE;
         }
-        if (bEndOfFile)
+        if (end)
         {
             break;
         }
-
-        /* 记录数据区起始位置，用于 MD5 校验后 lseek 回退 */
-        off_t currentPos = lseek(srcFd, 0, SEEK_CUR);
-        if (currentPos < 0)
+        /* 包头刚读完的位置就是 tar 起点；用减法检查剩余长度，避免长度相加溢出。 */
+        off_t offset = lseek(fd, 0, SEEK_CUR);
+        if (offset < 0 || offset > fileSize || header.len <= 0 || header.len > fileSize - offset)
         {
-            dlog_error("获取升级包数据起始位置失败 errno[%d]", errno);
-            close(srcFd);
-            return ERR_FILE_ERR;
+            return upgrade_failure(error, "子包数量或长度", EOVERFLOW);
         }
-
-        /* 使用文件快照约束包长度，避免异常长度导致 lseek 越界。 */
-        int64_t nFileSize = (int64_t)stSrcFile.st_size;
-        int64_t nDataStart = (int64_t)currentPos;
-        if (stInfo.len <= 0 ||
-            nDataStart > nFileSize ||
-            stInfo.len > nFileSize - nDataStart)
+        /* 先确认固定摘要字段格式，再比较内容；即使不适用子包也不能有越界结构。 */
+        if (header.md5[32] != '\0')
         {
-            dlog_error("升级包长度非法 len[%lld] dataStart[%lld] fileSize[%lld]",
-                       (long long)stInfo.len,
-                       (long long)nDataStart,
-                       (long long)nFileSize);
-            close(srcFd);
-            return ERR_PARAM;
+            return upgrade_failure(error, "MD5字段", EINVAL);
         }
-
-        if (stInfo.md5[sizeof(stInfo.md5) - 1] != '\0')
+        for (size_t i = 0; i < 32; ++i)
         {
-            dlog_error("升级包 MD5 字段未正确结束");
-            close(srcFd);
-            return ERR_PARAM;
-        }
-
-        /* 包头健壮性：MD5 字段必须是 32 位十六进制字符（仅查结尾 NUL 不够） */
-        {
-            bool bMd5Valid = true;
-            for (int i = 0; i < 32; i++)
+            if (!isxdigit(static_cast<unsigned char>(header.md5[i])))
             {
-                if (!isxdigit((unsigned char) stInfo.md5[i]))
+                return upgrade_failure(error, "MD5字段", EINVAL);
+            }
+            header.md5[i] = static_cast<char>(tolower(static_cast<unsigned char>(header.md5[i])));
+        }
+        std::string stamp;
+        std::string version;
+        parse_version_stamp(header.version, sizeof(header.version), stamp, version);
+        /* id 是固定 4 字节字段，用 memcmp；空型号或星号沿用旧包兼容，其余只选本机型号。 */
+        if (memcmp(header.id, UPGRADE_ID, sizeof(header.id)) == 0 && (stamp.empty() || stamp == "*" || stamp == DEVICE_CODE))
+        {
+            if (stamp.empty())
+            {
+                dlog_warn("升级包未标注适用型号，按旧包安装，版本[%s]", version.c_str());
+            }
+            if (plan.size() >= kPackageMax)
+            {
+                return upgrade_failure(error, "适用子包数量超过32", EOVERFLOW);
+            }
+            if (verify_md5_stream(fd, header.len, header.md5, error) != OK)
+            {
+                return ERR_SYSTEM_UPGRADE;
+            }
+            /* memory: 每次只解析一份临时清单，非 full 的在本轮结束释放；安装时再从同一文件读取。 */
+            ManifestPackage_S manifest;
+            PackageArchiveInfo_S archive;
+            if (package_read_manifest(fd, offset, header.len, manifest, archive, error, tarExecutable, root) != OK)
+            {
+                return ERR_SYSTEM_UPGRADE;
+            }
+            /* 废弃清理只允许随完整升级包下发：局部包携带 prune 属于越权删除，且整次只允许一份。 */
+            if (!archive.prunePaths.empty())
+            {
+                if (manifest.scope != "all" || !prune.empty())
                 {
-                    bMd5Valid = false;
-                    break;
+                    return upgrade_failure(error, "废弃清理清单", EINVAL);
                 }
+                prune = archive.prunePaths;
             }
-            if (!bMd5Valid)
+            if (archive.hasWeb)
             {
-                dlog_error("升级包 MD5 字段格式非法");
-                close(srcFd);
-                return ERR_PARAM;
+                ++webParts;
             }
+            if (manifest.webFull)
+            {
+                if (full.present)
+                {
+                    return upgrade_failure(error, "多个完整网页子包", EINVAL);
+                }
+                /* 最多保留一份完整网页清单，供所有子包安装并恢复配置后计算删除范围。 */
+                full = std::move(manifest);
+            }
+            InstallPart_S part;
+            part.offset = offset;
+            part.length = header.len;
+            plan.push_back(part);
         }
-
-        dlog_info("扫描到包: ID[%.*s] Ver[%.*s] Len[%lld]",
-                  (int)sizeof(stInfo.id),
-                  stInfo.id,
-                  (int)sizeof(stInfo.version),
-                  stInfo.version,
-                  (long long)stInfo.len);
-
-        if (memcmp(stInfo.id, UPGRADE_ID, sizeof(stInfo.id)) != 0)
+        /* 无论是否适用都定位到下一包头；只有适用子包才做 MD5、清单检查并加入安装计划。 */
+        if (lseek(fd, offset + static_cast<off_t>(header.len), SEEK_SET) < 0)
         {
-            dlog_warn("非本机升级包 ID[%.*s]，跳过",
-                      (int)sizeof(stInfo.id),
-                      stInfo.id);
-            if (lseek(srcFd, (off_t)stInfo.len, SEEK_CUR) < 0)
+            return upgrade_failure(error, "定位下一子包", errno);
+        }
+    }
+    /* 全不适用必须失败，否则会误报升级完成并触发无意义重启。 */
+    if (plan.empty())
+    {
+        return upgrade_failure(error, "没有适用于本机的子包", EINVAL);
+    }
+    /* 不能把多个网页版本的清单并集作为保留列表；完整网页必须是唯一网页覆盖子包。 */
+    if (full.present && webParts != 1)
+    {
+        return upgrade_failure(error, "多个子包覆盖网页或完整网页缺失", EINVAL);
+    }
+    return OK;
+}
+/** @brief 同步安装根及其下的独立挂载，确保 /opt 等分区也完成写回。
+ * @param root 安装根。
+ * @param error 错误输出。
+ * @return 任一文件系统同步失败即失败。 */
+IpcRet_E sync_installation(const std::string &root, UpgradeError_S &error)
+{
+    char canonical[PATH_MAX];
+    if (realpath(root.c_str(), canonical) == NULL)
+    {
+        return upgrade_failure(error, root, errno);
+    }
+    /* memory: 先同步安装根所在文件系统并关闭 fd，再处理根目录下的独立挂载。 */
+    int rootFd = open(canonical, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    if (rootFd < 0)
+    {
+        return upgrade_failure(error, root, errno);
+    }
+    struct stat st = {};
+    int code = fstat(rootFd, &st) != 0 ? errno : 0;
+    if (code == 0 && syncfs(rootFd) != 0)
+    {
+        code = errno;
+    }
+    close(rootFd);
+    if (code != 0)
+    {
+        return upgrade_failure(error, root, code);
+    }
+    /* 记录已同步的文件系统，最多 64 个；同一设备的多个挂载不重复 syncfs。 */
+    std::set<dev_t> devices;
+    devices.insert(st.st_dev);
+    /* memory: 挂载表由此函数打开并关闭，确保 /opt 等独立分区也完成写回。 */
+    FILE *mounts = setmntent("/proc/mounts", "r");
+    if (mounts == NULL)
+    {
+        return upgrade_failure(error, "/proc/mounts", errno);
+    }
+    /* 固定缓冲读取一条挂载记录，最多检查 1024 条，不保存整张挂载表。 */
+    char buffer[4096];
+    /* 字符串字段借用本轮 buffer，必须在下一次读取前使用。 */
+    struct mntent entry = {};
+    std::string prefix = canonical;
+    if (prefix[prefix.size() - 1] != '/')
+    {
+        prefix += '/';
+    }
+    size_t count = 0;
+    IpcRet_E result = OK;
+    while (true)
+    {
+        errno = 0;
+        if (getmntent_r(mounts, &entry, buffer, sizeof(buffer)) == NULL)
+        {
+            if (ferror(mounts) || errno != 0)
             {
-                dlog_error("跳过非本机升级包失败 errno[%d]", errno);
-                close(srcFd);
-                return ERR_FILE_ERR;
+                result = upgrade_failure(error, "/proc/mounts", errno != 0 ? errno : EIO);
             }
+            break;
+        }
+        if (++count > 1024)
+        {
+            result = upgrade_failure(error, "挂载记录超过1024条", EOVERFLOW);
+            break;
+        }
+        std::string path = entry.mnt_dir;
+        /* 只同步安装根的后代挂载；主机测试使用临时根时不会顺带遍历并同步整个主机。 */
+        if (path.compare(0, prefix.size(), prefix) != 0)
+        {
             continue;
         }
-
-        /* === 型号匹配检查：在 MD5 校验与解压之前拦截错型号包 === */
-
-        std::string strStamp;
-        std::string strDisplayVer;
-        parse_version_stamp(stInfo.version, sizeof(stInfo.version), strStamp, strDisplayVer);
-
-        if (!strStamp.empty() && strStamp != "*" && strStamp != DEVICE_CODE)
+        int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+        if (fd < 0)
         {
-            dlog_warn("升级包型号不匹配，跳过：包内型号[%s] 本机型号[%s]", strStamp.c_str(), DEVICE_CODE);
-            if (lseek(srcFd, (off_t) stInfo.len, SEEK_CUR) < 0)
+            result = upgrade_failure(error, path, errno);
+            break;
+        }
+        code = fstat(fd, &st) != 0 ? errno : 0;
+        if (code == 0 && devices.count(st.st_dev) == 0)
+        {
+            if (devices.size() >= 64)
             {
-                dlog_error("跳过型号不匹配的升级包失败 errno[%d]", errno);
-                close(srcFd);
-                return ERR_FILE_ERR;
+                code = EOVERFLOW;
             }
-            continue;
+            else if (syncfs(fd) != 0)
+            {
+                code = errno;
+            }
+            else
+            {
+                devices.insert(st.st_dev);
+            }
         }
-
-        if (strStamp.empty())
+        close(fd);
+        if (code != 0)
         {
-            dlog_warn("升级包未标注适用型号（旧格式包），按家族包安装 版本[%s]", strDisplayVer.c_str());
+            result = upgrade_failure(error, path, code);
+            break;
         }
-        else
-        {
-            dlog_info("升级包型号[%s] 版本[%s]", strStamp.c_str(), strDisplayVer.c_str());
-        }
-
-        /* === 本机升级包 === */
-
-        /* step: 流式 MD5 校验（不占磁盘空间） */
-        enRetCode = verify_md5_stream(srcFd, stInfo.len, stInfo.md5);
-        if (enRetCode != OK)
-        {
-            dlog_error("MD5 校验失败");
-            close(srcFd);
-            return enRetCode;
-        }
-
-        /* step: lseek 回退到数据区起始位置，准备流式解压 */
-        if (lseek(srcFd, currentPos, SEEK_SET) < 0)
-        {
-            dlog_error("回退升级包数据位置失败 errno[%d]", errno);
-            close(srcFd);
-            return ERR_FILE_ERR;
-        }
-
-        /* step: 备份网络配置（防止升级包覆盖）；备份失败必须中止——
-           否则解压覆盖后无备份可恢复，设备会失联 */
-        if (!network_config_backup())
-        {
-            dlog_error("网络配置备份失败，中止升级");
-            close(srcFd);
-            return ERR_FILE_ERR;
-        }
-
-        /* step: 流式解压到根目录 */
-        enRetCode = install_stream(srcFd, stInfo.len, PATH_INSTALL_ROOT);
-
-        /* step: 清单逐文件 sha256 校验（解压成功才做；任一文件不一致则整包失败不重启） */
-        if (enRetCode == OK)
-        {
-            enRetCode = manifest_verify_package(PATH_INSTALL_ROOT, MANIFEST_DIR_REL);
-        }
-
-        /* step: 恢复网络配置（无论成败都恢复，保证设备网络可用） */
-        network_config_restore();
-
-        if (enRetCode != OK)
-        {
-            dlog_error("升级包安装失败");
-            close(srcFd);
-            return enRetCode;
-        }
-
-        dlog_info("升级包安装成功");
-        bInstalledAny = true;
     }
+    endmntent(mounts);
+    return result;
+}
+} // namespace
 
-    close(srcFd);
-
-    /* 整个 .bin 没有任何可安装子包（ID/型号全部不匹配）：
-       按失败处理，不误报成功、不触发重启 */
-    if (!bInstalledAny)
+IpcRet_E upgrade_install_package_file(const char *source, const std::string &root, UpgradeError_S &error, const char *tarExecutable)
+{
+    error = UpgradeError_S();
+    if (source == NULL || root.empty() || tarExecutable == NULL)
     {
-        dlog_error("升级包内没有适用于本机的子包（ID/型号均不匹配），升级失败");
-        return ERR_SYSTEM_UPGRADE;
+        return upgrade_failure(error, "升级参数", EINVAL);
     }
-
-    /* 删除源 .bin 文件 */
-    if (unlink(pchSrcFile) != 0 && ENOENT != errno)
+    /* memory: 全过程复用同一已打开文件，避免路径被替换后换了输入；所有安装前后出口均关闭 fd。 */
+    int fd = open(source, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0)
     {
-        dlog_error("删除源升级包失败[%s] errno[%d]", pchSrcFile, errno);
-        return ERR_FILE_ERR;
+        return upgrade_failure(error, source, errno);
     }
-
-    return enRetCode;
+    /* 保留打开时属性，后面多次检查文件是否在预检或安装期间被修改。 */
+    struct stat initial = {};
+    int statResult = fstat(fd, &initial);
+    if (statResult != 0 || !S_ISREG(initial.st_mode))
+    {
+        int code = statResult != 0 ? errno : EINVAL;
+        close(fd);
+        return upgrade_failure(error, source, code);
+    }
+    /* 最多 32 个适用子包范围；完整网页清单单独保留，其余清单逐包读取释放。 */
+    std::vector<InstallPart_S> plan;
+    ManifestPackage_S full;
+    /* 本次 all 包声明的废弃路径，安装与网络恢复成功后统一删除。 */
+    std::vector<std::string> prune;
+    /* 本次备份的所有权标记，保证所有失败路径都能尝试恢复已成功备份的文件。 */
+    NetworkBackup_S backup;
+    /* 记录正在执行的步骤，失败后用它说明停在哪里，而不是推断磁盘已经回到旧版本。 */
+    const char *failedStage = "preflight";
+    /* step: 所有子包边界、适用包 MD5、清单及网页冲突都先检查，此前不写安装文件。 */
+    IpcRet_E result = preflight_packages(fd, initial.st_size, root, plan, full, prune, error, tarExecutable);
+    if (result == OK && !unchanged_source(fd, initial))
+    {
+        result = upgrade_failure(error, "升级文件在预检期间变化", ESTALE);
+    }
+    if (result == OK)
+    {
+        failedStage = "backup";
+        result = network_config_backup(root, backup, error);
+    }
+    /* step: 按包顺序安装；每次重新读取本包清单，并在读取及解压前后检查源文件属性。 */
+    for (size_t i = 0; result == OK && i < plan.size(); ++i)
+    {
+        failedStage = "installing";
+        ManifestPackage_S manifest;
+        PackageArchiveInfo_S archive;
+        if (!unchanged_source(fd, initial))
+        {
+            result = upgrade_failure(error, "升级文件在安装前变化", ESTALE);
+            break;
+        }
+        result = package_read_manifest(fd, plan[i].offset, plan[i].length, manifest, archive, error, tarExecutable, root);
+        if (result == OK && !unchanged_source(fd, initial))
+        {
+            result = upgrade_failure(error, "升级文件在读取清单时变化", ESTALE);
+        }
+        if (result == OK)
+        {
+            result = package_install_stream(fd, plan[i].offset, plan[i].length, root, error, tarExecutable);
+        }
+        if (result == OK && !unchanged_source(fd, initial))
+        {
+            result = upgrade_failure(error, "升级文件在安装时变化", ESTALE);
+        }
+        if (result == OK)
+        {
+            failedStage = "verify";
+            /* 只验证刚安装的本包，不扫描设备历史清单；同包重装也经过这里。 */
+            result = manifest_verify_package(root, manifest, error);
+        }
+    }
+    close(fd);
+    /* ! 即使备份只成功一半，也恢复本次已有备份；旧的未恢复备份不动。 */
+    IpcRet_E restore = network_config_restore(root, backup, error);
+    if (result == OK && restore != OK)
+    {
+        result = restore;
+        failedStage = "restore";
+    }
+    if (result == OK && full.present)
+    {
+        /* 走到这里表示全部子包安装且网络配置恢复已成功；其他子包可能在后面覆盖文件，
+           删除旧网页前再核对完整网页的最终内容。 */
+        failedStage = "verify_web";
+        result = manifest_verify_package(root, full, error, true);
+        if (result == OK)
+        {
+            failedStage = "cleaning";
+            result = manifest_cleanup_web_directory(root, full, error);
+        }
+    }
+    if (result == OK && !prune.empty())
+    {
+        /* step: 废弃清理（库静态化残留、下线资源目录）在整次安装、网络恢复和网页处理成功后执行。 */
+        failedStage = "prune";
+        result = manifest_prune_legacy(root, prune, error);
+    }
+    if (result == OK)
+    {
+        /* 网页处理完后同步安装根及独立挂载，任何写回失败都不能报告升级成功。 */
+        failedStage = "sync";
+        result = sync_installation(root, error);
+    }
+    if (result != OK)
+    {
+        dlog_error("升级未完成：阶段[%s]，失败对象[%s]，错误码[%d]，不自动重启，文件可能已更新",
+                   failedStage,
+                   error.path.c_str(),
+                   error.code);
+    }
+    return result;
 }
 
 /**
@@ -772,7 +1142,7 @@ static IpcRet_E process_upgrade(char *pchSrcFile)
  */
 void *upgrade_process_thread(void *pArgv)
 {
-    UpgradeInfo_S *pstUpgradeInfo = (UpgradeInfo_S *)pArgv;
+    UpgradeInfo_S *pstUpgradeInfo = (UpgradeInfo_S *) pArgv;
     IpcRet_E enRetCode = OK;
 
     if (NULL == pstUpgradeInfo)
@@ -795,7 +1165,8 @@ void *upgrade_process_thread(void *pArgv)
     }
 
     /* 执行流式升级 */
-    enRetCode = process_upgrade(pstUpgradeInfo->achPath);
+    UpgradeError_S error;
+    enRetCode = upgrade_install_package_file(pstUpgradeInfo->achPath, PATH_INSTALL_ROOT, error);
 
     if (enRetCode < OK)
     {
@@ -815,7 +1186,6 @@ void *upgrade_process_thread(void *pArgv)
 
     /* 执行重启：reboot 生效时本进程随即被终止，不会走到返回之后；
        能返回说明命令没执行成功，只记日志提示手动重启 */
-    system("sync");
     if (system("reboot") != 0)
     {
         dlog_error("重启命令执行失败，设备未重启；升级文件已就位，请手动重启设备");
@@ -824,14 +1194,11 @@ void *upgrade_process_thread(void *pArgv)
     return NULL;
 }
 
-/**
- * @brief   : 开始升级（外部调用接口）
- * @param    {UpgradeInfo_S} stUpgradeInfo：升级信息
- * @return   {IpcRet_E} OK 成功，ERR 正在升级中，ERR_CREATE 线程创建失败
- * @note    : 创建分离线程执行升级，调用方无需等待完成
- */
 IpcRet_E upgrade_start(UpgradeInfo_S stUpgradeInfo)
 {
+    /* lock: 串行化“读取运行状态→置为运行中→创建线程”，避免并发请求启动两个升级线程。 */
+    static std::mutex startMutex;
+    std::lock_guard<std::mutex> lock(startMutex);
     IpcRet_E enRetCode = OK;
     TiUpgradeRuslut_E enStatus;
     enRetCode = dataManage_get_upgradeStatus(&enStatus);
@@ -849,7 +1216,8 @@ IpcRet_E upgrade_start(UpgradeInfo_S stUpgradeInfo)
         return ERR;
     }
 
-    UpgradeInfo_S *pstUpgradeInfo = (UpgradeInfo_S *)malloc(sizeof(UpgradeInfo_S));
+    /* memory: 创建线程前由本函数拥有；pthread_create 成功后交线程释放，调用者的请求可返回。 */
+    UpgradeInfo_S *pstUpgradeInfo = (UpgradeInfo_S *) malloc(sizeof(UpgradeInfo_S));
     if (pstUpgradeInfo == NULL)
     {
         cleanup_upload_directory_with_log("分配升级线程参数失败");
@@ -857,10 +1225,11 @@ IpcRet_E upgrade_start(UpgradeInfo_S stUpgradeInfo)
         return ERR;
     }
     memset(pstUpgradeInfo, 0, sizeof(UpgradeInfo_S));
-    snprintf(pstUpgradeInfo->achPath, sizeof(pstUpgradeInfo->achPath),
-             "%s", stUpgradeInfo.achPath);
+    snprintf(pstUpgradeInfo->achPath, sizeof(pstUpgradeInfo->achPath), "%s", stUpgradeInfo.achPath);
 
+    /* 线程设置为 detached，不由发起者 join；退出时自行回收线程资源。 */
     pthread_t tid;
+    /* 属性对象只用于创建线程，初始化成功后由本函数在成功或失败分支销毁。 */
     pthread_attr_t attr_upgrade;
     /* 线程属性返回码；属性初始化失败时不能继续创建升级线程。 */
     int nAttrRet = pthread_attr_init(&attr_upgrade);

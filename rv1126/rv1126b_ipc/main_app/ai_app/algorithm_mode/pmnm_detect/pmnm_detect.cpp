@@ -153,6 +153,9 @@ int CPMNMDetect::process(const InData_S &stInData, std::vector<DetectedTarget_S>
         stResult.fY2         = static_cast<float>(stBox.stBoxs.nY2);
         stResult.fConfidence = stBox.fConfidence;
         stResult.nLabel      = stBox.nLabel;
+        stResult.nObjectType = (stBox.nLabel == PMNM_CLASS_PERSON) ? OBJECT_TYPE_PEOPLE :
+                               (stBox.nLabel == PMNM_CLASS_MOTOR_VEHICLE) ? OBJECT_TYPE_MOTOR_VEHICLE :
+                                                                            OBJECT_TYPE_NON_MOTOR_VEHICLE;
         vecResults.push_back(stResult);
     }
     restoreCoords(vecResults, fScale, nPadX, nPadY, stInData.inMat.cols, stInData.inMat.rows);

@@ -13,13 +13,17 @@
 #endif
 #include "RouteRegistry.h"
 #include "NetTVSDKHttpUrl.h"
+#ifndef BU_SJCL_EXCLUDE
 #include "BG6_ZHSJ/BU_SJCL/NvrBusiness.h"
+#endif
 #include "DeviceCapabilityBusiness.h"
 #include "DeviceConfigBusiness.h"
 #include "DeviceControlBusiness.h"
 #include "DeviceBusiness.h"
+#ifndef BU_SJCL_EXCLUDE
 #include "PlaybackBusiness.h"
 #include "RecordFrameBusiness.h"
+#endif
 #include "HttpAuthHandler.h"
 #include "NetSdkLog.h"
 #include "SDKConvert.h"
@@ -419,12 +423,14 @@ void CRouteModule::RegisterDeviceRoutes()
 {
     NETSDK_LOG_MESSAGE_DEBUG("Registering device routes...");
 
+#ifndef BU_SJCL_EXCLUDE
     // 注册设备信息路由（NVR规模信息：设备类型/报警端口数/通道数，归NVR侧）
     NETSDK_REGISTER_ROUTE_URL_SINGLETON_WITH_SESSION(NET_API_PATH_DEVICE_GETINFO,
                                  HttpMethod_E::GET,
                                  CNvrBusiness,
                                  GetDeviceInfo);
     m_nRouteCount++;
+#endif
 
     NETSDK_LOG_MESSAGE_DEBUG("Device routes registered");
 }
@@ -495,6 +501,7 @@ void CRouteModule::RegisterVideoRoutes()
 {
     NETSDK_LOG_MESSAGE_DEBUG("Registering video routes...");
 
+#ifndef BU_SJCL_EXCLUDE
     NETSDK_REGISTER_ROUTE_URL_SINGLETON(NET_API_PATH_REPLAY_GET_URL,
                                  HttpMethod_E::POST,
                                  CPlaybackBusiness,
@@ -530,6 +537,7 @@ void CRouteModule::RegisterVideoRoutes()
                                  CRecordFrameBusiness,
                                  StopRecordFrameStream);
     m_nRouteCount++;
+#endif
 
     NETSDK_LOG_MESSAGE_DEBUG("Video routes registered");
 }
@@ -590,8 +598,10 @@ void CRouteModule::ClearRoutes()
     NETSDK_LOG_MESSAGE_DEBUG("Route registry cleared");
 
     // 销毁业务单例
+#ifndef BU_SJCL_EXCLUDE
     CNvrBusiness::DestroyInstance();
     NETSDK_LOG_MESSAGE_DEBUG("NvrBusiness destroyed");
+#endif
 
     CDeviceCapabilityBusiness::DestroyInstance();
     NETSDK_LOG_MESSAGE_DEBUG("DeviceCapabilityBusiness destroyed");
@@ -605,11 +615,13 @@ void CRouteModule::ClearRoutes()
     CDeviceBusiness::DestroyInstance();
     NETSDK_LOG_MESSAGE_DEBUG("DeviceBusiness destroyed");
 
+#ifndef BU_SJCL_EXCLUDE
     CPlaybackBusiness::DestroyInstance();
     NETSDK_LOG_MESSAGE_DEBUG("PlaybackBusiness destroyed");
 
     CRecordFrameBusiness::DestroyInstance();
     NETSDK_LOG_MESSAGE_DEBUG("RecordFrameBusiness destroyed");
+#endif
 
     m_nRouteCount = 0;
     NETSDK_LOG_MESSAGE_INFO("Routes and business singletons cleared");

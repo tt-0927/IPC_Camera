@@ -27,7 +27,8 @@ include(${CAM_SHARE_PATH}/device_system/get_time/get_time.cmake)
 include(${CAM_SHARE_PATH}/device_system/system/system.cmake)
 include(${CAM_SHARE_PATH}/common/common.cmake)
 include(${CAM_SHARE_PATH}/common/log/nslog/nslog.cmake)
-include(${CAM_SHARE_PATH}/file_processing/xml/xml.cmake)
+# 不 include xml/xml.cmake：组播配网解析已统一走 pugixml（IPC_CAP_MULTICAST_PUGIXML 默认开），
+# xml_base.c（libxml2 路径）不参与编译，libxml2 也不进入链接
 include(${CAM_SHARE_PATH}/media/codec/audio/g711/codec_g711.cmake)
 include(${CAM_SHARE_PATH}/media/calculate/calculate.cmake)
 include(${CAM_SHARE_PATH}/utils/utils.cmake)
@@ -115,6 +116,14 @@ else()
         "IPC_OSD_FONT_BACKEND 必须是 dotfont 或 sdl，当前为：${IPC_OSD_FONT_BACKEND}")
 endif()
 
+# 人脸属性推理模块（Classification/Attribute 的 INTERFACE 目标）：
+# 仅 IPC_CAP_AI_FACE_ATTRIBUTE=1 时创建并链接；宏关时留空，避免引用未创建目标
+if(IPC_CAP_AI_FACE_ATTRIBUTE EQUAL 1)
+    set(PROJECT_AI_FACE_ATTRIBUTE_LINK_LIBS Attribute)
+else()
+    set(PROJECT_AI_FACE_ATTRIBUTE_LINK_LIBS "")
+endif()
+
 # 查看 platform 下的库文件 cmake
 target_link_libraries(${PROJECT_NAME}
     -lpthread
@@ -127,8 +136,7 @@ target_link_libraries(${PROJECT_NAME}
 	# -lstdc++
 	# third
 	# 链接顺序（--as-needed + 归档单遍扫描）：依赖方在前、提供方在后
-	# libxml2/libcurl/freetype 等引用 zlib，libz 必须排在它们之后（见列表末尾）
-	libxml2
+	# libcurl/freetype 等引用 zlib，libz 必须排在它们之后（见列表末尾）
     libzlog
     ${PROJECT_RTSP_LINK_LIBS}
     # libsrt
@@ -163,8 +171,9 @@ target_link_libraries(${PROJECT_NAME}
     YoloUltralytics_rpn
     YoloUltralyticsPoint_rpn
     ImageFeature
+    ${PROJECT_AI_FACE_ATTRIBUTE_LINK_LIBS}
 
-    # libz 排在末尾：libxml2/libcurl/freetype/ffmpeg 等引用 zlib 符号，
+    # libz 排在末尾：libcurl/freetype/ffmpeg 等引用 zlib 符号，
     # 归档单遍扫描要求提供方在消费方之后
     libz
 )

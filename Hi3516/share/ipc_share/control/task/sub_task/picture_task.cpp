@@ -14,6 +14,18 @@
 #include "isp_configure.h"
 #include "convert_interface.h"
 #include "isp_manage.h"
+#include "log_handler.h"
+
+/* 写操作日志（本文件多个图像配置 handler 共用）：操作者 + 子类型即可定位一条操作记录 */
+static void write_pic_operation_log(const std::string &strUser, const std::string &strUserIp, Log::Action_E enAction)
+{
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = strUser;
+    stLogInfo.host = strUserIp;
+    stLogInfo.nAction = enAction;
+    LogHandler::instance()->write(stLogInfo);
+}
 
 /// @brief 获取日夜切换参数
 void Task::Pic::GetDayNight::handle()
@@ -35,7 +47,13 @@ void Task::Pic::SetDayNight::handle()
 {
     ISP::DayNightAttr_S stDayNightAttr;
     Convert::to_struct(m_taskData, stDayNightAttr);
-    result(CIspManage::instance()->set_daynight_config(stDayNightAttr));
+    int nRet = CIspManage::instance()->set_daynight_config(stDayNightAttr);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取图像参数
@@ -53,7 +71,13 @@ void Task::Pic::SetImageParam::handle()
 {
     ISP::ImageParam_S stImage;
     Convert::to_struct(m_taskData, stImage);
-    result(CIspManage::instance()->set_image_config(stImage));
+    int nRet = CIspManage::instance()->set_image_config(stImage);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取曝光参数
@@ -69,7 +93,13 @@ void Task::Pic::SetExposureParam::handle()
 {
     ISP::ExposureAttr_S stExpAttr;
     Convert::to_struct(m_taskData, stExpAttr);
-    result(CIspManage::instance()->set_exposure_config(stExpAttr));
+    int nRet = CIspManage::instance()->set_exposure_config(stExpAttr);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取背光参数
@@ -85,7 +115,13 @@ void Task::Pic::SetBackLightParam::handle()
 {
     ISP::BackLightArrt_S stBackAttr;
     Convert::to_struct(m_taskData, stBackAttr);
-    result(CIspManage::instance()->set_backlight_config(stBackAttr));
+    int nRet = CIspManage::instance()->set_backlight_config(stBackAttr);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取白平衡参数
@@ -101,7 +137,13 @@ void Task::Pic::SetAwbParam::handle()
 {
     ISP::AwbAttr_S stAwbInfo;
     Convert::to_struct(m_taskData, stAwbInfo);
-    result(CIspManage::instance()->set_awb_config(stAwbInfo));
+    int nRet = CIspManage::instance()->set_awb_config(stAwbInfo);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取图像降噪参数
@@ -117,7 +159,13 @@ void Task::Pic::SetDnrParam::handle()
 {
     ISP::DnrAttr_S stDnrInfo;
     Convert::to_struct(m_taskData, stDnrInfo);
-    result(CIspManage::instance()->set_nr_config(stDnrInfo));
+    int nRet = CIspManage::instance()->set_nr_config(stDnrInfo);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 获取视频调整参数
@@ -133,7 +181,13 @@ void Task::Pic::SetVideoMirrorParam::handle()
 {
     ISP::VideoAdjust_S stVideoAdjust;
     Convert::to_struct(m_taskData, stVideoAdjust);
-    result(CIspManage::instance()->set_mirror_config(stVideoAdjust));
+    int nRet = CIspManage::instance()->set_mirror_config(stVideoAdjust);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像显示参数 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_DISPLAY);
+    }
+    result(nRet);
 }
 
 /// @brief 设置图像计划配置参数
@@ -158,7 +212,13 @@ void Task::Pic::SetScene::handle()
 {
     ISP::SceneType_E enSceneType;
     Convert::to_struct(m_taskData, enSceneType);
-    result(CIspManage::instance()->set_user_scene(enSceneType));
+    int nRet = CIspManage::instance()->set_user_scene(enSceneType);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置图像参数切换 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_IMAGE_SCENE);
+    }
+    result(nRet);
 }
 
 /// @brief 获取场景配置参数
@@ -189,7 +249,13 @@ void Task::Pic::SetOsdConfigParam::handle()
 {
     Osd::OsdConfig_S stOsdConfig;
     Convert::to_struct(m_taskData, stOsdConfig);
-    result(COsdConfigure::instance()->set_osd_config(stOsdConfig));
+    int nRet = COsdConfigure::instance()->set_osd_config(stOsdConfig);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置 OSD */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_OSD);
+    }
+    result(nRet);
 }
 
 /* 获取COVER配置 */
@@ -205,5 +271,11 @@ void Task::Pic::SetCoverConfigParam::handle()
 {
     Osd::CoverConfig_S stCoverConfig;
     Convert::to_struct(m_taskData, stCoverConfig);
-    result(COsdConfigure::instance()->set_cover_config(stCoverConfig));
+    int nRet = COsdConfigure::instance()->set_cover_config(stCoverConfig);
+    if (nRet == IpcRet_E::OK)
+    {
+        /* 操作日志-远程配置视频遮盖 */
+        write_pic_operation_log(m_user, m_strUserIp, Log::REMOTE_CONFIG_VIDEO_COVER);
+    }
+    result(nRet);
 }

@@ -449,7 +449,7 @@ int CGroup4SubDetector::process(const cv::Mat &rgbMat,
 
             if (pstResult != nullptr)
             {
-                stContext.nObjectType = 1; /* 人 */
+                stContext.nObjectType = OBJECT_TYPE_PEOPLE;
                 stContext.fConfidence = pstResult->fBoxConfidence;
                 stContext.nLeft   = static_cast<int>(pstResult->fX1);
                 stContext.nTop    = static_cast<int>(pstResult->fY1);

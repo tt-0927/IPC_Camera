@@ -13,6 +13,8 @@
 #include "IpcRet.h"
 #include "IOBase.h"
 
+#include <mutex>
+
 #include "MaintenanceData.h"
 #include "thread/CheckFileThread.h"
 #include "thread/ReqNormalThread.h"
@@ -56,6 +58,8 @@ private:
 
 private:
     std::shared_ptr<Net::IOBase> m_pHandler = nullptr;
+    /* 产测上传在后台线程回包，发送串行化，避免多线程拼帧交错 */
+    std::mutex m_sendMutex;
     std::string m_heartbeat;
     /* Mqtt句柄 */
     BlMqtt_S m_pstMqtt;

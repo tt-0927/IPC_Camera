@@ -1,0 +1,25 @@
+{
+    "version": "v1.0",
+    "model": "Expression",
+    "notes": "表情识别（课堂 G_FACE 组，7 类）。share/ai_model 是公共仓不改，故由本工程出修正副本：原件 model_path 写的是 ./expression.cix —— .cix 是另一 SoC 后端的扩展名，而本目录里 rv1126b 的实际文件是 FaceExpression_rv1126b.rknn，且 framework 字段声明 rv1126b，两者自相矛盾，在 RV1126B 上永远加载不到模型。此处改为绝对路径并指向正确文件；mean/std 保留原值，是否真被应用由 P0-3 归一化实测结论决定",
+    "model_path": "/opt/cam/model/FaceExpression_rv1126b.rknn",
+    "pre_process": {
+        "size": [
+            112,
+            112
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [127.5, 127.5, 127.5],
+        "std": [127.5, 127.5, 127.5],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b",
+        "output_shape": [
+            [1,7]
+        ]
+    },
+    "post_precess": {
+    }
+}

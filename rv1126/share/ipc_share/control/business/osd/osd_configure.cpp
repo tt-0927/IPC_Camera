@@ -10,6 +10,7 @@
 #include "osd_configure.h"
 
 #include <algorithm>
+#include <cctype>
 #include "convert_interface.h"
 #include "dlog.h"
 #include "network_manage.h"
@@ -29,6 +30,42 @@ const char *EN_MAC_TIPS = "MAC:";
 const char *EN_PRESET_TIPS = "Preset:";
 /* 时间OSD无文本内容 */
 const std::string OSD_EMPTY_TEXT;
+
+/* 校验OSD属性颜色：CUSTOMIZE时必须携带可解析的6位十六进制色值(可带#/0x前缀)，防空串持久化导致渲染层解析崩溃 */
+static bool is_valid_osd_color(const Osd::OsdAttribute_S &stOsdAttr)
+{
+    if (Osd::OSD_COLOR_CUSTOMIZE != stOsdAttr.enFontColor)
+    {
+        return true;
+    }
+
+    const std::string &strColor = stOsdAttr.strFontColor;
+    std::size_t unPos = 0;
+    if (strColor.compare(0, 1, "#") == 0)
+    {
+        unPos = 1;
+    }
+    else if (strColor.size() >= 2 && (strColor.compare(0, 2, "0x") == 0 || strColor.compare(0, 2, "0X") == 0))
+    {
+        unPos = 2;
+    }
+
+    /* rgb888色值去前缀后应为6位十六进制 */
+    if (strColor.size() - unPos != 6)
+    {
+        return false;
+    }
+
+    for (std::size_t i = unPos; i < strColor.size(); i++)
+    {
+        if (!std::isxdigit(static_cast<unsigned char>(strColor[i])))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
 } // namespace
 
 COsdConfigure::COsdConfigure() : m_strOsdConfigFile(OSD_CONFIG_FILE), m_strCoverConfigFile(COVER_CONFIG_FILE)
@@ -134,6 +171,22 @@ IpcRet_E COsdConfigure::set_osd_config(Osd::OsdConfig_S stInfo)
     }
 
     stInfo.stOsdNameInfo.strName.reserve(OSD_NAME_LENGTH_LIMIT);
+
+    /* 颜色入口校验：自定义颜色非法直接拒绝，防止坏数据写入配置文件引发启动循环崩溃 */
+    if (!is_valid_osd_color(stInfo.stOsdNameInfo.stOsdAttr)
+        || !is_valid_osd_color(stInfo.stOsdTimeInfo.stOsdAttr))
+    {
+        dlog_error("OSD颜色参数错误: Name/Time自定义颜色必须为\"#RRGGBB\"格式");
+        return ERR_PARAM;
+    }
+    for (const auto &stOsdInfo : stInfo.vecOsdInfo)
+    {
+        if (!is_valid_osd_color(stOsdInfo.stOsdAttr))
+        {
+            dlog_error("字符叠加 ID:[%d] 颜色参数错误: 自定义颜色必须为\"#RRGGBB\"格式", stOsdInfo.nId);
+            return ERR_PARAM;
+        }
+    }
 
     /* 已消费的字符叠加配置索引：第N个CUSTOMIZE槽位对应vecOsdInfo[N-1]，槽位数多于配置项时跳过多余槽位 */
     size_t unOsdInfoIndex = 0;

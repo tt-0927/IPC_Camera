@@ -29,7 +29,7 @@ struct AudioOutputVolumeCalibration_S
  */
 AudioOutputVolumeCalibration_S get_output_volume_calibration()
 {
-#if defined(DEVICE_TV_3852T) || defined(DEVICE_TV_3852TL)
+#if defined(DEVICE_TV_3852T) || defined(DEVICE_TV_3852TL) || defined(DEVICE_TV_3852B)
     // return {-25, 6, 0.167355};
     return {-24, -12, 0.510204};
 #elif defined(DEVICE_TV_3852H) || defined(DEVICE_TV_3852HL) || defined(DEVICE_TV_3852HZT)

@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-08-23 09:47:17
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-06-25 10:06:42
+ * @LastEditTime : 2026-11-13 09:55:42
  * @Description  : 国密证书管理
  */
 
@@ -75,6 +75,22 @@ public:
      * @return   {int} 0：成功，非0：失败
      */
     int cert_parse(const std::string strPath, Network::GmCertFileInfo_S &stInfo);
+
+    /**
+     * @brief   : 按证书槽位路径生成证书功能名，跟随设备当前语言
+     * @param    {string} &strPath 证书槽位路径（GM_CA_TRUST_CERT / GM_PLATFORM_CERT / GM_CA_DEVICE_CERT）
+     * @return   {string} 证书功能名；槽位路径未知时返回空串
+     */
+    std::string cert_function_name(const std::string &strPath);
+
+    /**
+     * @brief   : 读取证书配置列表，并按设备当前语言刷新每条记录的 strFunction
+     * @param    {set<GmCertFileInfo_S>} &astInfo 国密证书文件信息列表
+     * @return   {int} 0：成功，非0：失败
+     * @note    : 配置里持久化的 strFunction 是上传时语言的文案，返回 Web 前经本接口刷新，
+     *            避免切换语言后证书列表仍显示旧语言。
+     */
+    int get_cert_info_list(std::set<Network::GmCertFileInfo_S> &astInfo);
 
 private:
     /**

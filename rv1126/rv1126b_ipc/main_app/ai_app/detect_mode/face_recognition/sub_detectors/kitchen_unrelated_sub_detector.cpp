@@ -10,6 +10,7 @@
 #include <chrono>
 
 #include "algorithm_define.hpp" /* FACE_ATTRIBUTE_MODEL_CONFIG_PATH */
+#include "common_process.h"
 #include "dlog.h"
 #include "event_configure.h"
 #include "share_data.h"
@@ -120,7 +121,7 @@ int CKitchenUnrelatedSubDetector::process(const DetectContext_S &stDetectContext
     {
         const FaceDetectedTarget_S &stHitTarget =
             stDetectContext.vstDetectResult[vstCandidateIndices.front()].stDetectResult;
-        stContext.nObjectType = 1; /* 人 */
+        stContext.nObjectType = OBJECT_TYPE_PEOPLE;
         stContext.fConfidence = stHitTarget.fConfidence;
         stContext.nLeft   = static_cast<int>(stHitTarget.fX1);
         stContext.nTop    = static_cast<int>(stHitTarget.fY1);
@@ -130,13 +131,15 @@ int CKitchenUnrelatedSubDetector::process(const DetectContext_S &stDetectContext
         /* 小图按人脸框裁剪 裁剪异常仅缺小图不影响上报 */
         encode_mat_to_tvsdk_image(rgbMat, stContext.stPanoramaImage, JPEG_QUALITY_PANORAMA);
 
-        const int nX1 = std::max(0, stContext.nLeft);
-        const int nY1 = std::max(0, stContext.nTop);
-        const int nX2 = std::min(rgbMat.cols, stContext.nRight);
-        const int nY2 = std::min(rgbMat.rows, stContext.nBottom);
-        if (nX2 > nX1 && nY2 > nY1)
+        const cv::Rect2f stFaceRect(
+            stHitTarget.fX1,
+            stHitTarget.fY1,
+            stHitTarget.fX2 - stHitTarget.fX1,
+            stHitTarget.fY2 - stHitTarget.fY1);
+        cv::Mat targetMat;
+        if (cropTargetImageFace(
+                rgbMat, stFaceRect, rgbMat.size(), targetMat))
         {
-            cv::Mat targetMat = rgbMat(cv::Rect(nX1, nY1, nX2 - nX1, nY2 - nY1)).clone();
             encode_mat_to_tvsdk_image(targetMat, stContext.stTargetImage, JPEG_QUALITY_TARGET);
         }
     }

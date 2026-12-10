@@ -3,6 +3,7 @@
 #if CAP_NETWORK_WIFI
 #include <iostream>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <cstring>
 #include <cctype>
@@ -173,6 +174,14 @@ bool getInterfaceIpv4Network(const char* interfaceName,
     return found;
 }
 
+std::string ipv4HostToString(uint32_t hostValue)
+{
+    struct in_addr address;
+    address.s_addr = htonl(hostValue);
+    char buffer[INET_ADDRSTRLEN] = {0};
+    return inet_ntop(AF_INET, &address, buffer, sizeof(buffer)) ? buffer : "";
+}
+
 bool ipv4SubnetsOverlap(uint32_t firstIp, uint32_t firstMask,
                         uint32_t secondIp, uint32_t secondMask) {
     const uint32_t firstStart = firstIp & firstMask;
@@ -248,16 +257,21 @@ bool validateWifiIpv4Config(const ::Network::WifiIpv4Config_S& config,
         gateway == network || gateway == broadcast) {
         return false;
     }
-
+ /*
+     * 网段重叠不是静态IPv4参数本身非法。允许保存并应用地址，随后由统一
+     * 路由状态机保持WiFi关联、删除wlan0默认路由并使用eth0作为唯一出口。
+     * 网线拔出后状态机会忽略eth0残留地址，自动恢复WiFi默认路由。
+     */
     if (wifiSubnetOverlapsEth(ip, mask)) {
-        dlog_error("[WiFi IPv4] 拒绝配置：WiFi网段[%s/%s]与eth0当前网段重叠",
-                   config.ipv4Ip.c_str(), config.ipv4Mask.c_str());
-        return false;
+        dlog_warn("[WiFi IPv4] WiFi网段[%s/%s]与在线eth0重叠，将保持WiFi关联但禁用其出口",
+            config.ipv4Ip.c_str(), config.ipv4Mask.c_str());
     }
 
     return true;
 }
 }
+
+static std::string getGatewayByInterface(const std::string &iface);
 
 // --- 全局配置实现 ---
 GlobalConfig::GlobalConfig() 
@@ -441,7 +455,27 @@ void CWifiManager::monitorLoop() {
             /* 未知状态打断连续SCANNING计数，避免跨状态累计造成误触发。 */
             consecutiveScanningCount = 0;
         }
-
+        /*
+         * WiFi状态和eth0物理链路是两套独立事件。每轮都驱动统一路由状态机：
+         *   eth0在线且网段重叠 -> 保持WiFi关联，只保留eth0出口；
+         *   eth0拔线          -> 忽略eth0残留IP，恢复wlan0默认路由；
+         *   网段不重叠        -> WiFi metric 10、有线 metric 200。
+         * carrier读取失败时保持当前路由，避免误判成拔线而删除可用有线路由。
+         */
+         int ethCarrier = 0;
+         std::ifstream carrierFile("/sys/class/net/eth0/carrier");
+         if (carrierFile.is_open() && (carrierFile >> ethCarrier))
+         {
+             if (!isWifiConnectedAndWiredDisconnected(ethCarrier != 1))
+             {
+                 dlog_warn("[路由] 根据当前WiFi/有线状态更新路由失败，下一轮继续重试");
+             }
+         }
+         else
+         {
+             dlog_warn("[路由] 无法读取eth0 carrier，本轮保持现有路由");
+         }
+ 
         if (shouldReconnect) {
             std::cout << "[后台监听] Wi-Fi连接异常，准备重连" << std::endl;
 
@@ -628,6 +662,158 @@ void CWifiManager::releaseProvisioningOwner(
     dlog_info("[WiFi配网] 主动释放所有权 owner=%d", static_cast<int>(owner));
     m_provisioningOwner = ::Network::WIFI_PROVISIONING_NONE;
     m_provisioningReleasePending = false;
+}
+
+bool CWifiManager::beginBleProvisioningTransaction()
+{
+    std::lock_guard<std::mutex> transactionLock(
+        m_bleProvisioningTransactionMutex);
+    if (m_bleProvisioningTransactionActive)
+        return true;
+
+    ::Network::WifiStaConncet_S previousConfig;
+    bool hasPreviousConfig = loadConfigFromFile(previousConfig);
+    if (!hasPreviousConfig)
+    {
+        /* 兼容尚未落盘但内存中已有有效连接配置的旧版本。 */
+        std::lock_guard<std::mutex> configLock(m_configMutex);
+        if (m_hasLastConfig)
+        {
+            previousConfig = m_lastConnectConfig;
+            hasPreviousConfig = true;
+        }
+    }
+
+    std::ifstream wpaFile(config.config_file_path.c_str(),
+                          std::ios::in | std::ios::binary);
+    std::string previousWpaConfig;
+    if (wpaFile.is_open())
+    {
+        previousWpaConfig.assign(std::istreambuf_iterator<char>(wpaFile),
+                                 std::istreambuf_iterator<char>());
+    }
+
+    m_bleProvisioningHadPreviousConfig = hasPreviousConfig;
+    m_bleProvisioningPreviousConfig = previousConfig;
+    m_bleProvisioningWasConnected = is_connected.load();
+    m_bleProvisioningAutoReconnectEnabled = m_autoReconnectEnabled.load();
+    m_bleProvisioningHadWpaConfig = wpaFile.is_open();
+    m_bleProvisioningPreviousWpaConfig.swap(previousWpaConfig);
+    m_bleProvisioningTransactionActive = true;
+    dlog_info("[WiFi配网] 已创建BLE事务快照 previous_config=%d connected=%d",
+              hasPreviousConfig ? 1 : 0,
+              m_bleProvisioningWasConnected ? 1 : 0);
+    return true;
+}
+
+void CWifiManager::commitBleProvisioningTransaction()
+{
+    std::lock_guard<std::mutex> lock(m_bleProvisioningTransactionMutex);
+    if (!m_bleProvisioningTransactionActive)
+        return;
+    m_bleProvisioningTransactionActive = false;
+    m_bleProvisioningPreviousWpaConfig.clear();
+    dlog_info("[WiFi配网] BLE事务已提交，新配置成为正式配置");
+}
+
+bool CWifiManager::cancelBleProvisioningTransaction()
+{
+    bool hadPreviousConfig = false;
+    bool wasConnected = false;
+    bool autoReconnectEnabled = false;
+    bool hadWpaConfig = false;
+    ::Network::WifiStaConncet_S previousConfig;
+    std::string previousWpaConfig;
+    {
+        std::lock_guard<std::mutex> lock(m_bleProvisioningTransactionMutex);
+        if (!m_bleProvisioningTransactionActive)
+        {
+            dlog_info("[WiFi配网] 当前没有待回滚的BLE事务");
+            return true;
+        }
+        hadPreviousConfig = m_bleProvisioningHadPreviousConfig;
+        wasConnected = m_bleProvisioningWasConnected;
+        autoReconnectEnabled = m_bleProvisioningAutoReconnectEnabled;
+        hadWpaConfig = m_bleProvisioningHadWpaConfig;
+        previousConfig = m_bleProvisioningPreviousConfig;
+        previousWpaConfig = m_bleProvisioningPreviousWpaConfig;
+        /* 先使事务失效，防止BLE断开和0x0104同时触发两次回滚。 */
+        m_bleProvisioningTransactionActive = false;
+        m_bleProvisioningPreviousWpaConfig.clear();
+    }
+
+    dlog_info("[WiFi配网] 正在取消BLE事务并恢复配网前状态");
+    m_autoReconnectEnabled.store(false);
+    m_cancelConnectRequested.store(true);
+    m_monitorCondition.notify_all();
+
+    /* connectToWifi 最长等待30秒；给其清理路径额外预留5秒。 */
+    const std::chrono::steady_clock::time_point deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds(35);
+    while (m_isConnecting.load() &&
+           std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    if (m_isConnecting.load())
+    {
+        dlog_error("[WiFi配网] 等待当前连接操作退出超时，拒绝并发恢复");
+        return false;
+    }
+
+    sendCommand("DISCONNECT");
+    bool filesRestored = true;
+    if (hadPreviousConfig)
+    {
+        filesRestored = saveConfigToFile(previousConfig);
+    }
+    else if (std::remove(PERSISTENT_CONFIG_PATH.c_str()) != 0 &&
+             errno != ENOENT)
+    {
+        dlog_warn("[WiFi配网] 删除配网产生的持久化配置失败 errno=%d", errno);
+        filesRestored = false;
+    }
+
+    if (hadWpaConfig)
+    {
+        std::ofstream wpaFile(config.config_file_path.c_str(),
+                              std::ios::out | std::ios::binary | std::ios::trunc);
+        if (!wpaFile.is_open())
+        {
+            dlog_error("[WiFi配网] 无法恢复原wpa_supplicant配置");
+            filesRestored = false;
+        }
+        else
+        {
+            wpaFile.write(previousWpaConfig.data(), previousWpaConfig.size());
+            if (!wpaFile.good())
+                filesRestored = false;
+        }
+    }
+
+    bool connectionRestored = true;
+    if (wasConnected && hadPreviousConfig)
+    {
+        /* connectToWifi 会重新加载旧配置、恢复IPv4/路由并校验连接结果。 */
+        ::Network::WifiConnectResult restoreResult = connectToWifi(previousConfig);
+        connectionRestored = restoreResult.success;
+        if (!connectionRestored)
+            dlog_error("[WiFi配网] 恢复原WiFi连接失败 error=%d",
+                       restoreResult.error_code);
+    }
+    else
+    {
+        sendCommand("RECONFIGURE");
+        sendCommand("DISCONNECT");
+        is_connected.store(false);
+        m_wifiNetworkAvailable.store(false);
+        m_routeStateInitialized.store(false);
+    }
+
+    m_autoReconnectEnabled.store(autoReconnectEnabled && hadPreviousConfig);
+    m_cancelConnectRequested.store(false);
+    m_monitorCondition.notify_all();
+    dlog_info("[WiFi配网] BLE事务回滚完成 files=%d connection=%d",
+              filesRestored ? 1 : 0, connectionRestored ? 1 : 0);
+    return filesRestored && connectionRestored;
 }
 #endif
 
@@ -1085,6 +1271,7 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
         std::istringstream lineStream(line);
         WifiInfo info;
         info.is_current = false;
+        info.mixed_security = false;
         
         if (lineStream >> info.bssid >> info.frequency >> info.signal_level >> info.flags) {
             std::getline(lineStream, info.ssid);
@@ -1145,17 +1332,38 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
             // 判断加密方式
             if (info.flags.find("WPA3") != std::string::npos || info.flags.find("WPA2-SAE") != std::string::npos) {
                 info.security_type = "WPA3";
+                info.recommended_mode = "WPA3";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WPA2") != std::string::npos) {
                 info.security_type = "WPA2";
+                info.recommended_mode = "WPA2";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WPA") != std::string::npos) {
                 info.security_type = "WPA";
+                info.recommended_mode = "WPA";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WEP") != std::string::npos) {
                 info.security_type = "WEP";
+                info.recommended_mode = "WEP";
+                info.recommended_pairwise.clear();
             } else if (info.flags.find("ESS") != std::string::npos) {
                 info.security_type = "Open";
+                info.recommended_mode = "OPEN";
+                info.recommended_pairwise.clear();
             } else {
                 info.security_type = "Unknown";
+                info.recommended_mode.clear();
+                info.recommended_pairwise.clear();
             }
+
+            /*
+             * 例如 Guest 的 flags 同时包含 [WPA-...] 和 [WPA2-...]。
+             * security_type 为兼容旧接口仍显示 WPA2，但连接参数必须保持
+             * AUTO，不能因为字符串中先匹配到 WPA2 就固定为 RSN+CCMP。
+             */
+            const bool hasWpa = info.flags.find("[WPA-") != std::string::npos;
+            const bool hasWpa2 = info.flags.find("[WPA2-") != std::string::npos;
+            info.mixed_security = hasWpa && hasWpa2;
 
             if (!info.ssid.empty()) {
                 results.push_back(info);
@@ -1171,6 +1379,69 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
     }
 
     return results;
+}
+
+bool CWifiManager::getCurrentWifiInfo(WifiCurrentInfo &info)
+{
+    info = WifiCurrentInfo();
+
+    const std::map<std::string, std::string> statusInfo =
+        parseStatus(sendCommand("STATUS"));
+    const std::map<std::string, std::string>::const_iterator state =
+        statusInfo.find("wpa_state");
+    info.connected = state != statusInfo.end() && state->second == "COMPLETED";
+    info.network_available = info.connected && m_wifiNetworkAvailable.load();
+
+    const auto copyStatus = [&statusInfo](const char *key, std::string &value) {
+        const std::map<std::string, std::string>::const_iterator it =
+            statusInfo.find(key);
+        if (it != statusInfo.end())
+            value = it->second;
+    };
+    copyStatus("ssid", info.ssid);
+    copyStatus("bssid", info.bssid);
+    copyStatus("key_mgmt", info.security);
+
+    const std::map<std::string, std::string>::const_iterator frequency =
+        statusInfo.find("freq");
+    if (frequency != statusInfo.end())
+        info.frequency = std::atoi(frequency->second.c_str());
+
+    uint32_t ip = 0;
+    uint32_t mask = 0;
+    if (getInterfaceIpv4Network("wlan0", ip, mask))
+    {
+        info.ip_address = ipv4HostToString(ip);
+        info.subnet_mask = ipv4HostToString(mask);
+    }
+    else
+    {
+        /* 部分驱动状态更新早于getifaddrs，保留wpa_supplicant上报的地址。 */
+        copyStatus("ip_address", info.ip_address);
+    }
+
+    info.gateway = getGatewayByInterface("wlan0");
+
+    std::ifstream resolvFile("/etc/resolv.conf");
+    std::string line;
+    while (std::getline(resolvFile, line))
+    {
+        std::istringstream stream(line);
+        std::string keyword;
+        std::string address;
+        if (stream >> keyword >> address && keyword == "nameserver")
+        {
+            struct in_addr parsed;
+            if (inet_pton(AF_INET, address.c_str(), &parsed) == 1)
+            {
+                info.dns = address;
+                break;
+            }
+        }
+    }
+
+    /* STATUS命令可执行即认为查询成功；未连接通过connected=false明确表达。 */
+    return state != statusInfo.end();
 }
 bool CWifiManager::disconnectWifi() {
     m_autoReconnectEnabled.store(false);
@@ -1341,7 +1612,8 @@ std::string generateWpaConfContent(const ::Network::WifiStaConncet_S& config) {
             }
             else if (config.pairwise == "AUTO")
             {
-                // 自动协商，不限制算法
+                /* 不写proto/pairwise/group，由wpa_supplicant按AP能力自动协商。 */
+                dlog_info("[WiFi] WPA/WPA2 Personal启用自动加密协商");
             }
             else if (config.pairwise == "CCMP")
             {

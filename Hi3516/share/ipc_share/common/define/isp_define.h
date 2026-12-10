@@ -3,7 +3,7 @@
  * @Author       : cyc
  * @Date         : 2025-06-13 10:47:06
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-15 15:39:07
+ * @LastEditTime : 2026-11-19 11:18:35
  * @Description  : 图像配置相关定义
  */
 
@@ -544,7 +544,9 @@ namespace ISP
         bFillLightExp(false),
         enLightMode(AUTO_LIGHT_BRIGHT)
         {   
-
+            /* 首次启动和恢复默认后，开始时间默认 00:00:00；结束时间保留 1 秒，
+             * 保证切定时模式时区间非空能通过校验，且几乎全天按白天运行。 */
+            stEndTime.nSecond = 1;
         }
 
          /* 重载运算符 */

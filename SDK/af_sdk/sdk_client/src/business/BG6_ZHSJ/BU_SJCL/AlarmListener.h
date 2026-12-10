@@ -53,8 +53,19 @@ public:
      */
     void ForceReconnect()
     {
-        std::lock_guard<std::mutex> lk(m_stClientMutex);
-        if (m_pClient) m_pClient->stop();
+        /* 同步 stop() 可能被在飞请求的 socket_mutex_ 卡死，改异步执行 */
+        std::shared_ptr<httplib::Client> pClientToStop;
+        {
+            std::unique_lock<std::timed_mutex> lk(m_stClientMutex, std::defer_lock);
+            if (lk.try_lock_for(std::chrono::milliseconds(500)))
+            {
+                pClientToStop = m_pClient;
+            }
+        }
+        if (pClientToStop)
+        {
+            std::thread([pClientToStop]() { pClientToStop->stop(); }).detach();
+        }
     }
 
     /**
@@ -113,7 +124,7 @@ private:
     void* m_hUser = nullptr; /* For callback identification */
 
     std::shared_ptr<httplib::Client> m_pClient;
-    std::mutex m_stClientMutex;          /* 保护 m_pClient 的跨线程访问 */
+    std::timed_mutex m_stClientMutex;       /* 保护 m_pClient 的跨线程访问；timed 支持 Stop() 的有界尝试 */
     std::thread m_stThread;
     std::atomic<bool> m_bRunning{false};
 
@@ -139,6 +150,7 @@ private:
     std::atomic<bool> m_bHealthMonitorRunning{false};
     std::atomic<int> m_nReconnectCount{0};     /* 连接尝试次数（用于诊断） */
     std::atomic<bool> m_bAlarmLoopExited{false}; /* AlarmLoop 退出标记：用于 Stop() 判断是否可以安全 join */
+    std::atomic<bool> m_bHealthMonitorExited{false}; /* HealthMonitorLoop 退出标记：Stop() 有界 join 用 */
 
     /* 会话过期回调开关：Stop() 置 false，StartListen() 置 true。
      * 防止监听线程在会话对象（回调捕获的是 CUserSession 裸 this）已销毁后仍回调。 */

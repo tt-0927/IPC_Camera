@@ -6,8 +6,12 @@
 #include "ServerModule.h"
 #include "SessionModule.h"
 #include "RouteModule.h"
+#ifndef BU_SJCL_EXCLUDE
 #include "AlarmModule.h"
+#endif
+#ifndef BG6_ZHSJ_EXCLUDE
 #include "BG6_ZHSJ/DiscoveryResponder.h"
+#endif
 #include "NetSdkLog.h"
 
 // 全局设备名称变量，供SDKConvert使用
@@ -32,7 +36,9 @@ CNetTVSDKServerImpl::CNetTVSDKServerImpl()
     m_pServerModule = std::make_unique<CServerModule>();
     m_pSessionModule = std::make_unique<CSessionModule>();
     m_pRouteModule = std::make_unique<CRouteModule>();
+#ifndef BU_SJCL_EXCLUDE
     m_pAlarmModule = std::make_unique<CAlarmModule>(m_pSessionModule.get());
+#endif
 
     NETSDK_LOG_MESSAGE_DEBUG("CNetTVSDKServerImpl: All modules created");
 }
@@ -206,7 +212,12 @@ BOOL CNetTVSDKServerImpl::DoPushAlarmInfo(NET_Alarmer_S* pAlarmer,
         return FALSE;
     }
 
+#ifndef BU_SJCL_EXCLUDE
     return m_pAlarmModule->PushAlarmInfo(pAlarmer, nCommand, pAlarmInfo, nBufLen);
+#else
+    (void)pAlarmer; (void)nCommand; (void)pAlarmInfo; (void)nBufLen;
+    return FALSE;  /* BU_SJCL 已裁剪：报警转发不可用 */
+#endif
 }
 
 BOOL CNetTVSDKServerImpl::DoPushChannelStatusInfo(NET_ChannelInfo_S* pChannelInfo)
@@ -217,7 +228,12 @@ BOOL CNetTVSDKServerImpl::DoPushChannelStatusInfo(NET_ChannelInfo_S* pChannelInf
         return FALSE;
     }
 
+#ifndef BU_SJCL_EXCLUDE
     return m_pAlarmModule->PushChannelStatusInfo(pChannelInfo);
+#else
+    (void)pChannelInfo;
+    return FALSE;  /* BU_SJCL 已裁剪：通道状态转发不可用 */
+#endif
 }
 
 BOOL CNetTVSDKServerImpl::DoRegisterCb_GetDiscoveryDeviceInfo(
@@ -239,6 +255,7 @@ BOOL CNetTVSDKServerImpl::DoDiscoveryStart(const CHAR* pstrInterfaceName)
         NETSDK_LOG_MESSAGE_ERROR("DiscoveryStart: callback not registered");
         return FALSE;
     }
+#ifndef BG6_ZHSJ_EXCLUDE
     if (m_pDiscoveryResponder && m_pDiscoveryResponder->is_running()) {
         return TRUE;  /* already running */
     }
@@ -274,14 +291,20 @@ BOOL CNetTVSDKServerImpl::DoDiscoveryStart(const CHAR* pstrInterfaceName)
 
     NETSDK_LOG_MESSAGE_INFO("Discovery started on iface[%s]", pstrInterfaceName);
     return TRUE;
+#else
+    (void)pstrInterfaceName;
+    return FALSE;  /* BG6_ZHSJ 已裁剪：设备发现不可用 */
+#endif
 }
 
 BOOL CNetTVSDKServerImpl::DoDiscoveryStop()
 {
+#ifndef BG6_ZHSJ_EXCLUDE
     if (m_pDiscoveryResponder) {
         m_pDiscoveryResponder->stop();
         m_pDiscoveryResponder.reset();
         NETSDK_LOG_MESSAGE_INFO("Discovery stopped");
     }
+#endif
     return TRUE;
 }

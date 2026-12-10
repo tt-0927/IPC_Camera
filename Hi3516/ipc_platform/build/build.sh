@@ -14,6 +14,9 @@ set -e
 
 # 使用getopt来处理长选项
 # :前面的需要带参数, 没有的不需要带参数
+# 语言类型选项已废弃（2026-11-23）：默认中文，语言切换走网页 4009 运行时配置。
+# 原 getopt 串含 lang:, 与 all-lang 选项，如需恢复：
+# -l target:,build:,device:,sensor:,project:,packet_type:,extra:,version:,lang:,clean,all,help,strip,packet,img,autofile,all-focal,all-project,all-lang,batch-itc-models,daily,copyright
 if ! ARGS=$(getopt -o m:b:s:d:e:v:t:cahpi -l target:,build:,device:,sensor:,project:,packet_type:,extra:,version:,clean,all,help,strip,packet,img,autofile,all-focal,all-project,batch-itc-models,daily,copyright -n "$0" -- "$@"); then
     error "选项和参数解析失败"
     error "查看帮助说明：./build.sh -h/--help"
@@ -63,10 +66,18 @@ DID_SET=false
 ALL_FOCAL_MODE=false
 # 是否打包所有项目类型
 ALL_PROJECT_MODE=false
+# 是否打包所有语言类型（语言选项已废弃，默认中文，切换走 4009 运行时配置）
+# ALL_LANG_MODE=false
+# 是否通过 --lang 显式指定语言（与 --all-lang 互斥）
+# LANG_SET=false
+# --lang 的参数值（互斥校验通过后再写入本地文件）
+# LANG_ARG=""
 # 是否追加日期序号后缀（小迭代构建）
 DAILY_MODE=false
 # 是否启用软著打包模式
 COPYRIGHT_MODE=false
+# 语言类型由 path.conf 提供：本地文件(language.txt)或默认"中英文"
+# LANGUAGE_TYPE=""
 
 # 解析选项
 while true; do
@@ -143,6 +154,10 @@ while true; do
         ALL_PROJECT_MODE=true
         shift
         ;;
+    # --all-lang) # 语言选项已废弃，默认中文，切换走 4009 运行时配置
+    #     ALL_LANG_MODE=true
+    #     shift
+    #     ;;
     --batch-itc-models)
         BATCH_ITC_MODE=true
         shift
@@ -155,6 +170,13 @@ while true; do
         COPYRIGHT_MODE=true
         shift
         ;;
+    # --lang) # --lang 设置语言类型(中英文、外贸英文通用)，提前设置后打包自动使用（选项已废弃）
+    #     # 先记录参数值，互斥校验通过后再写入本地文件，
+    #     # 避免 --lang 与 --all-lang 同用时把本地配置改成脏值
+    #     LANG_SET=true
+    #     LANG_ARG="$2"
+    #     shift 2
+    #     ;;
     --)
         shift
         break
@@ -166,12 +188,35 @@ while true; do
     esac
 done
 
+# 序号快捷输入展开：-d/-s/--project 支持传 -h 列表中的编号，
+# 如 -d 1 等价 -d TV-3852T；未设置的维度取本地文件值（非数字，原样通过）
+# （原支持 --lang 编号展开，语言选项已废弃）
+DEVICE_TYPE=$(expand_index_input "$DEVICE_TYPE" "${DEVICE_TYPES[@]}")
+SENSOR_TYPE=$(expand_index_input "$SENSOR_TYPE" "${SENSOR_TYPES[@]}")
+PROJECT_TYPE=$(expand_index_input "$PROJECT_TYPE" "${PROJECT_TYPES[@]}")
+# if [ "$LANG_SET" = true ]; then
+#     LANG_ARG=$(expand_index_input "$LANG_ARG" "${LANGUAGE_TYPES[@]}")
+# fi
+
+# --lang 指定单语言，--all-lang 展开全部语言类型，两者互斥（语言选项已废弃）
+# if [ "$LANG_SET" = true ] && [ "$ALL_LANG_MODE" = true ]; then
+#     error "--lang 与 --all-lang 不能同时使用：--lang 指定单一语言，--all-lang 自动展开所有语言类型"
+#     exit 1
+# fi
+
+# 互斥校验通过后再写入本地语言文件（语言选项已废弃）
+# if [ "$LANG_SET" = true ]; then
+#     set_language_type "$LANG_ARG"
+#     DID_SET=true
+# fi
+
 # 帮助说明
 if [ "$HELP_MODE" = true ]; then
     display_help
     list_device_types
     list_sensor_types
     list_project_types
+    # list_language_types # 语言选项已废弃，默认中文
     display_current_config
     exit 0
 fi
@@ -185,6 +230,8 @@ if [ "$CLEAN_MODE" = true ]; then
     rm -rf "$LOCAL_SENSOR_FILE"
     # 删除本地项目类型文件
     rm -rf "$LOCAL_PROJECT_FILE"
+    # 删除本地语言类型文件（语言选项已废弃）
+    # rm -rf "$LOCAL_LANGUAGE_FILE"
     info "成功清除所有临时文件"
     exit 0
 fi
@@ -206,14 +253,18 @@ if [ "$BATCH_ITC_MODE" = true ]; then
     fi
 
     BATCH_DEVICES=("TV-3852HL" "TV-3852TL" "TV-3852TLW" "TV-3852TL4G")
-    BATCH_SENSORS=("sc533hai-f2_8mm" "sc533hai-f4mm" "sc533hai-f4mm" "sc533hai-f4mm")
     BATCH_PROJECT="itc"
     BATCH_OUTPUT_LINES=()
 
     info "============> 开始批量编译四款 ITC 设备 <============"
     for index in "${!BATCH_DEVICES[@]}"; do
         batch_device="${BATCH_DEVICES[$index]}"
-        batch_sensor="${BATCH_SENSORS[$index]}"
+        # 镜头型号从设备镜头映射表取第一个非 sc500ai 项，避免脚本里重复维护
+        batch_sensor=$(get_device_batch_sensor_type "$batch_device")
+        if [ $? -ne 0 ] || [ -z "$batch_sensor" ]; then
+            error "批量编译：设备 $batch_device 在镜头映射表中没有可打包的镜头（sc500ai 遗留配置不参与批量）"
+            exit 1
+        fi
         batch_args=(-i -d "$batch_device" -s "$batch_sensor" --project "$BATCH_PROJECT" -b "$BUILD_MODE" -t "$PACKET_TYPE")
         batch_marker=$(mktemp /tmp/build-batch-output.XXXXXX)
 
@@ -279,107 +330,109 @@ if [ "$BATCH_ITC_MODE" = true ]; then
 fi
 
 
-# 生成设备型号
-if [ "$DEVICE_MODE" = true ]; then
-    set_device_type "$DEVICE_TYPE"
-
-    # 设备型号写入校验：型号文件未正确落盘时直接退出，避免后续步骤在同一命令中被静默跳过
-    if [ ! -f "$LOCAL_DEVICE_FILE" ] || [ "$(cat "$LOCAL_DEVICE_FILE")" != "$DEVICE_TYPE" ]; then
-        error "设备型号写入失败：$LOCAL_DEVICE_FILE"
-        exit 1
+# 设置设备型号与镜头型号
+# -d 与 -s 一起或单独设置时，先完成单项与组合校验，全部合法后再写本地文件，
+# 避免非法组合写一半（设备已更新、镜头还是旧值）留下脏配置；
+# 单独设置时，未设置的维度取本地文件现值（path.conf 已读入对应变量）
+if [ "$DEVICE_MODE" = true ] || [ "$SENSOR_MODE" = true ]; then
+    if [ "$DEVICE_MODE" = true ]; then
+        check_device_type "$DEVICE_TYPE" || exit 1
+    fi
+    if [ "$SENSOR_MODE" = true ]; then
+        check_sensor_type "$SENSOR_TYPE" || exit 1
+    fi
+    # 设备与镜头都有值时校验组合；首次配置另一维度为空，跳过组合校验
+    if [ -n "$DEVICE_TYPE" ] && [ -n "$SENSOR_TYPE" ]; then
+        check_device_sensor_pair "$DEVICE_TYPE" "$SENSOR_TYPE" || exit 1
     fi
 
-    # 切换 hi3516cv610 固件分支
-    # TV-3852TL4G、TV-3852TLW 使用对应分支，其他型号统一使用 TV-3852T 分支
-    # 注意：仅当固件目录自身是 git 仓库时才切换分支。否则 git 会向上找到父仓库（IPC_Camera），
-    #      导致误切整个项目的主仓库分支；切换过程中的失败只告警，不阻断后续编译参数写入。
-    FIRMWARE_PATH="${PROJECT_ROOT_PATH}/hi3516cv610"
-    if [ -e "$FIRMWARE_PATH/.git" ]; then
-        # 放入子 shell 并关闭 errexit：分支切换与编译参数设置互不牵连，且不会污染当前工作目录
-        (
-            set +e
-            info "检查固件分支..."
-
-            # 硬校验：git 解析出的仓库顶层必须就是固件目录本身，
-            # 否则说明 git 向上回退到了父仓库（IPC_Camera），此时绝不能执行任何切换动作
-            FIRMWARE_ROOT=$(git -C "$FIRMWARE_PATH" rev-parse --show-toplevel 2>/dev/null)
-            FIRMWARE_REAL=$(cd "$FIRMWARE_PATH" && pwd -P)
-            if [ "$FIRMWARE_ROOT" != "$FIRMWARE_REAL" ]; then
-                warn "固件目录不是独立 git 仓库（git 顶层：${FIRMWARE_ROOT:-无}），跳过分支切换"
-                exit 0
-            fi
-
-            # 确定目标分支
-            case "$DEVICE_TYPE" in
-            TV-3852TL4G)
-                TARGET_BRANCH="TV-3852TL4G-00S"
-                ;;
-            TV-3852TLW)
-                TARGET_BRANCH="TV-3852TLW-00S"
-                ;;
-            TV-3852TL)
-                TARGET_BRANCH="TV-3852TL"
-                ;;
-            TV-3852HL)
-                TARGET_BRANCH="TV-3852TL"
-                ;;
-            *)
-                TARGET_BRANCH="TV-3852T"
-                ;;
-            esac
-
-            REMOTE_NAME=$(git -C "$FIRMWARE_PATH" remote | head -n1)
-            CURRENT_BRANCH=$(git -C "$FIRMWARE_PATH" symbolic-ref --short HEAD 2>/dev/null)
-
-            if [ -z "$REMOTE_NAME" ]; then
-                warn "固件仓库未配置远程源，跳过分支切换（当前分支：${CURRENT_BRANCH:-未知}）"
-            elif [ "$CURRENT_BRANCH" = "$TARGET_BRANCH" ]; then
-                info "当前已在分支 '$TARGET_BRANCH' 上，拉取最新代码..."
-                git -C "$FIRMWARE_PATH" pull || warn "固件仓库拉取失败，忽略并继续"
-            elif git -C "$FIRMWARE_PATH" show-ref --verify --quiet "refs/remotes/${REMOTE_NAME}/${TARGET_BRANCH}"; then
-                info "当前分支为 '${CURRENT_BRANCH:-未知}'，切换到 '$TARGET_BRANCH'"
-                if ! git -C "$FIRMWARE_PATH" show-ref --verify --quiet "refs/heads/${TARGET_BRANCH}"; then
-                    git -C "$FIRMWARE_PATH" branch --track "$TARGET_BRANCH" "${REMOTE_NAME}/${TARGET_BRANCH}" \
-                        || warn "创建本地分支 '$TARGET_BRANCH' 失败，忽略并继续"
-                fi
-                if git -C "$FIRMWARE_PATH" checkout "$TARGET_BRANCH"; then
-                    git -C "$FIRMWARE_PATH" pull || warn "固件仓库拉取失败，忽略并继续"
-                    info "已切换到分支 '$TARGET_BRANCH' 并更新代码"
-                else
-                    warn "切换固件分支 '$TARGET_BRANCH' 失败，忽略并继续"
-                fi
-            else
-                warn "远程分支 '${REMOTE_NAME}/${TARGET_BRANCH}' 不存在，跳过分支切换"
-            fi
-
-            exit 0
-        )
-    else
-        warn "固件目录不是 git 仓库: $FIRMWARE_PATH，跳过分支切换"
+    # 校验全部通过，写入本地文件
+    if [ "$DEVICE_MODE" = true ]; then
+        write_device_type "$DEVICE_TYPE"
+        DID_SET=true
     fi
-
-    DID_SET=true
+    if [ "$SENSOR_MODE" = true ]; then
+        write_sensor_type "$SENSOR_TYPE"
+        DID_SET=true
+    fi
 fi
 
-# 生成镜头型号
-if [ "$SENSOR_MODE" = true ]; then
-    set_sensor_type "$SENSOR_TYPE"
-    # 镜头型号写入校验
-    if [ ! -f "$LOCAL_SENSOR_FILE" ] || [ "$(cat "$LOCAL_SENSOR_FILE")" != "$SENSOR_TYPE" ]; then
-        error "镜头型号写入失败：$LOCAL_SENSOR_FILE"
-        exit 1
-    fi
-    DID_SET=true
-fi
+# 按设备型号切换 hi3516cv610 固件仓库分支
+# TV-3852TL4G、TV-3852TLW 使用对应专属分支，TV-3852TL/TV-3852HL 共用 TV-3852TL 分支，
+# 其他型号统一使用 TV-3852T 分支；固件仓库不存在时告警跳过（本地开发机未克隆固件仓库）
+# git 操作放在子 shell 中：失败时不把主脚本工作目录留在固件仓库里
+# if [ "$DEVICE_MODE" = true ]; then
+#     FIRMWARE_PATH="${PROJECT_ROOT_PATH}/hi3516cv610"
+#     if [[ -d "$FIRMWARE_PATH" ]]; then
+#         info "检查固件分支..."
+#         (
+#             cd "$FIRMWARE_PATH" || exit 1
+
+#             # 确定目标分支
+#             case "$DEVICE_TYPE" in
+#             TV-3852TL4G)
+#                 TARGET_BRANCH="TV-3852TL4G-00S"
+#                 ;;
+#             TV-3852TLW)
+#                 TARGET_BRANCH="TV-3852TLW-00S"
+#                 ;;
+#             TV-3852TL)
+#                 TARGET_BRANCH="TV-3852TL"
+#                 ;;
+#             TV-3852HL)
+#                 TARGET_BRANCH="TV-3852TL"
+#                 ;;
+#             *)
+#                 TARGET_BRANCH="TV-3852T"
+#                 ;;
+#             esac
+
+#             # 获取远程源名称（取第一个）
+#             REMOTE_NAME=$(git remote | head -n1)
+#             if [[ -z "$REMOTE_NAME" ]]; then
+#                 error "hi3516cv610 仓库未配置远程源"
+#                 exit 1
+#             fi
+
+#             # 获取当前分支名
+#             CURRENT_BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+
+#             if [[ "$CURRENT_BRANCH" != "$TARGET_BRANCH" ]]; then
+#                 info "当前分支为 '$CURRENT_BRANCH'，需要切换到 '$TARGET_BRANCH'"
+
+#                 # 检查本地分支是否存在
+#                 if ! git show-ref --verify --quiet "refs/heads/${TARGET_BRANCH}"; then
+#                     info "本地分支 '$TARGET_BRANCH' 不存在，从远程创建..."
+
+#                     # 检查远程分支是否存在
+#                     if ! git show-ref --verify --quiet "refs/remotes/${REMOTE_NAME}/${TARGET_BRANCH}"; then
+#                         error "远程分支 '${REMOTE_NAME}/${TARGET_BRANCH}' 不存在，请先在固件仓库创建"
+#                         exit 1
+#                     fi
+
+#                     # 创建本地分支并跟踪远程分支
+#                     git branch --track "$TARGET_BRANCH" "${REMOTE_NAME}/${TARGET_BRANCH}"
+#                     info "已创建本地分支 '$TARGET_BRANCH' 并跟踪 '${REMOTE_NAME}/${TARGET_BRANCH}'"
+#                 fi
+
+#                 # 切换分支并拉取最新代码（显式指定远程和分支，
+#                 # 本地已存在的分支可能没有 upstream 跟踪，裸 git pull 会失败）
+#                 git checkout "$TARGET_BRANCH"
+#                 git pull "$REMOTE_NAME" "$TARGET_BRANCH"
+#                 info "已切换到分支 '$TARGET_BRANCH' 并更新代码"
+#             else
+#                 info "当前已在分支 '$TARGET_BRANCH' 上，拉取最新代码..."
+#                 git pull "$REMOTE_NAME" "$TARGET_BRANCH"
+#             fi
+#         )
+#     else
+#         warn "固件目录不存在: $FIRMWARE_PATH，跳过分支切换"
+#     fi
+# fi
 
 # 生成项目类型
 if [ "$PROJECT_MODE" = true ]; then
     set_project_type "$PROJECT_TYPE"
-    # 项目类型写入校验
-    if [ ! -f "$LOCAL_PROJECT_FILE" ] || [ "$(cat "$LOCAL_PROJECT_FILE")" != "$PROJECT_TYPE" ]; then
-        error "项目类型写入失败：$LOCAL_PROJECT_FILE"
-        exit 1
-    fi
     DID_SET=true
 fi
 
@@ -405,10 +458,15 @@ check_project_file
 # 检查编译类型是否有效的函数
 check_buile_type "$BUILD_MODE"
 
+# 检查语言类型（语言选项已废弃，语言固定中文）
+# check_language_type "$LANGUAGE_TYPE"
+
 # 组合打包时实际使用的镜头型号列表
 PACKAGE_SENSOR_TYPES=()
 # 组合打包时实际使用的项目类型列表
 PACKAGE_PROJECT_TYPES=()
+# 组合打包时实际使用的语言类型列表
+PACKAGE_LANGUAGE_TYPES=()
 # 本次成功生成的升级包文件列表
 PACKET_OUTPUT_FILES=()
 # 本次成功生成的固件包文件列表
@@ -417,13 +475,13 @@ IMAGE_OUTPUT_FILES=()
 # ============================================================
 # 函数：根据镜头型号生成包名中的镜头标识
 # 参数：$1 - 镜头型号
-# 输出：用于包名的镜头标识
+# 输出：用于包名的镜头标识（533hai 取焦距，f2_8mm 显示为 f2.8mm）
 # ============================================================
 get_package_sensor_name() {
     local sensor_type=$1
 
     if [[ "$sensor_type" == *"533hai"* && "$sensor_type" =~ (f[0-9_]+mm) ]]; then
-        echo "${BASH_REMATCH[1]}"
+        normalize_focal_label "${BASH_REMATCH[1]}"
         return 0
     fi
 
@@ -466,21 +524,23 @@ get_packet_type_label() {
 
 # ============================================================
 # 函数：记录单次升级包输出文件
-# 参数：$1 - 镜头型号；$2 - 项目类型
+# 参数：$1 - 镜头型号；$2 - 项目类型；$3 - 语言类型
 # ============================================================
 record_packet_outputs() {
     local sensor_type=$1
     local project_type=$2
+    local language_type=$3
     local chip_type="Hi3516CV610-20S"
-    local language_type="中文"
     local software_type="升级包"
     local sensor_name
+    local version_label
     local type_label
     local software_name
 
     sensor_name=$(get_package_sensor_name "$sensor_type")
+    version_label=$(convert_version_to_short "$VERSION_NUM")
     type_label=$(get_packet_type_label "$PACKET_TYPE")
-    software_name="${DEVICE_TYPE}-${chip_type}-${sensor_name}${type_label}-${VERSION_NUM}-${language_type}-${software_type}-${project_type}"
+    software_name="${DEVICE_TYPE}-${chip_type}-${sensor_name}${type_label}-${version_label}-${language_type}-${software_type}-${project_type}"
 
     # 软著模式：用软著前缀包裹文件名
     if [ "$COPYRIGHT_MODE" = true ]; then
@@ -497,19 +557,21 @@ record_packet_outputs() {
 
 # ============================================================
 # 函数：记录单次固件包输出文件
-# 参数：$1 - 镜头型号；$2 - 项目类型
+# 参数：$1 - 镜头型号；$2 - 项目类型；$3 - 语言类型
 # ============================================================
 record_image_outputs() {
     local sensor_type=$1
     local project_type=$2
+    local language_type=$3
     local chip_type="Hi3516CV610-20S"
-    local language_type="中文"
     local software_type="固件包"
     local sensor_name
+    local version_label
     local software_name
 
     sensor_name=$(get_package_sensor_name "$sensor_type")
-    software_name="${DEVICE_TYPE}-${chip_type}-${sensor_name}-${VERSION_NUM}-${language_type}-${software_type}-${project_type}"
+    version_label=$(convert_version_to_short "$VERSION_NUM")
+    software_name="${DEVICE_TYPE}-${chip_type}-${sensor_name}-${version_label}-${language_type}-${software_type}-${project_type}"
 
     # 软著模式：用软著前缀包裹文件名
     if [ "$COPYRIGHT_MODE" = true ]; then
@@ -549,66 +611,73 @@ print_generated_outputs() {
 
 # ============================================================
 # 函数：生成组合打包列表
-# 说明：根据 --all-focal 和 --all-project 展开镜头焦距与项目类型
+# 说明：根据 --all-focal、--all-project、--all-lang 展开
+#       镜头、项目类型、语言类型三个维度
 # ============================================================
 prepare_package_matrix() {
-    local focal_lengths
-    local sensor_model
-    local focal
+    local device_sensors
+    local sensor_type_item
 
-    check_device_type "$DEVICE_TYPE"
-    check_sensor_type "$SENSOR_TYPE"
-    check_project_type "$PROJECT_TYPE"
+    check_device_type "$DEVICE_TYPE" || exit 1
+    check_sensor_type "$SENSOR_TYPE" || exit 1
+    check_project_type "$PROJECT_TYPE" || exit 1
+    # 所有打包路径统一校验设备-镜头组合，
+    # 覆盖不带 -d/-s 直接读本地文件的场景
+    check_device_sensor_pair "$DEVICE_TYPE" "$SENSOR_TYPE" || exit 1
 
     PACKAGE_SENSOR_TYPES=("$SENSOR_TYPE")
     if [ "$ALL_FOCAL_MODE" = true ]; then
-        # 从设备焦距映射表获取当前型号支持的焦距列表
-        focal_lengths=$(get_device_focal_lengths "$DEVICE_TYPE")
-        if [ $? -ne 0 ] || [ -z "$focal_lengths" ]; then
-            error "设备型号 $DEVICE_TYPE 未配置焦距映射表，无法使用 --all-focal"
+        # sc500ai 为遗留配置，只允许 TV-3852T 手动单打，不参与焦距展开
+        if is_legacy_sensor "$SENSOR_TYPE"; then
+            error "镜头 $SENSOR_TYPE 为遗留配置，仅支持 TV-3852T 手动单独打包，不能使用 --all-focal"
             exit 1
         fi
 
-        # 从设备传感器映射表获取对应的传感器型号
-        sensor_model=$(get_device_sensor_model "$DEVICE_TYPE")
-        if [ $? -ne 0 ] || [ -z "$sensor_model" ]; then
-            error "设备型号 $DEVICE_TYPE 未配置传感器型号映射表"
+        # 从设备镜头映射表展开该型号支持的全部镜头（排除 sc500ai 遗留项）
+        device_sensors=$(get_device_sensor_types "$DEVICE_TYPE")
+        if [ $? -ne 0 ] || [ -z "$device_sensors" ]; then
+            error "设备型号 $DEVICE_TYPE 未配置镜头映射表，无法使用 --all-focal"
             exit 1
         fi
 
-        # 校验当前镜头型号与设备映射是否匹配
-        local current_model="${SENSOR_TYPE%%-*}"
-        if [ "$current_model" != "$sensor_model" ]; then
-            error "当前镜头型号 $SENSOR_TYPE 与设备 $DEVICE_TYPE 的传感器型号 $sensor_model 不匹配"
-            exit 1
-        fi
-
-        # 按设备映射的焦距列表展开传感器型号
         PACKAGE_SENSOR_TYPES=()
-        for focal in $focal_lengths; do
-            PACKAGE_SENSOR_TYPES+=("${sensor_model}-${focal}")
+        for sensor_type_item in $device_sensors; do
+            if is_legacy_sensor "$sensor_type_item"; then
+                continue
+            fi
+            PACKAGE_SENSOR_TYPES+=("$sensor_type_item")
         done
 
-        info "--all-focal: 设备 $DEVICE_TYPE 将打包 ${#PACKAGE_SENSOR_TYPES[@]} 个焦距: ${PACKAGE_SENSOR_TYPES[*]}"
+        info "--all-focal: 设备 $DEVICE_TYPE 将打包 ${#PACKAGE_SENSOR_TYPES[@]} 个镜头: ${PACKAGE_SENSOR_TYPES[*]}"
     fi
 
     PACKAGE_PROJECT_TYPES=("$PROJECT_TYPE")
     if [ "$ALL_PROJECT_MODE" = true ]; then
         PACKAGE_PROJECT_TYPES=("${PROJECT_TYPES[@]}")
     fi
+
+    # 包名语言段按型号取：TV-3852H/TV-3852T 为"中英文"，其他型号为"中文"
+    PACKAGE_LANGUAGE_TYPES=("$(get_package_language_by_device "$DEVICE_TYPE")")
+    # if [ "$ALL_LANG_MODE" = true ]; then # 语言选项已废弃，语言固定中文
+    #     PACKAGE_LANGUAGE_TYPES=("${LANGUAGE_TYPES[@]}")
+    #     info "--all-lang: 将打包 ${#PACKAGE_LANGUAGE_TYPES[@]} 种语言: ${PACKAGE_LANGUAGE_TYPES[*]}"
+    # fi
 }
 
 # ============================================================
 # 函数：执行单个升级包打包
-# 参数：$1 - 镜头型号；$2 - 项目类型
+# 参数：$1 - 镜头型号；$2 - 项目类型；$3 - 语言类型
+# 说明：语言类型固定中文（选项已废弃），仅用于包名与日志展示；
+#       下层 make_packet.sh 不再接收 --lang
 # ============================================================
 run_make_packet() {
     local sensor_type=$1
     local project_type=$2
+    local language_type=$3
 
     (
         cd "$BUILD_ROOT_PATH"/pack/
-        info "============> 打包升级包: ${sensor_type} / ${project_type} <============"
+        info "============> 打包升级包: ${sensor_type} / ${project_type} / ${language_type} <============"
         make_packet_args=(--version "$VERSION_NUM" -d "$DEVICE_TYPE" -s "$sensor_type" -b "$BUILD_MODE" -t "$PACKET_TYPE" --project "$project_type")
 
         if [ "$AUTOFILE_MODE" = true ]; then
@@ -619,25 +688,28 @@ run_make_packet() {
         fi
         echo "${make_packet_args[@]}"
         if ! ./make_packet.sh "${make_packet_args[@]}"; then
-            error "升级包编译失败: ${sensor_type} / ${project_type}"
+            error "升级包编译失败: ${sensor_type} / ${project_type} / ${language_type}"
             exit 1
         fi
-        info "打包升级包成功: ${sensor_type} / ${project_type}, 执行文件生成在[$OUTPUT_DIR_NAME/packet]"
+        info "打包升级包成功: ${sensor_type} / ${project_type} / ${language_type}, 执行文件生成在[$OUTPUT_DIR_NAME/packet]"
     )
-    record_packet_outputs "$sensor_type" "$project_type"
+    record_packet_outputs "$sensor_type" "$project_type" "$language_type"
 }
 
 # ============================================================
 # 函数：执行单个固件打包
-# 参数：$1 - 镜头型号；$2 - 项目类型
+# 参数：$1 - 镜头型号；$2 - 项目类型；$3 - 语言类型
+# 说明：语言类型固定中文（选项已废弃），仅用于包名与日志展示；
+#       下层 make_image.sh 不再接收 --lang
 # ============================================================
 run_make_image() {
     local sensor_type=$1
     local project_type=$2
+    local language_type=$3
 
     (
         cd "$BUILD_ROOT_PATH"/image/
-        info "============> 打包固件: ${sensor_type} / ${project_type} <============"
+        info "============> 打包固件: ${sensor_type} / ${project_type} / ${language_type} <============"
         make_image_args=(--version "$VERSION_NUM" -d "$DEVICE_TYPE" -s "$sensor_type" --project "$project_type")
 
         if [ "$AUTOFILE_MODE" = true ]; then
@@ -648,26 +720,29 @@ run_make_image() {
         fi
         echo "${make_image_args[@]}"
         if ! ./make_image.sh "${make_image_args[@]}"; then
-            error "打包固件失败: ${sensor_type} / ${project_type}"
+            error "打包固件失败: ${sensor_type} / ${project_type} / ${language_type}"
             exit 1
         fi
-        info "打包固件成功: ${sensor_type} / ${project_type}, 执行文件生成在[$OUTPUT_DIR_NAME/image]"
+        info "打包固件成功: ${sensor_type} / ${project_type} / ${language_type}, 执行文件生成在[$OUTPUT_DIR_NAME/image]"
     )
-    record_image_outputs "$sensor_type" "$project_type"
+    record_image_outputs "$sensor_type" "$project_type" "$language_type"
 }
 
 # ============================================================
 # 函数：按组合打包升级包
-# 说明：支持 --all-focal 与 --all-project 同时展开
+# 说明：支持 --all-focal、--all-project、--all-lang 同时展开
 # ============================================================
 run_packet_matrix() {
     local sensor_type
     local project_type
+    local language_type
 
     prepare_package_matrix
     for sensor_type in "${PACKAGE_SENSOR_TYPES[@]}"; do
         for project_type in "${PACKAGE_PROJECT_TYPES[@]}"; do
-            run_make_packet "$sensor_type" "$project_type"
+            for language_type in "${PACKAGE_LANGUAGE_TYPES[@]}"; do
+                run_make_packet "$sensor_type" "$project_type" "$language_type"
+            done
         done
     done
     print_generated_outputs
@@ -675,17 +750,21 @@ run_packet_matrix() {
 
 # ============================================================
 # 函数：按组合打包固件
-# 说明：每个组合先生成升级内容，再生成对应固件
+# 说明：每个组合先生成升级内容，再生成对应固件；
+#       支持 --all-focal、--all-project、--all-lang 同时展开
 # ============================================================
 run_image_matrix() {
     local sensor_type
     local project_type
+    local language_type
 
     prepare_package_matrix
     for sensor_type in "${PACKAGE_SENSOR_TYPES[@]}"; do
         for project_type in "${PACKAGE_PROJECT_TYPES[@]}"; do
-            run_make_packet "$sensor_type" "$project_type"
-            run_make_image "$sensor_type" "$project_type"
+            for language_type in "${PACKAGE_LANGUAGE_TYPES[@]}"; do
+                run_make_packet "$sensor_type" "$project_type" "$language_type"
+                run_make_image "$sensor_type" "$project_type" "$language_type"
+            done
         done
     done
     print_generated_outputs

@@ -28,7 +28,7 @@
 
 ## IQ 映射
 
-RV1126B 的夜间画面始终采用全彩 IQ，不存在独立低照/黑白 IQ。共享运行场景与 RK 场景的映射固定如下：
+白光-only机型没有独立低照/黑白 IQ，各运行场景使用全彩 `normal/day`：
 
 | 共享运行场景 | RK IQ 场景 | 灯光目标 |
 | --- | --- | --- |
@@ -36,7 +36,16 @@ RV1126B 的夜间画面始终采用全彩 IQ，不存在独立低照/黑白 IQ�
 | `NIGHT_WHITE` | `normal/day` | 按配置开启白光 |
 | `NIGHT_LIGHT_OFF` | `normal/day` | 关闭白光 |
 
-因此即使用户在夜间关闭白光，系统仍停留在 `normal/day` 全彩 IQ；禁止切换至 `normal/night`。
+TV-3882H 使用专用 IQ 子场景映射；白光夜间使用 JSON 中的 `normal/light`，其余夜间场景保持 `normal/night`：
+
+| 共享运行场景 | RK IQ 场景 | 灯光目标 |
+| --- | --- | --- |
+| `DAY` | `normal/day` | 关闭补光 |
+| `NIGHT_WHITE` | `normal/light` | 按配置开启白光 |
+| `NIGHT_IR` / `NIGHT_SMART` | `normal/night` | 红外补光 |
+| `NIGHT_LIGHT_OFF` | `normal/night` | 关闭补光 |
+
+3882H 的 `normal/night` 场景同步切换为黑白；白光场景保持彩色。
 
 ## 生命周期与调用链
 

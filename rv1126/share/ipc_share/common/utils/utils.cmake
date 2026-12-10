@@ -1,5 +1,6 @@
 # utils.cmake
 
+include(${CMAKE_CURRENT_LIST_DIR}/audio/audio.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/network/network.cmake)
 # include(${CMAKE_CURRENT_LIST_DIR}/sdl/sdl.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/time/time.cmake)

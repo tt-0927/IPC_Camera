@@ -1,0 +1,32 @@
+{
+    "version": "v1.0.1",
+    "model": "Yolov8n",
+    "notes": "ITC18栋后厨检测模型",
+    "model_path": "/opt/cam/model/kitchen_itc_yolov8n_1024x576_v3_rv1126b.rknn",
+    "pre_process": {
+        "size": [
+            1024,
+            576
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [0,0,0],
+        "std": [255,255,255],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+        "confidence": 0.25,
+        "nms": 0.25,
+        "label_name": [
+            "人",
+            "手套",
+            "厨师服",
+            "厨师帽",
+            "戴口罩人脸" ,
+            "没戴口罩人脸"
+        ]
+    }
+}

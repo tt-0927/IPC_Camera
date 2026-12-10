@@ -20,6 +20,7 @@
 #include "smolrtsp_shim.h"
 
 #include <assert.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -426,6 +427,7 @@ struct ipc_rtsp_shim_nal
     SmolRTSP_NalTransport *nal; /**< 拥有：free 时 drop（级联释放 RTP/下层 transport） */
     ipc_rtsp_shim_rtp *rtp;     /**< 仅用于生命周期：nal 释放时一并释放本包装 */
     shim_codec codec;           /**< NAL 头编码格式（决定发送时读取的字节数） */
+    size_t max_nalu_size;       /**< 单包 RTP 负载上限，续发与整 NAL 发送使用同一预算。 */
 };
 
 /**
@@ -560,7 +562,7 @@ int ipc_rtsp_shim_rtp_send(ipc_rtsp_shim_rtp *self, uint32_t raw_ts, bool marker
  * @param codec NAL 头编码格式（决定发送时读取的字节数）
  * @return 对外句柄；nal 为空或分配失败返回 NULL（nal/rtp 均已释放）
  */
-static ipc_rtsp_shim_nal *shim_nal_wrap(SmolRTSP_NalTransport *nal, ipc_rtsp_shim_rtp *rtp, shim_codec codec)
+static ipc_rtsp_shim_nal *shim_nal_wrap(SmolRTSP_NalTransport *nal, ipc_rtsp_shim_rtp *rtp, shim_codec codec, size_t max_nalu_size)
 {
     if (nal == NULL)
     {
@@ -577,6 +579,7 @@ static ipc_rtsp_shim_nal *shim_nal_wrap(SmolRTSP_NalTransport *nal, ipc_rtsp_shi
     self->nal = nal;
     self->rtp = rtp;
     self->codec = codec;
+    self->max_nalu_size = max_nalu_size;
     return self;
 }
 
@@ -590,7 +593,7 @@ ipc_rtsp_shim_nal *ipc_rtsp_shim_nal_new_h264(ipc_rtsp_shim_rtp *rtp, size_t max
 #ifdef SMOLRTSP_WITH_H264
     config.max_h264_nalu_size = max_nalu_size;
 #endif
-    return shim_nal_wrap(SmolRTSP_NalTransport_new_with_config(rtp->rtp, config), rtp, SHIM_CODEC_H264);
+    return shim_nal_wrap(SmolRTSP_NalTransport_new_with_config(rtp->rtp, config), rtp, SHIM_CODEC_H264, max_nalu_size);
 }
 
 /* 创建 H.265 NAL 发送器：SMOLRTSP_WITH_H265 未定义时 max_nalu_size 被静默
@@ -603,7 +606,7 @@ ipc_rtsp_shim_nal *ipc_rtsp_shim_nal_new_h265(ipc_rtsp_shim_rtp *rtp, size_t max
 #ifdef SMOLRTSP_WITH_H265
     config.max_h265_nalu_size = max_nalu_size;
 #endif
-    return shim_nal_wrap(SmolRTSP_NalTransport_new_with_config(rtp->rtp, config), rtp, SHIM_CODEC_H265);
+    return shim_nal_wrap(SmolRTSP_NalTransport_new_with_config(rtp->rtp, config), rtp, SHIM_CODEC_H265, max_nalu_size);
 }
 
 void ipc_rtsp_shim_nal_free(ipc_rtsp_shim_nal *self)
@@ -666,6 +669,63 @@ int ipc_rtsp_shim_nal_send(ipc_rtsp_shim_nal *self, uint32_t raw_ts, bool au_end
     }
 
     return SmolRTSP_NalTransport_send_packet(self->nal, SmolRTSP_RtpTimestamp_Raw(raw_ts), au_end, unit);
+}
+
+int ipc_rtsp_shim_nal_send_next(ipc_rtsp_shim_nal *self, uint32_t raw_ts, bool au_end, const void *nal, size_t len, size_t *offset)
+{
+    if (self == NULL || nal == NULL || offset == NULL || self->max_nalu_size <= 3)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    const size_t header_size = self->codec == SHIM_CODEC_H264 ? 1u : 2u;
+    if (len <= header_size || *offset >= len || (*offset != 0 && *offset < header_size))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    if (len <= self->max_nalu_size)
+    {
+        if (*offset != 0)
+        {
+            errno = EINVAL;
+            return -1;
+        }
+        const int result = ipc_rtsp_shim_nal_send(self, raw_ts, au_end, nal, len);
+        if (result == 0)
+        {
+            *offset = len;
+        }
+        return result;
+    }
+
+    const uint8_t *bytes = nal;
+    SmolRTSP_NalHeader header;
+    if (self->codec == SHIM_CODEC_H264)
+    {
+        header = SmolRTSP_NalHeader_H264(SmolRTSP_H264NalHeader_parse(bytes[0]));
+    }
+    else
+    {
+        header = SmolRTSP_NalHeader_H265(SmolRTSP_H265NalHeader_parse((uint8_t *) bytes));
+    }
+    const size_t fu_size = SmolRTSP_NalHeader_fu_size(header);
+    const size_t begin = *offset == 0 ? header_size : *offset;
+    const size_t remaining = len - begin;
+    const size_t chunk = remaining < self->max_nalu_size - fu_size ? remaining : self->max_nalu_size - fu_size;
+    const bool last = chunk == remaining;
+    uint8_t fu_header[3];
+    SmolRTSP_NalHeader_write_fu_header(header, fu_header, *offset == 0, last);
+    const int result = SmolRTSP_RtpTransport_send_packet(self->rtp->rtp,
+                                                         SmolRTSP_RtpTimestamp_Raw(raw_ts),
+                                                         last && au_end,
+                                                         U8Slice99_new(fu_header, fu_size),
+                                                         U8Slice99_new((uint8_t *) bytes + begin, chunk));
+    if (result == 0)
+    {
+        *offset = begin + chunk;
+    }
+    return result;
 }
 
 /* ------------------------------------------------------------------------- */

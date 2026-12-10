@@ -3,9 +3,13 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-06-30 13:57:26
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-23 15:42:27
+ * @LastEditTime : 2026-11-18 15:14:16
  * @Description  : 录制送流、配置服务端
  */
+
+/* 本地 SD 存储能力裁剪：能力关闭（IPC_CAP_LOCAL_STORAGE=0）时无录制进程接收，
+ * 本文件整体不参与编译 */
+#if CAP_LOCAL_STORAGE
 
 #include "stream_server.h"
 
@@ -18,10 +22,7 @@
 #include <unistd.h>
 #include "Json.h"
 #include "record_define.h"
-#if CAP_LOCAL_STORAGE
-/* 录制控制面：能力关闭时无 record 进程接入，record_ctrl 仅在宏开侧使用 */
 #include "record_ctrl.h"
-#endif
 #include "action_code.h"
 #include "libavcodec/codec_id.h"
 #include "libavutil/samplefmt.h"
@@ -642,3 +643,5 @@ void CStreamServer::set_record_connected_callback(std::function<void()> fnCallba
         fnSyncCallback();
     }
 }
+
+#endif /* CAP_LOCAL_STORAGE */

@@ -151,6 +151,7 @@ int FightDetect::process(const InData_S &stInData, std::vector<DetectedTarget_S>
         stResult.fY2         = static_cast<float>(stBox.stBoxs.nY2);
         stResult.fConfidence = stBox.fConfidence;
         stResult.nLabel      = stBox.nLabel;
+        stResult.nObjectType = OBJECT_TYPE_PEOPLE; /* 打架目标为人 */
         vecResults.push_back(stResult);
     }
     restoreCoords(vecResults, fScale, nPadX, nPadY, stInData.inMat.cols, stInData.inMat.rows);

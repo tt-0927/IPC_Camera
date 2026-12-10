@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Json.h"
+#include "config_file_io.h"
 #include "path_define.h"
 // #include "event_define.h"
 #include "alarm_convert.h"
@@ -114,69 +115,17 @@ namespace Convert
     inline int write_file(const std::string &path, T &data)
     {
         RunTimer timer(path);
-        std::string tmp_path = path + ".tmp";
-        // 1. 写入临时文件
-        {
-            std::ofstream file(tmp_path, std::ios::out | std::ios::binary | std::ios::trunc);
-            if (!file.is_open())
-                return -1;
-    
-            std::string jsonData = to_string(data);
-            file << jsonData << std::endl;
-            file.flush();
-            file.close();
-    
-            // 2. 强制写入磁盘
-            int fd = ::open(tmp_path.c_str(), O_WRONLY);
-            if (fd != -1)
-            {
-                ::fsync(fd);
-                ::close(fd);
-            }
-        }
-    
-        // 3. 原子替换原文件
-        ::rename(tmp_path.c_str(), path.c_str());
-
-        // 4. 同步目录项，防止目录结构未更新
-        std::string::size_type pos = path.rfind('/');  
-        if (pos == std::string::npos)
-        {
-            return 0;
-        }
-        std::string dir = path.substr(0, pos);
-        int dir_fd = ::open(dir.c_str(), O_DIRECTORY | O_RDONLY);
-        if (dir_fd != -1)
-        {
-            ::fsync(dir_fd);
-            ::close(dir_fd);
-        }
-        return 0;
+        const std::string text = to_string(data);
+        return text.empty() ? -1 : ConfigFile_NS::write_atomic(path, text + "\n");
     }
 
     template <typename T>
     inline int read_file(const std::string &path, T &data)
     {
-        std::ifstream file(path, std::ios::binary | std::ios::ate);
-        if (!file.is_open())
-        {
+        ConfigFile_NS::JsonPtr root = ConfigFile_NS::read_json(path);
+        if (!root)
             return -1;
-        }
-        std::ifstream::pos_type file_size = file.tellg();
-        /* 判断是否为空文件 */
-        if (file_size == 0)
-        {
-            return -1;
-        }
-
-        /* 复位读指针 */
-        file.seekg(0, std::ios::beg);  
-
-        std::stringstream buffer;
-        buffer << file.rdbuf();
-
-        to_struct(buffer.str(), data);
-        file.close();
+        deal(root.get(), data, true);
         return 0;
     }
 }

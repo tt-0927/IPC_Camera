@@ -28,6 +28,7 @@
 #include "av_configure.h"
 #include "storage_manage.h"
 #include "time_utils.h"
+#include "log_handler.h"
 
 #include <iostream>
 #include <string>
@@ -221,6 +222,17 @@ void Task::Record::DownloadRecordFile::handle()
     std::vector<::Record_NS::DownloadInfo_S> downloadInfos;
     Convert::to_struct(m_taskData, downloadInfos);
 
+    if (!downloadInfos.empty())
+    {
+        /* 操作日志-远程下载录像（记录下载已发起，进度经异步通知返回） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_BACKUP_RECORDS;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+
     std::vector<::Record_NS::DownloadProgress_S> downloadProgress;
     for (auto &stDownloadInfo : downloadInfos)
     {
@@ -323,6 +335,15 @@ void Task::Record::SetAdvancedParam::handle()
     Convert::to_struct(m_taskData, stParam);
     RecordConfigure::instance()->set_configure(stParam);
     CRecordCtrl::instance()->update_advancedParam();
+
+    /* 操作日志-远程配置录像计划 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_RECORD_PLAN;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
     result(Convert::to_string(stParam));
 }
 
@@ -343,6 +364,16 @@ void Task::Record::SetSchedule::handle()
     Convert::to_struct(m_taskData, stSchedule);
     int nRet = RecordConfigure::instance()->set_configure(stSchedule);
     CRecordCtrl::instance()->update();
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置录像计划 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_RECORD_PLAN;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -360,6 +391,15 @@ void Task::Record::SetRecordOtherInfo::handle()
     ::Record_NS::OtherInfo_S stOtherInfo;
     Convert::to_struct(m_taskData, stOtherInfo);
     Convert::write_file(RECORD_OTHER_CONFIG_FILE, stOtherInfo);
+
+    /* 操作日志-远程配置录像计划 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_RECORD_PLAN;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
     result(0);
 }
 

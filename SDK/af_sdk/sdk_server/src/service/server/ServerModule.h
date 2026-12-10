@@ -3,7 +3,7 @@
  * @author tianl (tianl@kfb.cn)
  * @date 2026-07-28
  * @LastEditors  : qinjt@kfb.cn
- * @LastEditTime : 2026-07-28
+ * @LastEditTime : 2026-11-19
  *
  * @brief CServerModule 模块接口与类型定义
  * 功能说明：
@@ -50,7 +50,8 @@ public:
 
     /**
      * 启动HTTP服务器
-     * @details 创建HTTP服务器实例，绑定指定端口，开始监听请求
+     * @details 创建HTTP服务器实例，绑定指定端口，开始监听请求；
+     *          若状态标志仍为运行中但监听已失效，会先清理残留状态再重启
      * @param uPort 服务器端口号
      * @return TRUE表示成功，FALSE表示失败
      */
@@ -58,14 +59,16 @@ public:
 
     /**
      * 停止HTTP服务器
-     * @details 停止HTTP服务器监听，销毁服务器实例
+     * @details 停止HTTP服务器监听，保留单例实例以便后续重新启动
      * @return TRUE表示成功，FALSE表示失败
      */
     BOOL Stop();
 
     /**
      * 检查服务器是否正在运行
-     * @return TRUE表示运行中，FALSE表示已停止
+     * @details 除自身状态标志外，还会校验 HTTP 服务端监听套接字的真实状态，
+     *          监听线程异常退出时返回 FALSE，供上层固件发现并自愈
+     * @return TRUE表示运行中，FALSE表示已停止或监听已失效
      */
     BOOL IsRunning() const;
 

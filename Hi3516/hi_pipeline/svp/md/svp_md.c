@@ -104,7 +104,7 @@ static int svpMd_init(HiMd_S *pHandle)
     pHandle->bFirstFrame = TD_TRUE;
     pHandle->bInited = TD_TRUE;
 
-    mpi_md_log("MD init success, chn: %d, size: %dx%d\n", pNeedParam->nChn, pNeedParam->u32Width, pNeedParam->u32Height);
+    mpi_md_log("MD init success, chn: %d, size: %dx%d", pNeedParam->nChn, pNeedParam->u32Width, pNeedParam->u32Height);
     return TD_SUCCESS;
 }
 
@@ -178,7 +178,7 @@ static int svpMd_sendFrame(HiMd_S *pHandle, ot_video_frame_info *pFrameInfo, ot_
 {
     if (NULL == pHandle || NULL == pFrameInfo || NULL == ppResult || !pHandle->bInited)
     {
-        mpi_md_log("Invalid parameter or not initialized\n");
+        mpi_md_log("Invalid parameter or not initialized");
         return TD_FAILURE;
     }
 
@@ -188,7 +188,7 @@ static int svpMd_sendFrame(HiMd_S *pHandle, ot_video_frame_info *pFrameInfo, ot_
     if (pFrameInfo->video_frame.width != pHandle->stNeedParam.u32Width ||
         pFrameInfo->video_frame.height != pHandle->stNeedParam.u32Height)
     {
-        mpi_md_log("Frame size mismatch: expected %dx%d, got %dx%d\n",
+        mpi_md_log("Frame size mismatch: expected %dx%d, got %dx%d",
                 pHandle->stNeedParam.u32Width, pHandle->stNeedParam.u32Height,
                 pFrameInfo->video_frame.width, pFrameInfo->video_frame.height);
         return TD_FAILURE;
@@ -209,7 +209,7 @@ static int svpMd_sendFrame(HiMd_S *pHandle, ot_video_frame_info *pFrameInfo, ot_
         memset(sample_svp_convert_addr_to_ptr(td_void, pHandle->stBlob.virt_addr), 0, pHandle->stBlob.size);
         *ppResult = &pHandle->stBlob;
         
-        mpi_md_log("First frame processed, reference frame initialized\n");
+        mpi_md_log("First frame processed, reference frame initialized");
         return TD_SUCCESS;
     }
 
@@ -294,14 +294,14 @@ static int svpMd_updateRef(HiMd_S *pHandle, ot_video_frame_info *pFrameInfo)
 {
     if (NULL == pHandle || NULL == pFrameInfo || !pHandle->bInited)
     {
-        mpi_md_log("Invalid parameter or not initialized for update reference frame\n");
+        mpi_md_log("Invalid parameter or not initialized for update reference frame");
         return TD_FAILURE;
     }
 
     /* 检查帧尺寸 */
     if (pFrameInfo->video_frame.width != pHandle->stNeedParam.u32Width || pFrameInfo->video_frame.height != pHandle->stNeedParam.u32Height)
     {
-        mpi_md_log("Reference frame size mismatch: expected %dx%d, got %dx%d\n", pHandle->stNeedParam.u32Width, pHandle->stNeedParam.u32Height, pFrameInfo->video_frame.width, pFrameInfo->video_frame.height);
+        mpi_md_log("Reference frame size mismatch: expected %dx%d, got %dx%d", pHandle->stNeedParam.u32Width, pHandle->stNeedParam.u32Height, pFrameInfo->video_frame.width, pFrameInfo->video_frame.height);
         return TD_FAILURE;
     }
 
@@ -313,7 +313,7 @@ static int svpMd_updateRef(HiMd_S *pHandle, ot_video_frame_info *pFrameInfo)
     /* 清除移动侦测结果，因为参考帧已更新 */
     svpMd_clearResult(pHandle);
 
-    mpi_md_log("Reference frame updated manually, chn: %d\n", pHandle->stNeedParam.nChn);
+    mpi_md_log("Reference frame updated manually, chn: %d", pHandle->stNeedParam.nChn);
     return TD_SUCCESS;
 }
 

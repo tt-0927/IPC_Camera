@@ -21,6 +21,8 @@
 #include <thread>
 #include <unistd.h>
 #include <csetjmp>
+#include <chrono>
+#include <cstdarg>
 
 #include "NetTVSDKClientInterface.h"
 #include "web_server.h"
@@ -44,7 +46,7 @@
 
 static WebServer g_webServer;  /* 嵌入式 Web 服务器实例 */
 
-#define SERVER_IP       "172.16.25.216"
+#define SERVER_IP       "172.16.25.61"
 #define SERVER_PORT     9019
 #define USERNAME        "admin"
 #define PASSWORD        "itc20232024"
@@ -175,10 +177,45 @@ static void PrintSecRange(INT32 nStart, INT32 nEnd)
            nEnd / 3600, (nEnd % 3600) / 60, nEnd % 60);
 }
 
+/* 当前本地时间(毫秒) -> "YYYY-MM-DD HH:MM:SS.mmm"，用于接口调用输出与报警回调对时 */
+static const char* FormatNowTime(char *pBuf, size_t nBufSize)  /* 接口调用/报警回调时间前缀 */
+{
+    if (!pBuf || nBufSize == 0) return "";
+    const long long llNowMs = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const time_t nSec = (time_t)(llNowMs / 1000);
+    struct tm tmValue = {0};
+    localtime_r(&nSec, &tmValue);
+    snprintf(pBuf, nBufSize, "%04d-%02d-%02d %02d:%02d:%02d.%03d",
+             tmValue.tm_year + 1900, tmValue.tm_mon + 1, tmValue.tm_mday,
+             tmValue.tm_hour, tmValue.tm_min, tmValue.tm_sec,
+             (int)(llNowMs % 1000));
+    return pBuf;
+}
+
+/* 接口调用输出统一加本地时间前缀，便于和报警回调/服务端日志对时 */
+static void TsPrintf(const char *pFormat, ...)
+{
+    if (!pFormat) {
+        return;
+    }
+    /* 格式串以换行开头时先输出换行, 保证时间前缀落在新行行首 */
+    if (pFormat[0] == '\n') {
+        printf("\n");
+        ++pFormat;
+    }
+    char szTime[64] = {0};
+    printf("[%s] ", FormatNowTime(szTime, sizeof(szTime)));
+    va_list args;
+    va_start(args, pFormat);
+    vprintf(pFormat, args);
+    va_end(args);
+}
+
 /* 统一的失败打印 */
 static void PrintFailure(const char* pTag)
 {
-    printf("%s 失败! Error=%d, Msg=%s\n", pTag,
+    TsPrintf("%s 失败! Error=%d, Msg=%s\n", pTag,
            NET_clientGetLastError(), NET_clientGetErrorMsg());
 }
 
@@ -187,9 +224,9 @@ template <typename T>
 static void PrintStructJson(const char* pTestFunc, const char* pApiCall,
                             const char* pStructName, T& stStruct)
 {
-    printf("测试接口：%s\n", pTestFunc);
-    printf("实际调用：%s\n", pApiCall);
-    printf("输出结构体：%s\n", pStructName);
+    TsPrintf("测试接口：%s\n", pTestFunc);
+    TsPrintf("实际调用：%s\n", pApiCall);
+    TsPrintf("输出结构体：%s\n", pStructName);
     printf("%s\n", SDKConvert::to_string(stStruct).c_str());
 }
 
@@ -200,7 +237,7 @@ static void PrintStructJson(const char* pTestFunc, const char* pApiCall,
 static void PrintTestIdentity(const char* pTestFunc, const char* pStructName,
                               INT32 nGetCmd, INT32 nSetCmd)
 {
-    printf("=== 测试接口：%s | 返回结构体：%s", pTestFunc, pStructName);
+    TsPrintf("=== 测试接口：%s | 返回结构体：%s", pTestFunc, pStructName);
     if (nGetCmd > 0) printf(" | GET命令：%d", nGetCmd);
     if (nSetCmd > 0) printf(" | SET命令：%d", nSetCmd);
     printf(" ===\n");
@@ -213,6 +250,105 @@ static void PrintTestIdentity(const char* pTestFunc, const char* pStructName,
  * 其它结构体不打印, 避免输出无字段依据的说明 */
 static void PrintEventFieldGuide(const char* pStructName)
 {
+    /* 平安校园前置智能单区域族(600/622/624/628): 无 Mode/Rules 数组，字段布局与多规则事件不同 */
+    static const char* kFrontRegionEvents[] = {
+        "NET_ChannelOccupationInfo_S", "NET_KitchenClothingInfo_S",
+        "NET_FireEquipmentAbnormalInfo_S", "NET_MouseDetectionInfo_S",
+    };
+    for (size_t i = 0; i < sizeof(kFrontRegionEvents) / sizeof(kFrontRegionEvents[0]); ++i) {
+        if (strcmp(pStructName, kFrontRegionEvents[i]) == 0) {
+            printf("返回值解读(平安校园前置智能单区域):\n");
+            printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+            printf("  Sensitivity : 灵敏度, 顶层字段(不在Rules内), 值越小越灵敏\n");
+            printf("  Region.PointCount : 检测区域顶点数(0~32), 0=整幅画面; 仅 PointX/PointY 下标 0~PointCount-1 有效\n");
+            printf("  Region.PointX/PointY : 顶点坐标, 画布整数像素(0~1920 / 0~1080)\n");
+            printf("  AlarmSchedule : 布防时间段, TimeSectionCount[d]为第d天(d:0=周一~6=周日)段数(每天0~8段)\n");
+            printf("  LinkageList   : 联动动作(报警输出/录像/抓拍/声音/闪光等), 各Count为生效条数\n");
+            printf("  无Mode字段: 固定前智能(摄像机IPC配置)\n");
+            if (strcmp(pStructName, "NET_ChannelOccupationInfo_S") == 0) {
+                printf("  注意: 通道占用 Sensitivity 为三档 0-低 1-中 2-高, 非1~100\n");
+            }
+            return;
+        }
+    }
+    /* 社交关系分析(620/621): 无区域仅灵敏度 */
+    if (strcmp(pStructName, "NET_SocialRelationshipInfo_S") == 0) {
+        printf("返回值解读(社交关系分析, 前置智能):\n");
+        printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+        printf("  Sensitivity : 灵敏度(1~100), 无检测区域字段\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作\n");
+        return;
+    }
+    /* 打架斗殴(626/627): 单区域+时间阈值 */
+    if (strcmp(pStructName, "NET_FightDetectionInfo_S") == 0) {
+        printf("返回值解读(平安校园前置智能单区域+时间阈值):\n");
+        printf("  Enable        : 事件总开关, 0=关, 1=开\n");
+        printf("  Sensitivity   : 灵敏度(1~100)\n");
+        printf("  TimeThreshold : 时间阈值(秒), 打架斗殴=最小持续时间\n");
+        printf("  Region.PointCount/PointX/PointY : 单多边形区域, 画布整数像素, 0=整幅画面\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作; 无Mode字段\n");
+        return;
+    }
+    /* 明火离人(612/613)/排队拥挤(614/615): 多区域(4) */
+    if (strcmp(pStructName, "NET_OpenFlameLeaveInfo_S") == 0 ||
+        strcmp(pStructName, "NET_QueueCrowdingInfo_S") == 0) {
+        printf("返回值解读(平安校园前置智能多区域):\n");
+        printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+        printf("  RuleCount   : 实际生效规则条数(0~4), 仅 Rules 下标 0~RuleCount-1 有效\n");
+        printf("  Rules[i].PointCount/PointX/PointY : 多边形区域, 画布整数像素(0=整幅画面)\n");
+        printf("  Rules[i].Sensitivity : 明火离人为灵敏度(1~100), 排队拥挤为该区域面积占比(1~100)\n");
+        printf("  Rules[i].TimeThreshold : 明火离人为离人时间(秒), 排队拥挤恒0\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作; 无Mode字段\n");
+        return;
+    }
+    /* 攀爬识别(602/603)/长时间滞留(606/607): 多区域(4) */
+    if (strcmp(pStructName, "NET_ClimbDetectionInfo_S") == 0 ||
+        strcmp(pStructName, "NET_LongTimeStayInfo_S") == 0) {
+        printf("返回值解读(平安校园前置智能多区域):\n");
+        printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+        printf("  RuleCount   : 实际生效规则条数(0~4), 仅 Rules 下标 0~RuleCount-1 有效\n");
+        printf("  Rules[i].PointCount/PointX/PointY : 多边形区域, 画布整数像素\n");
+        printf("  Rules[i].Sensitivity : 每区域独立灵敏度(1~100)\n");
+        printf("  Rules[i].TimeThreshold : 滞留持续时间(秒), 仅长时间滞留使用, 攀爬识别恒0\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作; 无Mode字段\n");
+        return;
+    }
+    /* 客流热力统计(645/646): 单区域+Mode */
+    if (strcmp(pStructName, "NET_FlowHeatStatisticsCfg_S") == 0) {
+        printf("返回值解读(客流热力统计, 前置智能):\n");
+        printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+        printf("  Sensitivity : 灵敏度(1~100)\n");
+        printf("  Region.PointCount/PointX/PointY : 单多边形区域, 画布整数像素, 0=整幅画面\n");
+        printf("  Mode        : 智能模式, 0=前智能(IPC), 1=后智能(NVR)\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作\n");
+        return;
+    }
+    /* 吧台卫生情况检查(647/648): 多区域(4)带名称+Mode */
+    if (strcmp(pStructName, "NET_BarCounterHygieneCfg_S") == 0) {
+        printf("返回值解读(吧台卫生情况检查, 前置智能):\n");
+        printf("  Enable      : 事件总开关, 0=关, 1=开\n");
+        printf("  Sensitivity : 顶层灵敏度(1~100)\n");
+        printf("  RuleCount   : 实际生效区域条数(0~4), 仅 stRule 下标 0~RuleCount-1 有效\n");
+        printf("  stRule[i].strName : 区域名称(区分同一事件下的多块吧台区域)\n");
+        printf("  stRule[i].PointCount/PointX/PointY : 多边形区域, 画布整数像素\n");
+        printf("  Mode        : 智能模式, 0=前智能(IPC), 1=后智能(NVR)\n");
+        printf("  AlarmSchedule/LinkageList : 布防时间段/联动动作\n");
+        return;
+    }
+    /* 录像高级参数(477/478): 基础字段IPC/NVR通用, 扩展字段仅NVR生效 */
+    if (strcmp(pStructName, "NET_RecordAdvancedParam_S") == 0) {
+        printf("返回值解读(录像高级参数):\n");
+        printf("  LoopWrite    : 循环写入, 0=关, 1=开(磁盘写满后覆盖最早录像); IPC为自身配置; NVR为设备级配置, SDK暂不开放(固定1)\n");
+        printf("  PreTime      : 事件预录时间(秒), 范围0~30\n");
+        printf("  DelayTime    : 事件结束后延迟录像时间(秒), 范围0~3600\n");
+        printf("  StreamType   : 录像码流, 0=主码流, 1=子码流, 2=复合码流; IPC不使用固定0\n");
+        printf("  RecordAudio  : 是否录制音频(NVR扩展, IPC忽略)\n");
+        printf("  EnRedundancy : 是否冗余录像(NVR扩展, IPC忽略)\n");
+        printf("  SaveDays     : 录像/图片过期天数(NVR扩展), 0=不按天清理\n");
+        printf("  ExtValid     : 扩展字段有效标志, Get恒为1; Set时填1扩展字段才生效,\n");
+        printf("                 旧客户端不携带(0)时服务端保留NVR原有扩展配置\n");
+        return;
+    }
     static const char* kLineRuleEvents[] = {
         "NET_IllegalLaneInfo_S", "NET_RetrogradeInfo_S",
     };
@@ -285,7 +421,7 @@ static void ReadStructJson(T& stStruct)
 }
 
 /* 读取通道号参数: 直接输入数字, 空行/非法输入用 nDefault
- * 通道号不在结构体内时使用(由 NET_clientGetDevConfig/GetDeviceCapability 的 dwChannelID 参数携带):
+ * 通道号不在结构体内时使用(由 NET_clientGetDevConfig/GetDeviceCapability 的 nChannelID 参数携带):
  *   -1 (NET_API_PARAM_NVRCHN): 设备级列表查询, 如命令300全通道列表
  *   >=0: 通道级命令(能力集/音频配置/SD卡/录像状态等), 服务端对 channel<0 返回参数错误
  * Web/CLI 同一交互: 打印提示并等待一行输入(数字/空行=默认/quit=中止/clear=清屏) */
@@ -395,11 +531,11 @@ static int SelectClient(const char* action)
 }
 
 /* ===================== 回调函数 ===================== */
-static void NET_STDCALL ExceptionCallBack(LPVOID lpUserID, INT32 dwType,
+static void NET_STDCALL ExceptionCallBack(LPVOID lpUserID, INT32 nType,
                                            LPVOID lpExpHandle, LPVOID lpUserData)
 {
     printf("\n[异常回调] UserID=%p, Type=0x%X, Handle=%p\n",
-           lpUserID, dwType, lpExpHandle);
+           lpUserID, nType, lpExpHandle);
 }
 
 /* ---- 报警回调打印辅助 ---- */
@@ -430,6 +566,12 @@ static const char* AlarmCmdName(INT64 lCommand)
     case NET_ALARM_LEAVE_REGION:      return "离开区域";
     case NET_ALARM_OBJECT_REMOVAL:    return "物品拿取";
     case NET_ALARM_UNATTENDED_OBJECT: return "物品遗留";
+    /* 平安校园：周界事件第二批 */
+    case NET_ALARM_KEY_AREA_ABNORMAL_STAY:   return "重点区域异常滞留";
+    case NET_ALARM_DANGER_ZONE_STAY:         return "危险区域滞留";
+    case NET_ALARM_DANGER_ZONE_APPROACH:     return "危险区域靠近";
+    case NET_ALARM_KITCHEN_UNRELATED_PERSON: return "后厨无关人员进入";
+    case NET_ALARM_ACCESS_CONTROL_ABNORMAL:  return "门禁异常通行";
 
     /* 0x3000 AI 目标/行为报警 */
     case NET_ALARM_FACE_DETECT:              return "人脸侦测";
@@ -466,6 +608,25 @@ static const char* AlarmCmdName(INT64 lCommand)
     case NET_ALARM_ILLEGAL_LANE_CHANGE:      return "违法变道";
     case NET_ALARM_SCENE_CHANGE:             return "场景变更";
     case NET_ALARM_OPEN_FLAME:               return "明火识别";
+
+    /* 0x3000 行为监管/环境设施异常（平安校园第二批，0x3A~0x43） */
+    case NET_ALARM_CLIMB_DETECTION:          return "攀爬识别";
+    case NET_ALARM_OPEN_FLAME_LEAVE:         return "明火离人识别";
+    case NET_ALARM_LONG_TIME_STAY:           return "长时间滞留";
+    case NET_ALARM_CHANNEL_OCCUPATION:       return "通道占用";
+    case NET_ALARM_QUEUE_CROWDING:           return "排队拥堵";
+    case NET_ALARM_SOCIAL_RELATIONSHIP:      return "社交关系分析";
+    case NET_ALARM_FIGHT_DETECTION:          return "打架斗殴";
+    case NET_ALARM_FIRE_EQUIPMENT_ABNORMAL:  return "消防设施异常";
+    case NET_ALARM_MOUSE_INFESTATION:        return "鼠患识别";
+    case NET_ALARM_KITCHEN_CLOTHING:         return "后厨穿戴规范";
+    case NET_ALARM_PET_RECOGNITION:          return "宠物识别";
+
+    /* 0x3000 AI 智能事件（0x45~0x46，纯前智能，NVR透传） */
+    case NET_ALARM_FLOW_HEAT_STATISTICS:     return "客流热力统计";
+    case NET_ALARM_BAR_COUNTER_HYGIENE:      return "吧台卫生情况检查";
+
+    /* 0x3000 AI 音频智能（0x50~0x52） */
     case NET_ALARM_AUDIO_ANOMALY:            return "音频异常";
     case NET_ALARM_AUDIO_SUDDEN_RISE:        return "声强陡升";
     case NET_ALARM_AUDIO_SUDDEN_DROP:        return "声强突降";
@@ -485,6 +646,11 @@ static const char* AlarmCmdName(INT64 lCommand)
     /* 0x6000 统计类 */
     case NET_ALARM_PEOPLE_FLOW_STATISTICS:    return "人流统计";
     case NET_ALARM_PEOPLE_DENSITY_STATISTICS: return "人员密度统计";
+
+    /* 0x6200 课堂AI分析统计（智慧校园平台汇总数据，客户端库未建模，回调载荷为 JSON 文本） */
+    case NET_ALARM_CLASSROOM_STATS_COUNTERS:  return "课堂统计-累计计数";
+    case NET_ALARM_CLASSROOM_STATS_SEGMENTS:  return "课堂统计-行为段";
+    case NET_ALARM_CLASSROOM_STATS_ALERTS:    return "课堂统计-AI预警";
 
     /* 0x6100 抓拍类 */
     case NET_ALARM_CAPTURE_PEOPLE:       return "行人抓拍";
@@ -579,27 +745,225 @@ static void PrintRawAlarmPayload(const CHAR *pData, INT32 nLen)
     printf("\n");
 }
 
+/* ===================== 课堂AI分析统计(0x6200~0x6202) 载荷解读 ===================== */
+/*
+ * 客户端库已对三个命令码建模（SDKConvert 双向转换），回调载荷为 NET_ClassroomStats*_S
+ * 二进制结构体（计数 376 / 行为段 1416 / 预警 392 字节），按内存布局强转展示。
+ * 报文头自描述：Magic(0x31545343="CST1")/Version/MsgType（1=累计计数 / 2=行为段 / 3=AI预警），
+ * 头内 u32Channel 为通道号（单通道设备填 0，占用原对齐填充位），与 NVR 协议库/服务端校验口径一致。
+ */
+
+/** 数值数组格式化为 "[a,b,c]" 便于单行打印 */
+static std::string FormatNumberArray(const std::vector<INT64> &vecValues)
+{
+    std::string strOut = "[";
+    for (size_t i = 0; i < vecValues.size(); ++i) {
+        char szValue[32] = {0};
+        snprintf(szValue, sizeof(szValue), "%s%lld", i ? "," : "", (long long)vecValues[i]);
+        strOut += szValue;
+    }
+    strOut += "]";
+    return strOut;
+}
+
+/** 考勤标志位解码为 "考勤启用|已上课|专注度有效" 形式（位定义见 NET_CLASSROOM_STATS_FLAG_*） */
+static std::string DecodeAttendFlags(INT64 llFlags)
+{
+    static const struct {
+        UINT32 uBit;
+        const char *pszName;
+    } s_arrBits[] = {
+        { NET_CLASSROOM_STATS_FLAG_ATTEND_ENABLE,   "考勤启用" },
+        { NET_CLASSROOM_STATS_FLAG_ABSENT_KNOWN,    "应到已知" },
+        { NET_CLASSROOM_STATS_FLAG_ATTEND_CLOSED,   "考勤封口" },
+        { NET_CLASSROOM_STATS_FLAG_CLASS_STARTED,   "已上课" },
+        { NET_CLASSROOM_STATS_FLAG_TEACHER_PRESENT, "教师在场" },
+        { NET_CLASSROOM_STATS_FLAG_TEACHER_SEEN,    "教师已识别" },
+        { NET_CLASSROOM_STATS_FLAG_SESSION_FINAL,   "会话封口" },
+        { NET_CLASSROOM_STATS_FLAG_ATTENTION_KNOWN, "专注度有效" },
+    };
+    std::string strOut;
+    for (size_t i = 0; i < sizeof(s_arrBits) / sizeof(s_arrBits[0]); ++i) {
+        if ((UINT32)llFlags & s_arrBits[i].uBit) {
+            if (!strOut.empty()) strOut += "|";
+            strOut += s_arrBits[i].pszName;
+        }
+    }
+    return strOut.empty() ? "无" : strOut;
+}
+
+/** -1 表未知语义字段的辅助标记：值为 -1 时打印 "(-1未知)"，否则空串 */
+static const char* UnknownSuffix(INT64 llValue)
+{
+    return (llValue == -1) ? "(-1未知)" : "";
+}
+
+/**
+ * @brief 课堂 AI 分析统计(0x6200~0x6202) 结构体载荷解读
+ * @param nCommand 命令码：0x6200 累计计数 / 0x6201 行为段 / 0x6202 AI预警
+ * @param pData    回调载荷（NET_ClassroomStats*_S 结构体内存）
+ * @param nLen     载荷字节数
+ * @note  新版客户端库已建模这三个命令码，回调载荷为结构体；头字段校验口径与 NVR 协议库、
+ *        SDK 服务端一致（Magic=CST1、Version=1、MsgType 与命令码对应）；-1 表未知语义。
+ */
+static void PrintClassroomStatsStruct(INT32 nCommand, const CHAR *pData, INT32 nLen)
+{
+    if (nLen < (INT32)sizeof(NET_ClassroomStatsHead_S)) {
+        printf("  └ 载荷长度不足: 收到=%d 期望>=%zu，结构体版本可能不一致\n",
+               nLen, sizeof(NET_ClassroomStatsHead_S));
+        PrintRawAlarmPayload(pData, nLen);
+        return;
+    }
+
+    const NET_ClassroomStatsHead_S *pHead = (const NET_ClassroomStatsHead_S*)pData;
+    char strTime[64] = {0};
+    const INT32 nExpectMsgType = (nCommand == NET_ALARM_CLASSROOM_STATS_COUNTERS) ? 1
+                               : (nCommand == NET_ALARM_CLASSROOM_STATS_SEGMENTS) ? 2 : 3;
+    static const char *s_arrMsgTypeName[4] = { "未知", "累计计数", "行为段", "AI预警" };
+    const char *pszMsgTypeName = (pHead->u16MsgType >= 1 && pHead->u16MsgType <= 3)
+                               ? s_arrMsgTypeName[pHead->u16MsgType] : "未知";
+    const bool bHeadOk = (pHead->u32Magic == NET_CLASSROOM_STATS_MAGIC) &&
+                         (pHead->u16Version == (UINT16)NET_CLASSROOM_STATS_VERSION) &&
+                         ((INT32)pHead->u16MsgType == nExpectMsgType);
+
+    printf("  └ 类型=课堂AI分析统计-%s Magic=0x%X(%s) Version=%u MsgType=%u(%s) MsgSeq=%u 通道=%u 头校验=%s\n",
+           s_arrMsgTypeName[nExpectMsgType],
+           pHead->u32Magic,
+           (pHead->u32Magic == NET_CLASSROOM_STATS_MAGIC) ? "CST1" : "非法",
+           (unsigned)pHead->u16Version, (unsigned)pHead->u16MsgType, pszMsgTypeName,
+           pHead->u32MsgSeq, pHead->u32Channel,
+           bHeadOk ? "通过" : "失败");
+    printf("     时间=%s 会话=%lld 设备角色=%d\n",
+           FormatAlarmTime(pHead->llWallMs, strTime, sizeof(strTime)),
+           (long long)pHead->llSessionId, pHead->nDeviceRole);
+
+    if (nCommand == NET_ALARM_CLASSROOM_STATS_COUNTERS)
+    {
+        if (nLen < (INT32)sizeof(NET_ClassroomStatsCounters_S)) {
+            printf("  └ 载荷长度不足: 收到=%d 期望>=%zu，结构体版本可能不一致\n",
+                   nLen, sizeof(NET_ClassroomStatsCounters_S));
+            PrintRawAlarmPayload(pData, nLen);
+            return;
+        }
+        const NET_ClassroomStatsCounters_S *pInfo = (const NET_ClassroomStatsCounters_S*)pData;
+        const std::string strAttendFlags = DecodeAttendFlags(pInfo->u32Flags);
+        printf("     出勤: 到场=%d%s 应到=%d%s 缺席=%d%s 点名=%d 考勤标志=0x%X(%s)\n",
+               pInfo->nPresentNum, UnknownSuffix(pInfo->nPresentNum),
+               pInfo->nExpectedNum, UnknownSuffix(pInfo->nExpectedNum),
+               pInfo->nAbsentNum, UnknownSuffix(pInfo->nAbsentNum),
+               pInfo->nNamedNum, pInfo->u32Flags, strAttendFlags.c_str());
+        printf("     人数: 峰值=%d 当前=%d 学生=%d 教师=%d 证据=%d\n",
+               pInfo->nPersonMax, pInfo->nPersonNum, pInfo->nStudentNum,
+               pInfo->nTeacherNum, pInfo->nStuEvidence);
+        printf("     专注度=%d%%%s 纪律=%d%%%s 中途离课=%d 聚集=%d 趴桌=%d 巡查间隔=%d秒%s 预警活跃掩码=0x%X\n",
+               pInfo->nStuAttentionPct, UnknownSuffix(pInfo->nStuAttentionPct),
+               pInfo->nDisciplinePct, UnknownSuffix(pInfo->nDisciplinePct),
+               pInfo->nLeftMid, pInfo->nGatherNum, pInfo->nDeskLeanNum,
+               pInfo->nPatrolAgeSec, UnknownSuffix(pInfo->nPatrolAgeSec),
+               pInfo->u32AlertActiveMask);
+        printf("     上课时间=%s\n",
+               FormatAlarmTime(pInfo->llClassStartWallMs, strTime, sizeof(strTime)));
+
+        /* 数组下标即段序号（动作 6 类 / 表情 7 类 / 讲授 5 段 / 学习 5 段 / 预警 12 类） */
+        std::vector<INT64> vecValues;
+        vecValues.assign(pInfo->nActionBegin, pInfo->nActionBegin + 6);
+        printf("     动作区间开始[6]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->nExprBegin, pInfo->nExprBegin + 7);
+        printf("     表情区间开始[7]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->nTeachBegin, pInfo->nTeachBegin + 5);
+        printf("     讲授区间开始[5]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->llTeachActiveMs, pInfo->llTeachActiveMs + 5);
+        printf("     讲授有效时长ms[5]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->nStudyBegin, pInfo->nStudyBegin + 5);
+        printf("     学习区间开始[5]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->llStudyActiveMs, pInfo->llStudyActiveMs + 5);
+        printf("     学习有效时长ms[5]=%s\n", FormatNumberArray(vecValues).c_str());
+        vecValues.assign(pInfo->nAlertBegin, pInfo->nAlertBegin + NET_CLASSROOM_STATS_ALERT_NUM);
+        printf("     预警区间开始[%d]=%s\n", NET_CLASSROOM_STATS_ALERT_NUM, FormatNumberArray(vecValues).c_str());
+    }
+    else if (nCommand == NET_ALARM_CLASSROOM_STATS_SEGMENTS)
+    {
+        if (nLen < (INT32)sizeof(NET_ClassroomStatsSegments_S)) {
+            printf("  └ 载荷长度不足: 收到=%d 期望>=%zu，结构体版本可能不一致\n",
+                   nLen, sizeof(NET_ClassroomStatsSegments_S));
+            PrintRawAlarmPayload(pData, nLen);
+            return;
+        }
+        const NET_ClassroomStatsSegments_S *pInfo = (const NET_ClassroomStatsSegments_S*)pData;
+        const UINT32 uCount = (pInfo->u32Count > (UINT32)NET_CLASSROOM_STATS_SEG_MAX)
+                            ? (UINT32)NET_CLASSROOM_STATS_SEG_MAX : pInfo->u32Count;
+        printf("     条数=%u\n", uCount);
+        for (UINT32 i = 0; i < uCount; ++i)
+        {
+            const NET_ClassroomSegItem_S &stItem = pInfo->arrItems[i];
+            char strBegin[64] = {0};
+            char strEnd[64] = {0};
+            printf("       [%u] Kind=%u Phase=%u Behavior=%u 人员=%d 座位=%d%s 表情类别=%d%s\n",
+                   i, (unsigned)stItem.u8Kind, (unsigned)stItem.u8Phase,
+                   (unsigned)stItem.u16Behavior, stItem.nPersonID,
+                   stItem.nSeatID, UnknownSuffix(stItem.nSeatID),
+                   stItem.nExprClass, UnknownSuffix(stItem.nExprClass));
+            printf("           开始=%s 结束=%s 时长=%lldms 事件序号=%lld\n",
+                   FormatAlarmTime(stItem.llBeginWallMs, strBegin, sizeof(strBegin)),
+                   FormatAlarmTime(stItem.llEndWallMs, strEnd, sizeof(strEnd)),
+                   (long long)stItem.llDurationMs, (long long)stItem.llEventSeq);
+        }
+    }
+    else
+    {
+        if (nLen < (INT32)sizeof(NET_ClassroomStatsAlerts_S)) {
+            printf("  └ 载荷长度不足: 收到=%d 期望>=%zu，结构体版本可能不一致\n",
+                   nLen, sizeof(NET_ClassroomStatsAlerts_S));
+            PrintRawAlarmPayload(pData, nLen);
+            return;
+        }
+        const NET_ClassroomStatsAlerts_S *pInfo = (const NET_ClassroomStatsAlerts_S*)pData;
+        const UINT32 uCount = (pInfo->u32Count > (UINT32)NET_CLASSROOM_STATS_ALERT_MAX)
+                            ? (UINT32)NET_CLASSROOM_STATS_ALERT_MAX : pInfo->u32Count;
+        printf("     条数=%u\n", uCount);
+        for (UINT32 i = 0; i < uCount; ++i)
+        {
+            const NET_ClassroomAlertItem_S &stItem = pInfo->arrItems[i];
+            char strBegin[64] = {0};
+            char strEnd[64] = {0};
+            printf("       [%u] Type=%u Phase=%u Value=%d%s 触发=%s 开始=%s 时长=%lldms 事件序号=%lld\n",
+                   i, (unsigned)stItem.u16Type, (unsigned)stItem.u16Phase,
+                   stItem.nValue, UnknownSuffix(stItem.nValue),
+                   FormatAlarmTime(stItem.llWallMs, strBegin, sizeof(strBegin)),
+                   FormatAlarmTime(stItem.llBeginWallMs, strEnd, sizeof(strEnd)),
+                   (long long)stItem.llDurationMs, (long long)stItem.llEventSeq);
+        }
+    }
+}
+
+/** @brief 课堂AI分析统计(0x6200~0x6202) 载荷解读入口（客户端库回调直接给结构体，无需再探测 JSON） */
+static void PrintClassroomStatsAlarm(INT32 nCommand, const CHAR *pData, INT32 nLen)
+{
+    PrintClassroomStatsStruct(nCommand, pData, nLen);
+}
+
 /**
  * @brief 报警消息回调（NET_clientSetAlarmCallBack 注册）
  * @param lCommand   命令码，按高字节划分报警基类
  * @param pAlarmer   报警设备信息（设备名/序列号/IP）
  * @param pAlarmInfo 报警结构体指针；未建模的命令码为 JSON 文本
- * @param dwBufLen   载荷字节数（结构体大小或 JSON 长度）
+ * @param pnBufLen   载荷字节数（结构体大小或 JSON 长度）
  * @note  结构体里带 1MB 级图片缓冲，绝不能当字符串打印；这里按命令码基类强转后
  *        只输出关键字段（类型/通道/时间/目标框/图片长度），未知类型退化为原始数据。
  */
 static void NET_STDCALL AlarmCallBack(INT64 lCommand, NET_Alarmer_S *pAlarmer,
-                                       CHAR *pAlarmInfo, INT32 *dwBufLen, LPVOID lpUserData)
+                                       CHAR *pAlarmInfo, INT32 *pnBufLen, LPVOID lpUserData)
 {
     (void)lpUserData;
 
-    const INT32 nDataLen = (dwBufLen && *dwBufLen > 0) ? *dwBufLen : 0;
+    const INT32 nDataLen = (pnBufLen && *pnBufLen > 0) ? *pnBufLen : 0;
     /* 与服务端/客户端 AlarmListener 保持一致：按命令码高字节识别基类，
        避免把 0x6100 抓拍误判成 0x6000 统计、把 0x3007 比对误判成普通 AI */
     const INT32 nAlarmBase = ((INT32)lCommand) & 0xFF00;
 
     /* 第一行：命令码 + 载荷长度 + 设备身份 */
-    printf("\n[报警回调] cmd=0x%llX(%s) 载荷=%d字节",
+    printf("\n");
+    TsPrintf("[报警回调] cmd=0x%llX(%s) 载荷=%d字节",
            (long long)lCommand, AlarmCmdName(lCommand), nDataLen);
     if (pAlarmer) {
         printf(" | 设备=%s 序列号=%.*s IP=%s",
@@ -680,6 +1044,32 @@ static void NET_STDCALL AlarmCallBack(INT64 lCommand, NET_Alarmer_S *pAlarmer,
                    pInfo->uTargetImgLen, ImageFormatName(pInfo->byTargetImg, pInfo->uTargetImgLen));
         }
     }
+    /* 明火离人/排队拥堵：多区域触发报警，与 AI 目标报警同基类，必须先按精确命令码分流 */
+    else if ((INT32)lCommand == NET_ALARM_OPEN_FLAME_LEAVE || (INT32)lCommand == NET_ALARM_QUEUE_CROWDING)
+    {
+        if (nDataLen < (INT32)sizeof(NET_AlarmRegionTriggerInfo_S)) {
+            printf("  └ 载荷长度不足: 收到=%d 期望>=%zu，结构体版本可能不一致\n",
+                   nDataLen, sizeof(NET_AlarmRegionTriggerInfo_S));
+            PrintRawAlarmPayload(pAlarmInfo, nDataLen);
+        } else {
+            const NET_AlarmRegionTriggerInfo_S *pInfo = (const NET_AlarmRegionTriggerInfo_S*)pAlarmInfo;
+            printf("  └ 类型=区域触发报警 alarmType=0x%X(%s) channel=%u 触发区域数=%u 时间=%lld\n",
+                   pInfo->uAlarmType, AlarmCmdName(pInfo->uAlarmType),
+                   pInfo->uChannel, pInfo->uRegionCount, (long long)pInfo->llTimestampMs);
+            for (UINT32 nRegionIdx = 0; nRegionIdx < pInfo->uRegionCount && nRegionIdx < NET_ALARM_REGION_MAX_NUM; ++nRegionIdx) {
+                const NET_AlarmRegionItem_S *pItem = &pInfo->stRegions[nRegionIdx];
+                printf("     └ 区域[%u] 规则ID=%u 人数=%u 顶点数=%u 顶点=",
+                       nRegionIdx, pItem->uRuleID, pItem->uPeopleCount, pItem->uPointCount);
+                for (UINT32 nPointIdx = 0; nPointIdx < pItem->uPointCount && nPointIdx < NET_AI_SIMPLE_REGION_POINT_MAX_NUM; ++nPointIdx) {
+                    printf("(%d,%d)", (int)pItem->afPointX[nPointIdx], (int)pItem->afPointY[nPointIdx]);
+                }
+                printf("\n");
+            }
+            printf("     全景图=%u字节(%s) 特写图=%u字节(%s)\n",
+                   pInfo->uPanoramaImgLen, ImageFormatName(pInfo->byPanoramaImg, pInfo->uPanoramaImgLen),
+                   pInfo->uImgLen, ImageFormatName(pInfo->byImgData, pInfo->uImgLen));
+        }
+    }
     /* 0x3000 AI 目标/行为报警 */
     else if (nAlarmBase == NET_ALARM_BASE_AI)
     {
@@ -717,6 +1107,14 @@ static void NET_STDCALL AlarmCallBack(INT64 lCommand, NET_Alarmer_S *pAlarmer,
                    pInfo->uPlateColor, pInfo->uVehicleType, pInfo->fConfidence,
                    pInfo->uSpeed, pInfo->uLaneNo,
                    pInfo->uPlateImgLen, ImageFormatName(pInfo->byPlateImg, pInfo->uPlateImgLen));
+            size_t nPlateLen = 0;
+            while (nPlateLen < sizeof(pInfo->strPlateNumber) && pInfo->strPlateNumber[nPlateLen] != '\0') {
+                ++nPlateLen;
+            }
+            printf("     [PLATE-TEST] dataLen=%d structSize=%zu plateStrLen=%zu imgHead=%02X%02X%02X%02X\n",
+                   nDataLen, sizeof(NET_AlarmPlateInfo_S), nPlateLen,
+                   pInfo->byPlateImg[0], pInfo->byPlateImg[1],
+                   pInfo->byPlateImg[2], pInfo->byPlateImg[3]);
         }
     }
     /* 0x5000 设备异常/状态 */
@@ -784,6 +1182,13 @@ static void NET_STDCALL AlarmCallBack(INT64 lCommand, NET_Alarmer_S *pAlarmer,
             printf("  └ 类型=录像下载进度 文件=%s 进度=%d%%\n", pInfo->strFilename, pInfo->nProgress);
         }
     }
+    /* 0x6200~0x6202 课堂AI分析统计：客户端库已建模，回调载荷为 CST1 结构体，按字段解读展示 */
+    else if ((INT32)lCommand == NET_ALARM_CLASSROOM_STATS_COUNTERS ||
+             (INT32)lCommand == NET_ALARM_CLASSROOM_STATS_SEGMENTS ||
+             (INT32)lCommand == NET_ALARM_CLASSROOM_STATS_ALERTS)
+    {
+        PrintClassroomStatsAlarm((INT32)lCommand, pAlarmInfo, nDataLen);
+    }
     else
     {
         printf("  └ 类型=未建模命令码(基类=0x%X)\n", nAlarmBase);
@@ -806,7 +1211,7 @@ static void NET_STDCALL ChannelStatusCallBack(NET_ChannelInfo_S *pChannelInfo, L
 }
 
 static void NET_STDCALL RecordFrameCallBack(const NET_RecordFrameInfo_S *pstFrameInfo,
-                                            const CHAR *pData, UINT32 dwSize, LPVOID lpUserData)
+                                            const CHAR *pData, UINT32 uSize, LPVOID lpUserData)
 {
     (void)pData; (void)lpUserData;
     if (!pstFrameInfo) return;
@@ -822,7 +1227,7 @@ static void NET_STDCALL RecordFrameCallBack(const NET_RecordFrameInfo_S *pstFram
                pstFrameInfo->uMediaType == NET_RECORD_FRAME_MEDIA_VIDEO ? "视频" : "音频",
                pstFrameInfo->uCodecType == NET_RECORD_FRAME_CODEC_H264 ? "H264" :
                pstFrameInfo->uCodecType == NET_RECORD_FRAME_CODEC_H265 ? "H265" : "其他",
-               dwSize, (unsigned long long)pstFrameInfo->ullPtsMs);
+               uSize, (unsigned long long)pstFrameInfo->ullPtsMs);
     }
 }
 
@@ -1017,7 +1422,7 @@ static void Test_Login()
     memset(&g_devInfo[idx], 0, sizeof(NET_DeviceInfo_S));
 
     printf("[Login] 正在登录 %s:%d (用户=%s) -> 槽位%d ...\n", ip, port, user, idx + 1);
-    printf("测试接口：Test_Login\n");
+    TsPrintf("测试接口：Test_Login\n");
     LPVOID lpUser = NET_clientLogin(&loginInfo, &g_devInfo[idx]);
     if (lpUser) {
         g_lpUserID[idx] = lpUser;
@@ -1027,7 +1432,7 @@ static void Test_Login()
     } else {
         INT32 err = NET_clientGetLastError();
         const char* msg = NET_clientGetErrorMsg();
-        printf("实际调用：NET_clientLogin -> 失败\n");
+        TsPrintf("实际调用：NET_clientLogin -> 失败\n");
         printf("返回NULL! Error=%d, Msg=%s\n", err, msg ? msg : "");
         if (err == NET_E_NO_USER) {
             printf("原因: 用户名不存在或密码错误\n");
@@ -1063,9 +1468,9 @@ static void Test_Logout()
         g_recordStreamSlot = -1;
         printf("[Logout] 已停止录像帧流\n");
     }
-    printf("测试接口：Test_Logout\n");
+    TsPrintf("测试接口：Test_Logout\n");
     BOOL ret = NET_clientLogout(g_lpUserID[idx]);
-    printf("实际调用：NET_clientLogout -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientLogout -> %s\n", ret ? "成功" : "失败");
     if (ret) {
         printf("客户端%d 登出成功\n", idx + 1);
         g_lpUserID[idx] = NULL;
@@ -1085,9 +1490,9 @@ static void Test_SetAutoReconnect()
         return;
     }
     int enable = ReadInt("启用自动重连? (1=启用, 0=禁用): ");
-    printf("测试接口：Test_SetAutoReconnect\n");
+    TsPrintf("测试接口：Test_SetAutoReconnect\n");
     BOOL ret = NET_clientSetAutoReconnect(g_lpUserID[idx], enable ? TRUE : FALSE);
-    printf("实际调用：NET_clientSetAutoReconnect -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetAutoReconnect -> %s\n", ret ? "成功" : "失败");
     printf("客户端%d 自动重连=%s\n",
            idx + 1, enable ? "开启" : "关闭");
 }
@@ -1099,12 +1504,12 @@ static void Test_SearchDiscovery()
     NET_DiscoveryDeviceInfo_S devices[MAX_DEVICES];
     int count = 0;
 
-    printf("测试接口：Test_SearchDiscovery\n");
+    TsPrintf("测试接口：Test_SearchDiscovery\n");
     BOOL ret = NET_clientSearchDiscovery(
         NULL,
         3000,
         devices, MAX_DEVICES, &count);
-    printf("实际调用：NET_clientSearchDiscovery -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSearchDiscovery -> %s\n", ret ? "成功" : "失败");
 
     if (!ret) {
         printf("搜索失败! Error=%d, Msg=%s\n",
@@ -1158,10 +1563,10 @@ static void Test_UploadFile()
     ReadStringDefault("上传后文件名", remote, sizeof(remote), defaultRemote);
 
     printf("[Upload] 正在上传 %s -> /opt/course/upload/%s ...\n", path, remote);
-    printf("测试接口：Test_UploadFile\n");
-    printf("实际调用：NET_clientUploadFile\n");
+    TsPrintf("测试接口：Test_UploadFile\n");
+    TsPrintf("实际调用：NET_clientUploadFile\n");
     BOOL ret = NET_clientUploadFile(g_lpUserID[idx], path, remote);
-    printf("  -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("  -> %s\n", ret ? "成功" : "失败");
     if (ret) {
         printf("上传成功! 设备端路径: /opt/course/upload/%s\n", remote);
     } else {
@@ -1179,20 +1584,20 @@ static void Test_StartListen()
         return;
     }
 
-    printf("测试接口：Test_StartListen\n");
-    printf("实际调用：NET_clientSetAlarmCallBack\n");
+    TsPrintf("测试接口：Test_StartListen\n");
+    TsPrintf("实际调用：NET_clientSetAlarmCallBack\n");
     BOOL ret = NET_clientSetAlarmCallBack(g_lpUserID[idx], AlarmCallBack, NULL);
     if (!ret) {
         printf("设置回调失败! Error=%d\n", NET_clientGetLastError());
         return;
     }
-    printf("[Alarm] 报警回调注册成功\n");
+    TsPrintf("[Alarm] 报警回调注册成功\n");
 
-    printf("实际调用：NET_clientStartListen\n");
+    TsPrintf("实际调用：NET_clientStartListen\n");
     ret = NET_clientStartListen(g_lpUserID[idx]);
-    printf("  -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("  -> %s\n", ret ? "成功" : "失败");
     if (ret) {
-        printf("开始监听成功! 等待报警推送...\n");
+        TsPrintf("开始监听成功! 等待报警推送...\n");
     } else {
         PrintFailure("[Alarm] 开始监听");
     }
@@ -1207,9 +1612,9 @@ static void Test_StopListen()
         printf("[Alarm] 客户端%d未登录\n", idx + 1);
         return;
     }
-    printf("测试接口：Test_StopListen\n");
+    TsPrintf("测试接口：Test_StopListen\n");
     BOOL ret = NET_clientStopListen(g_lpUserID[idx]);
-    printf("实际调用：NET_clientStopListen -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientStopListen -> %s\n", ret ? "成功" : "失败");
 }
 
 /** 16. 通道状态回调 (NET_clientSetChannelStatusCallBack) */
@@ -1221,9 +1626,9 @@ static void Test_SetChannelStatusCb()
         printf("[Channel] 客户端%d未登录\n", idx + 1);
         return;
     }
-    printf("测试接口：Test_SetChannelStatusCb\n");
+    TsPrintf("测试接口：Test_SetChannelStatusCb\n");
     BOOL ret = NET_clientSetChannelStatusCallBack(g_lpUserID[idx], ChannelStatusCallBack, NULL);
-    printf("实际调用：NET_clientSetChannelStatusCallBack -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetChannelStatusCallBack -> %s\n", ret ? "成功" : "失败");
     if (ret) {
         printf("通道状态回调注册成功, 等待事件推送...\n");
     } else {
@@ -1283,9 +1688,9 @@ static void Test_DeviceControl()
         }
     }
 
-    printf("测试接口：Test_DeviceControl\n");
+    TsPrintf("测试接口：Test_DeviceControl\n");
     BOOL ret = NET_clientDeviceControl(g_lpUserID[idx], &ctrl);
-    printf("实际调用：NET_clientDeviceControl -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientDeviceControl -> %s\n", ret ? "成功" : "失败");
     printf("类型=%d, 命令=%d\n", ctrl.uControlType, ctrl.uCommand);
     if (!ret) PrintFailure("[DevCtrl]");
 }
@@ -1393,6 +1798,67 @@ static void Test_GetStorageInfo()
     PrintStructJson("Test_GetStorageInfo", "NET_clientGetDevConfig【504】", "NET_DeviceStorageInfo_S", info);
 }
 
+/** 24. 获取激活信息 (NET_GET_REGISTERINFO=520) */
+static void Test_GetRegisterInfo()
+{
+    PrintTestIdentity("Test_GetRegisterInfo", "NET_RegisterInfo_S", NET_GET_REGISTERINFO, 0);
+    int idx = SelectClient("激活信息");
+    if (idx < 0) return;
+    if (!g_lpUserID[idx]) { printf("[RegInfo] 客户端%d未登录\n", idx+1); return; }
+
+    NET_RegisterInfo_S info;
+    memset(&info, 0, sizeof(info));
+    info.uChannel = 0;
+    INT32 nRetBytes = 0;
+    BOOL ret = NET_clientGetDevConfig(g_lpUserID[idx], -1, NET_GET_REGISTERINFO, &info, sizeof(info), &nRetBytes);
+    if (!ret) { PrintFailure("[RegInfo] 查询"); return; }
+    PrintStructJson("Test_GetRegisterInfo", "NET_clientGetDevConfig【520】", "NET_RegisterInfo_S", info);
+}
+
+/** 229. 设置激活信息 (NET_SET_REGISTERINFO=521) */
+static void Test_SetRegisterInfo()
+{
+    PrintTestIdentity("Test_SetRegisterInfo", "NET_RegisterInfo_S", 0, NET_SET_REGISTERINFO);
+    int idx = SelectClient("设置激活信息");
+    if (idx < 0) return;
+    if (!g_lpUserID[idx]) { printf("[RegInfo] 客户端%d未登录\n", idx+1); return; }
+
+    /* 先取当前激活信息作为默认值(机器码/注册时间等字段无需重复输入) */
+    NET_RegisterInfo_S info;
+    memset(&info, 0, sizeof(info));
+    INT32 nRetBytes = 0;
+    BOOL bGot = NET_clientGetDevConfig(g_lpUserID[idx], -1, NET_GET_REGISTERINFO, &info, sizeof(info), &nRetBytes);
+    if (bGot) {
+        PrintStructJson("Test_SetRegisterInfo", "NET_clientGetDevConfig【520】", "NET_RegisterInfo_S", info);
+    } else {
+        printf("[RegInfo] 当前激活信息查询失败, 使用空结构体继续\n");
+    }
+
+    if (g_bWebMode) {
+        /* Web 模式: 以 JSON 输入要设置的字段, 未给出的字段保持当前值 */
+        ReadStructJson(info);
+    } else {
+        char regEg[128];
+        ReadStringDefault("注册码(必填)", regEg, sizeof(regEg), info.strRegisterEg);
+        SafeCopy(info.strRegisterEg, sizeof(info.strRegisterEg), regEg);
+        if (info.strMachinSn[0] == '\0') {
+            char sn[128];
+            ReadStringDefault("机器码(可选, 设备激活信息里可查)", sn, sizeof(sn), "");
+            SafeCopy(info.strMachinSn, sizeof(info.strMachinSn), sn);
+        }
+        int actionTime = ReadInt("激活类型(0一周 1一月 2两月 3三月 4半年 5永久, 默认5): ");
+        if (actionTime < 0 || actionTime > 5) actionTime = 5;
+        info.enActionTime = (NET_ActivationTime_E)actionTime;
+    }
+    info.uChannel = 0;
+
+    nRetBytes = 0;
+    BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_SET_REGISTERINFO, &info, sizeof(info), &nRetBytes);
+    TsPrintf("实际调用：NET_clientSetDevConfig【521】 -> %s\n", ret ? "成功" : "失败");
+    if (!ret) { PrintFailure("SetRegisterInfo"); return; }
+    PrintStructJson("Test_SetRegisterInfo", "NET_clientSetDevConfig【521】", "NET_RegisterInfo_S", info);
+}
+
 /** 25. 录像状态 (NET_GET_RECORD_STATUS=474) */
 static void Test_GetRecordStatus()
 {
@@ -1493,7 +1959,7 @@ static void Test_SetNtpConfig()
     }
 
     ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_SET_NTPCFG, &ntp, sizeof(ntp), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【111】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【111】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("SetNtpConfig");
 }
 
@@ -1523,11 +1989,98 @@ static void Test_SetSystemTime()
     }
 
     INT32 nRetBytes = 0;
-    printf("测试接口：Test_SetSystemTime\n");
-    printf("实际调用：NET_clientSetDevConfig【112】 dateTime=%s\n", stTime.strDateTime);
+    TsPrintf("测试接口：Test_SetSystemTime\n");
+    TsPrintf("实际调用：NET_clientSetDevConfig【112】 dateTime=%s\n", stTime.strDateTime);
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_SET_SYSTEM_TIME, &stTime, sizeof(stTime), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【112】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【112】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("SetSystemTime");
+}
+
+/* ==================== 全域观研课堂分析平台（632/633/634） ====================
+ * 模拟智慧平台客户端：讲台状态查询(632) / 课程名单课前下发(633) / 课程名单读回(634)。
+ * NVR 纯中转：平台按 NVR 通道号下发，NVR 路由到对应摄像机；摄像机为单通道设备。
+ * 课程名单信封 NET_ClassroomCourseInfo_S 的 CourseJson 为字符串字段（内层课程 JSON 需转义）。 */
+
+/** 230. 获取教师机讲台状态 (NET_GET_CLASSROOM_PODIUM_STATE=632) */
+static void Test_GetClassroomPodiumState()
+{
+    int idx = SelectClient("讲台状态");
+    if (idx < 0) return;
+    if (!g_lpUserID[idx]) { printf("[Classroom] 客户端%d未登录\n", idx+1); return; }
+
+    INT32 nChannel = ReadChannelParam(0);
+    NET_ClassroomPodiumState_S st;
+    memset(&st, 0, sizeof(st));
+    INT32 nRetBytes = 0;
+    PrintTestIdentity("Test_GetClassroomPodiumState", "NET_ClassroomPodiumState_S", NET_GET_CLASSROOM_PODIUM_STATE, 0);
+    BOOL ret = NET_clientGetDevConfig(g_lpUserID[idx], nChannel, NET_GET_CLASSROOM_PODIUM_STATE, &st, sizeof(st), &nRetBytes);
+    if (!ret) { PrintFailure("[Classroom] 讲台状态查询"); return; }
+    PrintStructJson("Test_GetClassroomPodiumState", "NET_clientGetDevConfig【632】", "NET_ClassroomPodiumState_S", st);
+    printf("返回值解读(讲台状态):\n");
+    printf("  State  : 0=未知(没判过/讲台没画/归属关) 1=讲台区域无人 2=讲台区域有人\n");
+    printf("  AgeMs  : 判定那拍到查询时刻的墙钟差(ms), -1=还没判过\n");
+    printf("  Reason : 成因 ok/unconfigured/off/no_frame/...\n");
+}
+
+/** 231. 下发课程/名单（课前） (NET_SET_CLASSROOM_COURSE_INFO=633) */
+static void Test_SetClassroomCourseInfo()
+{
+    int idx = SelectClient("课程名单下发");
+    if (idx < 0) return;
+    if (!g_lpUserID[idx]) { printf("[Classroom] 客户端%d未登录\n", idx+1); return; }
+
+    /* 通道号先提示输入（与 230/232 一致）：课堂摄像机挂在 NVR 哪个通道就输几，
+     * JSON 里的 Channel 字段会被忽略，避免示例默认 Channel:0 打到无摄像机的通道。 */
+    INT32 nChannel = ReadChannelParam(0);
+    NET_ClassroomCourseInfo_S stInfo;
+    memset(&stInfo, 0, sizeof(stInfo));
+    stInfo.uChannel = static_cast<UINT32>(nChannel);
+    INT32 nRetBytes = 0;
+    PrintTestIdentity("Test_SetClassroomCourseInfo", "NET_ClassroomCourseInfo_S", NET_GET_CLASSROOM_COURSE_INFO, NET_SET_CLASSROOM_COURSE_INFO);
+
+    /* 先读回当前落档供参考（未落档时 CourseJson 内 valid:false） */
+    BOOL bGot = NET_clientGetDevConfig(g_lpUserID[idx], nChannel, NET_GET_CLASSROOM_COURSE_INFO, &stInfo, sizeof(stInfo), &nRetBytes);
+    if (bGot) PrintStructJson("Test_SetClassroomCourseInfo", "NET_clientGetDevConfig【634】", "NET_ClassroomCourseInfo_S", stInfo);
+
+    /* 输入要下发的信封 JSON：DeviceRole/CourseJson；CourseJson 为字符串字段，内层课程 JSON 需转义；
+     * start_ms/end_ms/device_role 必须是 JSON number（加引号会被摄像机静默读成0）。
+     * 通道号以开头提示输入为准，JSON 的 Channel 字段即使携带也会被覆盖。 */
+    ReadStructJson(stInfo);
+    stInfo.uChannel = static_cast<UINT32>(nChannel);  /* 强制以提示输入的通道为准 */
+
+    TsPrintf("实际调用：NET_clientSetDevConfig【633】 channel=%u role=%d jsonBytes=%zu\n",
+           stInfo.uChannel, stInfo.nDeviceRole, strlen(stInfo.strCourseJson));
+    BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], nChannel, NET_SET_CLASSROOM_COURSE_INFO, &stInfo, sizeof(stInfo), &nRetBytes);
+    TsPrintf("实际调用：NET_clientSetDevConfig【633】 -> %s\n", ret ? "成功" : "失败");
+    if (!ret) {
+        PrintFailure("SetClassroomCourseInfo");
+        printf("提示: 摄像机侧校验拒绝(125)常见原因:\n");
+        printf("  1) CourseJson 内 device_role 与本机角色不符(教师机=0/学生机=1/未分档=2), 不符整份拒绝; 不确定可删掉该字段(缺省按本机落档)\n");
+        printf("  2) 缺 course_id 或为空/非字符串; 学生缺 id 或超256人\n");
+        printf("  3) start_ms/end_ms/device_role 被加引号当字符串, 会被静默读成0\n");
+        printf("  注意: 信封 DeviceRole 摄像机不读, 角色以内层 JSON device_role 为准\n");
+    }
+}
+
+/** 232. 读回课程/名单 (NET_GET_CLASSROOM_COURSE_INFO=634) */
+static void Test_GetClassroomCourseInfo()
+{
+    int idx = SelectClient("课程名单读回");
+    if (idx < 0) return;
+    if (!g_lpUserID[idx]) { printf("[Classroom] 客户端%d未登录\n", idx+1); return; }
+
+    INT32 nChannel = ReadChannelParam(0);
+    NET_ClassroomCourseInfo_S stInfo;
+    memset(&stInfo, 0, sizeof(stInfo));
+    INT32 nRetBytes = 0;
+    PrintTestIdentity("Test_GetClassroomCourseInfo", "NET_ClassroomCourseInfo_S", NET_GET_CLASSROOM_COURSE_INFO, 0);
+    BOOL ret = NET_clientGetDevConfig(g_lpUserID[idx], nChannel, NET_GET_CLASSROOM_COURSE_INFO, &stInfo, sizeof(stInfo), &nRetBytes);
+    if (!ret) { PrintFailure("[Classroom] 课程名单读回"); return; }
+    PrintStructJson("Test_GetClassroomCourseInfo", "NET_clientGetDevConfig【634】", "NET_ClassroomCourseInfo_S", stInfo);
+    printf("返回值解读(课程名单):\n");
+    printf("  CourseJson : 设备 toJson 结构化读回(含 valid/recv_ms/student_count 等元字段), 非下发原文逐字节回显\n");
+    printf("  DeviceRole : 信封角色字段当前恒0, 真实角色读 CourseJson 内 device_role\n");
+    printf("  注意: 满员名单读回可能>=32768B导致失败(NET_E_GET_CFG_FAILED), 不截断\n");
 }
 
 /** 31. 查询录像时间段 (NET_GET_REPLAY_RECORD_LIST=124) */
@@ -1848,14 +2401,14 @@ static void Test_VoiceCom()
     if (idx < 0) return;
     if (!g_lpUserID[idx]) { printf("[Voice] 客户端%d未登录\n", idx+1); return; }
 
-    printf("测试接口：Test_VoiceCom\n");
+    TsPrintf("测试接口：Test_VoiceCom\n");
     if (g_voiceComSlot >= 0) {
         printf("当前有活动语音对讲(槽位%d)\n", g_voiceComSlot + 1);
         int stop = ReadInt("停止? (1=停止, 0=取消): ");
         if (stop == 1) {
-            printf("实际调用：NET_clientStopVoiceCom\n");
+            TsPrintf("实际调用：NET_clientStopVoiceCom\n");
             BOOL ret = NET_clientStopVoiceCom(g_lpUserID[g_voiceComSlot]);
-            printf("  -> %s (接收 %u 字节)\n", ret ? "成功" : "失败", g_voiceRecvBytes);
+            TsPrintf("  -> %s (接收 %u 字节)\n", ret ? "成功" : "失败", g_voiceRecvBytes);
             g_voiceComSlot = -1;
             g_voiceRecvBytes = 0;
         }
@@ -1877,9 +2430,9 @@ static void Test_VoiceCom()
     g_voiceComFrameBytes = (UINT32)startInfo.stAudioParam.uFrameBytes;
 
     g_voiceRecvBytes = 0;
-    printf("实际调用：NET_clientStartVoiceCom\n");
+    TsPrintf("实际调用：NET_clientStartVoiceCom\n");
     BOOL ret = NET_clientStartVoiceCom(g_lpUserID[idx], &startInfo, VoiceComCallBack, NULL);
-    printf("  -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("  -> %s\n", ret ? "成功" : "失败");
     if (!ret) { PrintFailure("[Voice] 启动"); return; }
     g_voiceComSlot = idx;
     printf("[Voice] 启动成功! 帧大小=%u字节, 发送静音帧中...\n", g_voiceComFrameBytes);
@@ -1898,9 +2451,9 @@ static void Test_VoiceCom()
         free(pSilence);
     }
 
-    printf("实际调用：NET_clientStopVoiceCom\n");
+    TsPrintf("实际调用：NET_clientStopVoiceCom\n");
     ret = NET_clientStopVoiceCom(g_lpUserID[idx]);
-    printf("  -> %s (接收 %u 字节)\n", ret ? "成功" : "失败", g_voiceRecvBytes);
+    TsPrintf("  -> %s (接收 %u 字节)\n", ret ? "成功" : "失败", g_voiceRecvBytes);
     g_voiceComSlot = -1;
     g_voiceRecvBytes = 0;
 }
@@ -2350,6 +2903,62 @@ static void PrintModeHint(const char* pstrStructName)
  * 直接返回Error=102(NET_E_INVALID_PARAM)，不会下发摄像机 */
 static void PrintParamRangeHint(const char* pstrStructName)
 {
+    /* 平安校园前置智能单区域族: 无Mode字段, 灵敏度顶层Sensitivity */
+    static const char* kFrontRegionEvents[] = {
+        "NET_ChannelOccupationInfo_S", "NET_KitchenClothingInfo_S",
+        "NET_FireEquipmentAbnormalInfo_S", "NET_MouseDetectionInfo_S",
+    };
+    for (size_t i = 0; i < sizeof(kFrontRegionEvents) / sizeof(kFrontRegionEvents[0]); ++i) {
+        if (strcmp(pstrStructName, kFrontRegionEvents[i]) == 0) {
+            printf("参数范围: Enable仅0/1; Sensitivity仅0~100; Region.PointCount仅0~32(0=整幅画面);\n");
+            printf("          Region.PointX/PointY须为画布整数像素(0~1920/0~1080, 如192而非0.1);\n");
+            printf("          无Mode字段(固定前智能下发摄像机), 0~1归一化小数坐标等非法入参服务端直接返回Error=102\n");
+            if (strcmp(pstrStructName, "NET_ChannelOccupationInfo_S") == 0) {
+                printf("          注意: 通道占用 Sensitivity 仅0/1/2三档(0-低 1-中 2-高)\n");
+            }
+            return;
+        }
+    }
+    /* 社交关系分析: 无区域 */
+    if (strcmp(pstrStructName, "NET_SocialRelationshipInfo_S") == 0) {
+        printf("参数范围: Enable仅0/1; Sensitivity仅0~100; 无区域/无Mode字段\n");
+        return;
+    }
+    /* 打架斗殴: 单区域+时间阈值 */
+    if (strcmp(pstrStructName, "NET_FightDetectionInfo_S") == 0) {
+        printf("参数范围: Enable仅0/1; Sensitivity仅0~100; TimeThreshold>=0(秒);\n");
+        printf("          Region.PointCount仅0~32; PointX/PointY须为画布整数像素; 无Mode字段\n");
+        return;
+    }
+    /* 明火离人/排队拥挤: 多区域(4) */
+    if (strcmp(pstrStructName, "NET_OpenFlameLeaveInfo_S") == 0 ||
+        strcmp(pstrStructName, "NET_QueueCrowdingInfo_S") == 0) {
+        printf("参数范围: Enable仅0/1; RuleCount仅0~4; Rules[i].PointCount仅0~32;\n");
+        printf("          Rules[i].Sensitivity仅0~100; Rules[i].TimeThreshold>=0(秒, 仅明火离人);\n");
+        printf("          PointX/PointY须为画布整数像素; 无Mode字段\n");
+        return;
+    }
+    /* 攀爬识别/长时间滞留: 多区域 */
+    if (strcmp(pstrStructName, "NET_ClimbDetectionInfo_S") == 0 ||
+        strcmp(pstrStructName, "NET_LongTimeStayInfo_S") == 0) {
+        printf("参数范围: Enable仅0/1; RuleCount仅0~4; Rules[i].PointCount仅0~32;\n");
+        printf("          Rules[i].Sensitivity仅0~100; PointX/PointY须为画布整数像素;\n");
+        printf("          Rules[i].TimeThreshold>=0(秒, 仅长时间滞留); 无Mode字段\n");
+        return;
+    }
+    /* 客流热力统计: 单区域+Mode */
+    if (strcmp(pstrStructName, "NET_FlowHeatStatisticsCfg_S") == 0) {
+        printf("参数范围: Enable仅0/1; Sensitivity仅0~100; Region.PointCount仅0~32;\n");
+        printf("          PointX/PointY须为画布整数像素; Mode仅0/1(0=前智能IPC,1=后智能NVR)\n");
+        return;
+    }
+    /* 吧台卫生情况检查: 多区域(4)带名称+Mode */
+    if (strcmp(pstrStructName, "NET_BarCounterHygieneCfg_S") == 0) {
+        printf("参数范围: Enable仅0/1; RuleCount仅0~4; stRule[i].PointCount仅0~32;\n");
+        printf("          stRule[i].strName区域名称可空; PointX/PointY须为画布整数像素;\n");
+        printf("          Sensitivity仅0~100; Mode仅0/1(0=前智能IPC,1=后智能NVR)\n");
+        return;
+    }
     /* region类(多边形区域规则)事件: 命令460行人闯入/离岗/非机动车入侵/应急车道占用 */
     static const char* kRegionRuleEvents[] = {
         "NET_DimissionInfo_S", "NET_NonmotorVehicleIntrusionInfo_S",
@@ -2453,7 +3062,7 @@ static void Test_GenericSet(const char* pstrName, INT32 getCmd, INT32 setCmd, IN
     printf("发送JSON:\n%s\n", SDKConvert::to_string(cfg).c_str());
     snprintf(apiCall, sizeof(apiCall), "NET_clientSetDevConfig【%d】", setCmd);
     ret = NET_clientSetDevConfig(g_lpUserID[idx], nChannel, setCmd, &cfg, sizeof(cfg), &nRetBytes);
-    printf("实际调用：%s -> %s\n", apiCall, ret ? "成功" : "失败");
+    TsPrintf("实际调用：%s -> %s\n", apiCall, ret ? "成功" : "失败");
     if (ret) {
         printf("接收JSON: {\"return\":0,\"message\":\"success\"}\n");
     } else {
@@ -2489,7 +3098,7 @@ static void Test_DirectSet(const char* pstrName, INT32 setCmd, INT32 chDefault, 
     snprintf(apiCall, sizeof(apiCall), "NET_clientSetDevConfig【%d】", setCmd);
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], nChannel, setCmd, &cfg, sizeof(cfg), &nRetBytes);
-    printf("实际调用：%s -> %s\n", apiCall, ret ? "成功" : "失败");
+    TsPrintf("实际调用：%s -> %s\n", apiCall, ret ? "成功" : "失败");
     if (ret) {
         printf("接收JSON: {\"return\":0,\"message\":\"success\"}\n");
     } else {
@@ -2559,7 +3168,7 @@ static void Test_SetAlarmInput()
     if (g_bWebMode) { ReadStructJson(cfg); }
     else { printf("输入JSON修改(空行=原样写回):\n"); ReadStructJson(cfg); }
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], nAlarmCh, NET_SET_ALARM_INPUT_INFO, &cfg, sizeof(cfg), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【497】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【497】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("SetAlarmInput");
 }
 /** 49. 报警输出查询 (NET_GET_ALARM_OUTPUT=498) */
@@ -2592,7 +3201,7 @@ static void Test_SetAlarmOutput()
     if (g_bWebMode) { ReadStructJson(cfg); }
     else { printf("输入JSON修改(空行=原样写回):\n"); ReadStructJson(cfg); }
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], nAlarmCh, NET_SET_ALARM_OUTPUT_INFO, &cfg, sizeof(cfg), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【499】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【499】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("SetAlarmOutput");
 }
 /** 51. 闪光报警查询 (NET_GET_FLASHING_LIGHT=500) */
@@ -2656,17 +3265,17 @@ static const char* DemoDownloadStatusName(INT32 status)
 
 /* 下载进度回调: 每增加10%打印一次, lpUserData 为该任务 lastPercent 指针(由监控线程回收)。
  * 注意: totalBytes 是服务端估算值(可能偏小, 实测可超), 进度按实际/估算封顶 100% */
-static void NET_STDCALL DownloadProgressCallBack(UINT64 dwDownloadedBytes, UINT64 dwTotalBytes, LPVOID lpUserData)
+static void NET_STDCALL DownloadProgressCallBack(UINT64 ulDownloadedBytes, UINT64 ulTotalBytes, LPVOID lpUserData)
 {
     int* pnLastPercent = (int*)lpUserData;
-    if (!pnLastPercent || dwTotalBytes == 0) return;
-    const UINT64 total = (dwDownloadedBytes > dwTotalBytes) ? dwDownloadedBytes : dwTotalBytes;
-    int nPercent = (int)(dwDownloadedBytes * 100 / total);
+    if (!pnLastPercent || ulTotalBytes == 0) return;
+    const UINT64 total = (ulDownloadedBytes > ulTotalBytes) ? ulDownloadedBytes : ulTotalBytes;
+    int nPercent = (int)(ulDownloadedBytes * 100 / total);
     if (nPercent > 100) nPercent = 100;
     if (nPercent - *pnLastPercent >= 10) {
         *pnLastPercent = nPercent;
         printf("[Download] 进度: %d%% (%llu/%llu 字节, total为估算值)\n", nPercent,
-               (unsigned long long)dwDownloadedBytes, (unsigned long long)dwTotalBytes);
+               (unsigned long long)ulDownloadedBytes, (unsigned long long)ulTotalBytes);
         fflush(stdout);
     }
 }
@@ -2860,10 +3469,10 @@ static void Test_CapturePicture()
     stInfo.nOutputType = NET_CAPTURE_OUTPUT_MEMORY;
     SafeCopy(stInfo.strFilePath, sizeof(stInfo.strFilePath), "/tmp/sdk_capture.jpg");
 
-    INT32 dwBytesReturned = 0;
+    INT32 nBytesReturned = 0;
     printf("[Capture] 调用 NET_clientGetDevConfig 抓图, channel=%d, JPEG, 内存返回...\n", nChannel);
     BOOL ret = NET_clientGetDevConfig(g_lpUserID[idx], nChannel, NET_GET_CAPTURE_PICTURE,
-                                      &stInfo, (INT32)sizeof(stInfo), &dwBytesReturned);
+                                      &stInfo, (INT32)sizeof(stInfo), &nBytesReturned);
     if (!ret) {
         PrintFailure("[Capture] 抓图");
         printf("[Capture] ResultJSON: {\"success\":false,\"channel\":%d,\"errorCode\":%d,\"errorMsg\":\"%s\"}\n",
@@ -3029,10 +3638,10 @@ static void Test_ControlReboot()
     memset(&info, 0, sizeof(info));
 
     printf("[Reboot] 即将重启设备...\n");
-    printf("测试接口：Test_ControlReboot\n");
+    TsPrintf("测试接口：Test_ControlReboot\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_CONTROL_REBOOT, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【535】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【535】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("[Reboot]");
 }
 
@@ -3053,9 +3662,9 @@ static void Test_ControlShutdown()
     }
 
     INT32 nRetBytes = 0;
-    printf("测试接口：Test_ControlShutdown\n");
+    TsPrintf("测试接口：Test_ControlShutdown\n");
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_CONTROL_SHUTDOWN, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【540】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【540】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("Shutdown");
 }
 
@@ -3076,9 +3685,9 @@ static void Test_ControlFormatDisk()
     }
 
     INT32 nRetBytes = 0;
-    printf("测试接口：Test_ControlFormatDisk\n");
+    TsPrintf("测试接口：Test_ControlFormatDisk\n");
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_CONTROL_FORMAT_DISK, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【541】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【541】 -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("FormatDisk");
 }
 
@@ -3117,10 +3726,10 @@ static void Test_ResetDefault()
     }
 
     printf("[Reset] 即将恢复默认参数...\n");
-    printf("测试接口：Test_ResetDefault\n");
+    TsPrintf("测试接口：Test_ResetDefault\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], -1, NET_CONTROL_RESET, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【544】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【544】 -> %s\n", ret ? "成功" : "失败");
     printf("类型=%d\n", info.nResetType);
     if (!ret) PrintFailure("[Reset]");
 }
@@ -3138,8 +3747,8 @@ static void Test_GetChannelName()
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientGetDevConfig(g_lpUserID[idx], nChannel, NET_GET_CHANNEL_INFO, &list, sizeof(list), &nRetBytes);
     if (!ret) { PrintFailure("[ChName] 查询"); return; }
-    printf("测试接口：Test_GetChannelName\n");
-    printf("实际调用：NET_clientGetDevConfig【300】\n");
+    TsPrintf("测试接口：Test_GetChannelName\n");
+    TsPrintf("实际调用：NET_clientGetDevConfig【300】\n");
     printf("通道数: %u\n", list.uChannelCount);
     UINT32 count = list.uChannelCount;
     if (count > NET_MAX_CHANNEL_NUM) count = NET_MAX_CHANNEL_NUM;
@@ -3190,10 +3799,10 @@ static void Test_SetChannelName()
         SafeCopy(info.strChannelName, sizeof(info.strChannelName), name);
     }
 
-    printf("测试接口：Test_SetChannelName\n");
+    TsPrintf("测试接口：Test_SetChannelName\n");
     nRetBytes = 0;
     ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_SET_CHANNEL_NAME, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【543】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【543】 -> %s\n", ret ? "成功" : "失败");
     printf("通道%u\n", info.uChannel);
     if (!ret) PrintFailure("SetChannelName");
 }
@@ -3216,10 +3825,10 @@ static void Test_OpenTransparentChannel()
         if (info.nBaudRate <= 0) info.nBaudRate = 9600;
     }
 
-    printf("测试接口：Test_OpenTransparentChannel\n");
+    TsPrintf("测试接口：Test_OpenTransparentChannel\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_OPEN_TRANSPARENT_CHANNEL, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【550】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【550】 -> %s\n", ret ? "成功" : "失败");
     printf("通道%d\n", info.nChannelIndex);
     if (!ret) PrintFailure("OpenTransparentChannel");
 }
@@ -3239,10 +3848,10 @@ static void Test_CloseTransparentChannel()
         info.nChannelIndex = ReadInt("透明通道索引: ");
     }
 
-    printf("测试接口：Test_CloseTransparentChannel\n");
+    TsPrintf("测试接口：Test_CloseTransparentChannel\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_CLOSE_TRANSPARENT_CHANNEL, &info, sizeof(info), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【551】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【551】 -> %s\n", ret ? "成功" : "失败");
     printf("通道%d\n", info.nChannelIndex);
     if (!ret) PrintFailure("CloseTransparentChannel");
 }
@@ -3267,10 +3876,10 @@ static void Test_SendTransparentData()
         data.uDataLen = static_cast<UINT32>(len);
     }
 
-    printf("测试接口：Test_SendTransparentData\n");
+    TsPrintf("测试接口：Test_SendTransparentData\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_SEND_TRANSPARENT_DATA, &data, sizeof(data), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【552】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【552】 -> %s\n", ret ? "成功" : "失败");
     printf("通道%d, %u字节\n", data.nChannelIndex, data.uDataLen);
     if (!ret) PrintFailure("SendTransparentData");
 }
@@ -3315,10 +3924,10 @@ static void Test_SendSerialData()
         data.uDataLen = static_cast<UINT32>(len);
     }
 
-    printf("测试接口：Test_SendSerialData\n");
+    TsPrintf("测试接口：Test_SendSerialData\n");
     INT32 nRetBytes = 0;
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_SEND_SERIAL_DATA, &data, sizeof(data), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【561】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【561】 -> %s\n", ret ? "成功" : "失败");
     printf("COM%d, %u字节\n", data.nPortIndex, data.uDataLen);
     if (!ret) PrintFailure("SendSerialData");
 }
@@ -3344,9 +3953,9 @@ static void Test_SendRs232Data()
     }
 
     INT32 nRetBytes = 0;
-    printf("测试接口：Test_SendRs232Data\n");
+    TsPrintf("测试接口：Test_SendRs232Data\n");
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_SEND_RS232_DATA, &data, sizeof(data), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【562】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【562】 -> %s\n", ret ? "成功" : "失败");
     printf("COM%d, %u字节\n", data.nPortIndex, data.uDataLen);
     if (!ret) PrintFailure("SendRs232Data");
 }
@@ -3372,9 +3981,9 @@ static void Test_SendSerialDirectData()
     }
 
     INT32 nRetBytes = 0;
-    printf("测试接口：Test_SendSerialDirectData\n");
+    TsPrintf("测试接口：Test_SendSerialDirectData\n");
     BOOL ret = NET_clientSetDevConfig(g_lpUserID[idx], 0, NET_SEND_SERIAL_DIRECT_DATA, &data, sizeof(data), &nRetBytes);
-    printf("实际调用：NET_clientSetDevConfig【563】 -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetDevConfig【563】 -> %s\n", ret ? "成功" : "失败");
     printf("COM%d, %u字节\n", data.nPortIndex, data.uDataLen);
     if (!ret) PrintFailure("SendSerialDirectData");
 }
@@ -3427,6 +4036,47 @@ static void Test_SetConstructionOccupyRoad() { TEST_GENERIC_SET(NET_Construction
 /* 拥堵 (423/424) */
 static void Test_GetCongestion() { TEST_GENERIC_GET(NET_CongestionCfg_S, "GetCongestion", NET_GET_CONGESTION_CFG, 0); }
 static void Test_SetCongestion() { TEST_GENERIC_SET(NET_CongestionCfg_S, "SetCongestion", NET_GET_CONGESTION_CFG, NET_SET_CONGESTION_CFG, 0); }
+/* 排队拥堵 (614/615): 平安校园前置智能事件，与上面拥堵识别423/424(NVR后智能)不是同一事件。
+ * NET_QueueCrowdingInfo_S 无 Mode 字段: 多区域(4)，各区域与面积占比都在 Rules[i]，
+ * 固定前智能(下发摄像机)，故不在 IsUrlModeEvent 表内，GET 不询问 Mode */
+static void Test_GetQueueCrowding() { TEST_GENERIC_GET(NET_QueueCrowdingInfo_S, "GetQueueCrowding", NET_GET_QUEUE_CROWDING_INFO, 0); }
+static void Test_SetQueueCrowding() { TEST_GENERIC_SET(NET_QueueCrowdingInfo_S, "SetQueueCrowding", NET_GET_QUEUE_CROWDING_INFO, NET_SET_QUEUE_CROWDING_INFO, 0); }
+/* ===================== 平安校园平台事件配置 (233-252) =====================
+ * 均为前置智能事件(配置直发摄像机)，无Mode字段，故都不在 IsUrlModeEvent 表内；
+ * 与159/160拥堵识别(423/424,NVR事件)不是同一类 */
+/* 通道占用 (600/601): 灵敏度三档 0-低 1-中 2-高 */
+static void Test_GetChannelOccupation() { TEST_GENERIC_GET(NET_ChannelOccupationInfo_S, "GetChannelOccupation", NET_GET_CHANNEL_OCCUPATION_INFO, 0); }
+static void Test_SetChannelOccupation() { TEST_GENERIC_SET(NET_ChannelOccupationInfo_S, "SetChannelOccupation", NET_GET_CHANNEL_OCCUPATION_INFO, NET_SET_CHANNEL_OCCUPATION_INFO, 0); }
+/* 攀爬识别 (602/603): 多区域(4) */
+static void Test_GetClimbDetection() { TEST_GENERIC_GET(NET_ClimbDetectionInfo_S, "GetClimbDetection", NET_GET_CLIMB_DETECTION_INFO, 0); }
+static void Test_SetClimbDetection() { TEST_GENERIC_SET(NET_ClimbDetectionInfo_S, "SetClimbDetection", NET_GET_CLIMB_DETECTION_INFO, NET_SET_CLIMB_DETECTION_INFO, 0); }
+/* 长时间滞留 (606/607): 多区域(4)+每区域持续时间 */
+static void Test_GetLongTimeStay() { TEST_GENERIC_GET(NET_LongTimeStayInfo_S, "GetLongTimeStay", NET_GET_LONG_TIME_STAY_INFO, 0); }
+static void Test_SetLongTimeStay() { TEST_GENERIC_SET(NET_LongTimeStayInfo_S, "SetLongTimeStay", NET_GET_LONG_TIME_STAY_INFO, NET_SET_LONG_TIME_STAY_INFO, 0); }
+/* 明火离人 (612/613): 多区域(4)，每区域各自的灵敏度与离人时间阈值 */
+static void Test_GetOpenFlameLeave() { TEST_GENERIC_GET(NET_OpenFlameLeaveInfo_S, "GetOpenFlameLeave", NET_GET_OPEN_FLAME_LEAVE_INFO, 0); }
+static void Test_SetOpenFlameLeave() { TEST_GENERIC_SET(NET_OpenFlameLeaveInfo_S, "SetOpenFlameLeave", NET_GET_OPEN_FLAME_LEAVE_INFO, NET_SET_OPEN_FLAME_LEAVE_INFO, 0); }
+/* 社交关系分析 (620/621): 无区域仅灵敏度 */
+static void Test_GetSocialRelationship() { TEST_GENERIC_GET(NET_SocialRelationshipInfo_S, "GetSocialRelationship", NET_GET_SOCIAL_RELATIONSHIP_INFO, 0); }
+static void Test_SetSocialRelationship() { TEST_GENERIC_SET(NET_SocialRelationshipInfo_S, "SetSocialRelationship", NET_GET_SOCIAL_RELATIONSHIP_INFO, NET_SET_SOCIAL_RELATIONSHIP_INFO, 0); }
+/* 后厨穿戴规范 (622/623) */
+static void Test_GetKitchenClothing() { TEST_GENERIC_GET(NET_KitchenClothingInfo_S, "GetKitchenClothing", NET_GET_KITCHEN_CLOTHING_INFO, 0); }
+static void Test_SetKitchenClothing() { TEST_GENERIC_SET(NET_KitchenClothingInfo_S, "SetKitchenClothing", NET_GET_KITCHEN_CLOTHING_INFO, NET_SET_KITCHEN_CLOTHING_INFO, 0); }
+/* 消防设施异常 (624/625) */
+static void Test_GetFireEquipmentAbnormal() { TEST_GENERIC_GET(NET_FireEquipmentAbnormalInfo_S, "GetFireEquipmentAbnormal", NET_GET_FIRE_EQUIPMENT_ABNORMAL_INFO, 0); }
+static void Test_SetFireEquipmentAbnormal() { TEST_GENERIC_SET(NET_FireEquipmentAbnormalInfo_S, "SetFireEquipmentAbnormal", NET_GET_FIRE_EQUIPMENT_ABNORMAL_INFO, NET_SET_FIRE_EQUIPMENT_ABNORMAL_INFO, 0); }
+/* 打架斗殴 (626/627): 单区域+最小持续时间 */
+static void Test_GetFightDetection() { TEST_GENERIC_GET(NET_FightDetectionInfo_S, "GetFightDetection", NET_GET_FIGHT_DETECTION_INFO, 0); }
+static void Test_SetFightDetection() { TEST_GENERIC_SET(NET_FightDetectionInfo_S, "SetFightDetection", NET_GET_FIGHT_DETECTION_INFO, NET_SET_FIGHT_DETECTION_INFO, 0); }
+/* 鼠患识别 (628/629) */
+static void Test_GetMouseDetection() { TEST_GENERIC_GET(NET_MouseDetectionInfo_S, "GetMouseDetection", NET_GET_MOUSE_DETECTION_INFO, 0); }
+static void Test_SetMouseDetection() { TEST_GENERIC_SET(NET_MouseDetectionInfo_S, "SetMouseDetection", NET_GET_MOUSE_DETECTION_INFO, NET_SET_MOUSE_DETECTION_INFO, 0); }
+/* 客流热力统计 (645/646): 单区域+Mode, 纯前智能 */
+static void Test_GetFlowHeatStatistics() { TEST_GENERIC_GET(NET_FlowHeatStatisticsCfg_S, "GetFlowHeatStatistics", NET_GET_FLOW_HEAT_STATISTICS_CFG, 0); }
+static void Test_SetFlowHeatStatistics() { TEST_GENERIC_SET(NET_FlowHeatStatisticsCfg_S, "SetFlowHeatStatistics", NET_GET_FLOW_HEAT_STATISTICS_CFG, NET_SET_FLOW_HEAT_STATISTICS_CFG, 0); }
+/* 吧台卫生情况检查 (647/648): 多区域带名称+Mode, 纯前智能 */
+static void Test_GetBarCounterHygiene() { TEST_GENERIC_GET(NET_BarCounterHygieneCfg_S, "GetBarCounterHygiene", NET_GET_BAR_COUNTER_HYGIENE_CFG, 0); }
+static void Test_SetBarCounterHygiene() { TEST_GENERIC_SET(NET_BarCounterHygieneCfg_S, "SetBarCounterHygiene", NET_GET_BAR_COUNTER_HYGIENE_CFG, NET_SET_BAR_COUNTER_HYGIENE_CFG, 0); }
 /* 车牌识别 (425/426) */
 static void Test_GetLicensePlateRecognition() { TEST_GENERIC_GET(NET_LicensePlateRecognitionCfg_S, "GetLicensePlateRecognition", NET_GET_LICENSE_PLATE_RECOGNITION_CFG, 0); }
 static void Test_SetLicensePlateRecognition() { TEST_GENERIC_SET(NET_LicensePlateRecognitionCfg_S, "SetLicensePlateRecognition", NET_GET_LICENSE_PLATE_RECOGNITION_CFG, NET_SET_LICENSE_PLATE_RECOGNITION_CFG, 0); }
@@ -3499,9 +4149,9 @@ static void Test_SetUserPassword()
     NET_UserPasswordInfo_S info;
     memset(&info, 0, sizeof(info));
     ReadStructJson(info);
-    printf("测试接口：Test_SetUserPassword\n");
+    TsPrintf("测试接口：Test_SetUserPassword\n");
     BOOL ret = NET_clientSetUserPassword(g_lpUserID[idx], &info);
-    printf("实际调用：NET_clientSetUserPassword -> %s\n", ret ? "成功" : "失败");
+    TsPrintf("实际调用：NET_clientSetUserPassword -> %s\n", ret ? "成功" : "失败");
     if (!ret) PrintFailure("SetUserPassword");
 }
 /* 设备升级 (102/103/104) —— 设备级命令 */
@@ -3532,7 +4182,7 @@ static void Test_ResetPeopleFlow() { TEST_DIRECT_SET(NET_PeopleFlowStatisticsCfg
 /* 这些接口 NVR 端未注册回调或客户端无对应枚举, 仅作占位说明。 */
 static void Test_NotSupported(const char* pstrName, INT32 nvrCmd)
 {
-    printf("测试接口：%s\n", pstrName);
+    TsPrintf("测试接口：%s\n", pstrName);
     printf("⚠ SDK客户端未提供此命令的发送接口 (NVR端已注册回调 cmd=%d)\n", nvrCmd);
     printf("   需先在 SDK 客户端补充对应 API (如 NET_clientXXX), 方可经网页发送。\n");
 }
@@ -3542,7 +4192,7 @@ static void PrintMenu()
 {
     printf("\n");
     printf("====================================================================================================\n");
-    printf("                              SDK 客户端接口测试菜单 (%d项)\n", 223);
+    printf("                              SDK 客户端接口测试菜单 (%d项)\n", 227);
     printf("====================================================================================================\n");
 
     printf("--- 基础与SDK ---\n");
@@ -3563,9 +4213,10 @@ static void PrintMenu()
     printf(" 28.NTP查询         29.NTP设置         146.设置系统时间   113.网络查询       42.网络设置\n");
 
     printf("--- 用户与设备管理 ---\n");
-    printf(" 12.设备发现        21.设备信息        109.设备状态       23.存储信息        27.RTSP地址\n");
+    printf(" 12.设备发现        21.设备信息        109.设备状态       23.存储信息        24.激活信息\n");
+    printf("229.设置激活信息\n");
     printf(" 22.通道列表       111.查询通道名称   112.设置通道名称   203.修改用户密码   204.获取升级状态\n");
-    printf("206.获取升级版本\n");
+    printf("206.获取升级版本   27.RTSP地址\n");
 
     printf("--- 报警监听与联动 ---\n");
     printf(" 14.报警监听       15.停止监听        16.通道状态回调\n");
@@ -3618,6 +4269,10 @@ static void PrintMenu()
     printf("197.道路积水查询  198.道路积水设置  199.人脸抓拍叠加查询 200.人脸抓拍叠加设置 201.垃圾暴露查询\n");
     printf("202.垃圾暴露设置\n");
 
+    printf("--- 全域观研课堂分析平台 ---\n");
+    printf("230.讲台状态查询(632)  231.课程名单下发(633)  232.课程名单读回(634)\n");
+    printf("注: 231的CourseJson为字符串字段(内层课程JSON需转义); start_ms/end_ms/device_role须为JSON number\n");
+
     printf("--- 人脸库管理 ---\n");
     printf(" 97.添加目标库      98.删除目标库       99.修改目标库     100.获取目标库     101.添加人脸\n");
     printf("102.删除人脸       103.修改人脸       104.获取人脸\n");
@@ -3629,6 +4284,14 @@ static void PrintMenu()
 
     printf("--- 扩展AI事件配置 (续) ---\n");
     printf("224.抽烟识别查询  225.抽烟识别设置\n");
+    printf("253.客流热力查询  254.客流热力设置  255.吧台卫生查询  256.吧台卫生设置\n");
+
+    printf("--- 平安校园平台事件配置 (前置智能, 无Mode) ---\n");
+    printf("233.排队拥堵查询  234.排队拥堵设置  235.通道占用查询  236.通道占用设置  237.攀爬识别查询\n");
+    printf("238.攀爬识别设置  239.长时间滞留查询 240.长时间滞留设置 241.明火离人查询  242.明火离人设置\n");
+    printf("243.社交关系查询  244.社交关系设置  245.后厨穿戴查询  246.后厨穿戴设置  247.消防设施异常查询\n");
+    printf("248.消防设施异常设置 249.打架斗殴查询 250.打架斗殴设置  251.鼠患识别查询  252.鼠患识别设置\n");
+    printf("注: 159/160拥堵识别(423/424)为NVR事件; 本组均为平安校园前置智能事件, 配置直发摄像机\n");
 
     printf("====================================================================================================\n");
 }
@@ -3661,6 +4324,7 @@ static void RunTest(int cmd)
     case 21: Test_GetDeviceInfo(); break;
     case 22: Test_GetChannelList(); break;
     case 23: Test_GetStorageInfo(); break;
+    case 24: Test_GetRegisterInfo(); break;
     case 25: Test_GetRecordStatus(); break;
     case 26: Test_GetAudioCfg(); break;
     case 27: Test_GetRtspUrl(); break;
@@ -3866,6 +4530,38 @@ static void RunTest(int cmd)
     case 226: Test_ForceKeyFrame(); break;
     case 227: Test_ControlRecord(); break;
     case 228: Test_ResetPeopleFlow(); break;
+    case 229: Test_SetRegisterInfo(); break;
+    /* 全域观研课堂分析平台 (230-232) */
+    case 230: Test_GetClassroomPodiumState(); break;
+    case 231: Test_SetClassroomCourseInfo(); break;
+    case 232: Test_GetClassroomCourseInfo(); break;
+    /* 平安校园排队拥堵 (614/615, 前置智能, 区别于159/160拥堵识别423/424) */
+    case 233: Test_GetQueueCrowding(); break;
+    case 234: Test_SetQueueCrowding(); break;
+    /* 平安校园平台事件配置 (600~629, 前置智能) */
+    case 235: Test_GetChannelOccupation(); break;
+    case 236: Test_SetChannelOccupation(); break;
+    case 237: Test_GetClimbDetection(); break;
+    case 238: Test_SetClimbDetection(); break;
+    case 239: Test_GetLongTimeStay(); break;
+    case 240: Test_SetLongTimeStay(); break;
+    case 241: Test_GetOpenFlameLeave(); break;
+    case 242: Test_SetOpenFlameLeave(); break;
+    case 243: Test_GetSocialRelationship(); break;
+    case 244: Test_SetSocialRelationship(); break;
+    case 245: Test_GetKitchenClothing(); break;
+    case 246: Test_SetKitchenClothing(); break;
+    case 247: Test_GetFireEquipmentAbnormal(); break;
+    case 248: Test_SetFireEquipmentAbnormal(); break;
+    case 249: Test_GetFightDetection(); break;
+    case 250: Test_SetFightDetection(); break;
+    case 251: Test_GetMouseDetection(); break;
+    case 252: Test_SetMouseDetection(); break;
+    /* 客流热力统计(645/646)/吧台卫生(647/648): 纯前智能, 配置直发摄像机 */
+    case 253: Test_GetFlowHeatStatistics(); break;
+    case 254: Test_SetFlowHeatStatistics(); break;
+    case 255: Test_GetBarCounterHygiene(); break;
+    case 256: Test_SetBarCounterHygiene(); break;
     default: printf("无效选项\n"); break;
     }
 }
@@ -3908,15 +4604,18 @@ int main(int argc, char* argv[])
                 /* 启动前排空 stdin 管道中滞留的输入(quit/clear等),
                  * 保证命令的第一个 fgets 只读到命令启动后的新输入 */
                 g_webServer.drainIdleInput();
-                printf("\n--- Web 命令: %d ---\n", cmd);
+                printf("\n");
+                TsPrintf("--- Web 命令: %d ---\n", cmd);
                 fflush(stdout);
                 g_webServer.setBusy(true);
                 if (setjmp(g_quitJmp) == 0) {
                     RunTest(cmd);
-                    printf("\n--- 命令 %d 完成 ---\n\n", cmd);
+                    printf("\n");
+                    TsPrintf("--- 命令 %d 完成 ---\n\n", cmd);
                 } else {
                     g_webServer.drainQueue();
-                    printf("\n--- 命令 %d 已中止 ---\n\n", cmd);
+                    printf("\n");
+                    TsPrintf("--- 命令 %d 已中止 ---\n\n", cmd);
                 }
                 g_webServer.setBusy(false);
                 fflush(stdout);

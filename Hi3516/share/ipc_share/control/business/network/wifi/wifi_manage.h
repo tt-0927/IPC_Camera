@@ -41,7 +41,26 @@ struct WifiInfo
     bool is_current;   // 当前连接状态
 
     std::string security_type; // 安全类型
+    std::string recommended_mode;     // 建议连接模式：OPEN/WEP/WPA/WPA2/WPA3
+    std::string recommended_pairwise; // Personal网络统一建议AUTO协商
+    bool mixed_security;              // 同一AP是否同时支持WPA和WPA2
+
     std::string band;          // 频段名称
+};
+
+/** 当前实际关联的Wi-Fi与wlan0运行参数；不包含密码、EAP身份或证书路径。 */
+struct WifiCurrentInfo
+{
+    bool connected{false};
+    bool network_available{false};
+    std::string ssid;
+    std::string bssid;
+    std::string security;
+    int frequency{0};
+    std::string ip_address;
+    std::string subnet_mask;
+    std::string gateway;
+    std::string dns;
 };
 
 // 安全模式枚举
@@ -155,6 +174,18 @@ private:
     bool m_provisioningOperationBusy{false};
     bool m_provisioningReleasePending{false};
     std::chrono::steady_clock::time_point m_provisioningDeadline;
+    /*
+     * BLE配网事务快照。新WiFi只有在平台连接成功后才提交；App取消、
+     * BLE异常断开或会话结束时，使用该快照恢复原连接和持久化配置。
+     */
+    std::mutex m_bleProvisioningTransactionMutex;
+    bool m_bleProvisioningTransactionActive{false};
+    bool m_bleProvisioningHadPreviousConfig{false};
+    bool m_bleProvisioningWasConnected{false};
+    bool m_bleProvisioningAutoReconnectEnabled{false};
+    ::Network::WifiStaConncet_S m_bleProvisioningPreviousConfig;
+    std::string m_bleProvisioningPreviousWpaConfig;
+    bool m_bleProvisioningHadWpaConfig{false};
 #endif
 
     // 私有辅助函数
@@ -202,12 +233,21 @@ public:
                                   bool keepOwnership);
     /** 配网完成、BLE断开或取消时释放BLE会话所有权。 */
     void releaseProvisioningOwner(::Network::WifiProvisioningOwner owner);
+    /** 在第一次BLE连接WiFi前保存可回滚快照；重复调用不会覆盖原快照。 */
+    bool beginBleProvisioningTransaction();
+    /** 中止进行中的连接并恢复配网前WiFi配置和连接状态。 */
+    bool cancelBleProvisioningTransaction();
+    /** 平台连接成功后提交新配置并丢弃回滚快照。 */
+    void commitBleProvisioningTransaction();
 #endif
 
     void deinit();
 
     // 2. 扫描 WiFi
     std::vector<WifiInfo> scanWifi();
+
+    /** 读取当前关联Wi-Fi和wlan0实时地址信息，不返回保存的认证凭据。 */
+    bool getCurrentWifiInfo(WifiCurrentInfo &info);
 
     // 3. 连接指定 WiFi (带同步结果检查)
     // bool connectToWifi(const std::string& ssid, const std::string& psk);

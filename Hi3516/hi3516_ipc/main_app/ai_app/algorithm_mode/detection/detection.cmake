@@ -70,6 +70,19 @@ if(IPC_CAP_UNIFIED_DETECTION EQUAL 1)
         ${FACE_DETECT_ROOT}/internal/processors/face_detect_worker/face_detect_worker.cpp
     )
 
+    # 人脸属性识别（抓拍 best 帧属性推理，独立二级开关，仅 TL4G 画像开启）
+    # 属性处理器整文件 #if CAP_AI_FACE_ATTRIBUTE 空编译；Attribute 推理模块
+    # （Classification/Attribute）同步编入，PostProcess 依赖已随 rpn 模块编译
+    if(IPC_CAP_AI_FACE_ATTRIBUTE EQUAL 1)
+        add_face_attribute()
+        list(APPEND DETECTION_SOURCES
+            ${DETECTION_DIR}/face_detect/attribute/face_attribute_processor.cpp
+        )
+        include_directories(
+            ${DETECTION_DIR}/face_detect/attribute
+        )
+    endif()
+
     # 展馆人流统计模型（YOLOV8n-exhibition，独立二级开关）
     # 推理引擎抽象层：i_inference_engine.hpp（接口）+ yolo/hiai_detect 引擎实现
     #   - yolo_inference_engine：包装 YoloUltralytics（自研模型）

@@ -8,7 +8,9 @@
 
 #include "DeviceCapabilityBusiness.h"
 #include "NetTVSDKHttpUrl.h"
+#ifndef BU_SJGZ_EXCLUDE
 #include "BG6_ZHSJ/BU_SJGZ/IpcBusiness.h"
+#endif
 
 std::string CDeviceCapabilityBusiness::GetDeviceCapability(const std::string& req_data, const std::string& url_param)
 {
@@ -24,8 +26,10 @@ std::string CDeviceCapabilityBusiness::GetDeviceCapability(const std::string& re
             return HandleVideoEncode(nChannelId, nCommand);
 
         // 后续扩展
+#ifndef BU_SJGZ_EXCLUDE
         case NET_CAP_OSD:
             return CIpcBusiness::instance()->HandleOsd(nChannelId, nCommand);
+#endif
         // case NET_CAP_SMART:
         //     return HandleSmart(nChannelId);
         // case NET_CAP_IMAGE:

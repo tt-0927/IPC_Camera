@@ -9,7 +9,6 @@
 
 #pragma once
 
-#include <list>
 #include <string>
 #include <vector>
 #include <set>
@@ -183,7 +182,45 @@ namespace Event
         SOCIAL_RELATIONSHIP_ANALYSIS = 71,     /* 社交关系分析 */
         FIGHT_DETECTION = 72,                     /* 打架斗殴识别 */
         MOUSE_INFESTATION = 73,                /* 鼠患识别 */
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        KITCHEN_CLEANING_CLOTHING_COMPLIANCE = 89, /* 后厨清洗穿戴规范 */
+        CORRIDOR_CROWDING = 90,                    /* 楼道拥挤 */
+#endif
 
+        /* ========== 课堂AI分析 ========== */
+        #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+        CLASSROOM_GUIDING = 74,                /* 课堂-教师指导触发器（学生机班级级）*/
+        CLASSROOM_INTERACT = 75,               /* 课堂-师生互动触发器（学生机班级级）*/
+        #endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+        /* ========== 产业园展厅场景 ========== */
+        SOP_STEP = 76,           /* SOP作业步骤识别 */
+        SCALE_READING = 77,      /* 卡尺/直尺刻度识别 */
+        SURFACE_DEFECT = 78,     /* 表面缺陷识别 */
+        INSTRUMENT_DISPLAY = 79, /* 仪表与设备显示状态识别 */
+        PACKAGE_ZONE = 80,       /* 分类包裹分区管理 */
+        PET_LEASH = 81,          /* 人宠牵引绳识别 */
+        SHELF_PLACEMENT = 82,    /* 货架摆放识别 */
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+        /* ========== 智能仓储场景 ========== */
+        WORK_UNIFORM = 83,       /* 工服识别 */
+        STORAGE_SLOT_GOODS = 84, /* 库位货物检测 */
+        EMPTY_PALLET = 85,       /* 空托盘识别 */
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+        /* ========== 智慧零售场景 ========== */
+        FLOW_HEAT_STATISTICS = 87, /* 客流热力统计 */
+        BAR_COUNTER_HYGIENE = 88,  /* 吧台卫生情况检查 */
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+        /* ========== 产业园展厅/智能仓储共用 ========== */
+        DAMAGE_DETECT = 86,      /* 破损检测 */
+#endif
         /**
          * @brief   : 事件其他特殊类型
          */
@@ -316,6 +353,13 @@ namespace Event
         case Type::KITCHEN_CLOTHING_COMPLIANCE:
         case Type::FIGHT_DETECTION:
         case Type::MOUSE_INFESTATION:
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE:
+        case Type::CORRIDOR_CROWDING:
+#endif
+#if CAP_AI_PET_LEASH
+        case Type::PET_LEASH:
+#endif
 #if CAP_AI_PEOPLE_STATISTICS
         case Type::PEOPLE_FLOW_STATISTICS:
         case Type::PEOPLE_DENSITY_DETECTION:
@@ -525,6 +569,9 @@ namespace Event
         int nEnUnattendedObject = 0; /* 物品遗留 */
         int nEnObjectRemoval = 0;    /* 物品拿取 */
         int nEnPetRecognition = 0;   /* 宠物识别 */
+#if CAP_AI_PET_LEASH
+        int nEnPetLeash = 0;         /* 人宠共存识别（人宠物牵绳识别阶段 1） */
+#endif
         int nEnFaceCapture = 0;      /* 人脸抓拍 */
         int nEnFaceCompare = 0;      /* 人脸比对 */
         int nEnFaceLib = 0;          /* 人脸库操作 */
@@ -609,6 +656,31 @@ namespace Event
         int nEnFireEquipmentAbnormal = 0;       /* 消防设施异常 */
         int nEnFight= 0;                        /* 打架斗殴异常 */
         int nMouseDetection = 0;                /* 鼠患识别 */
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        int nKitchenCleaningClothingCompliance = 0; /* 后厨清洗穿戴规范 */
+        int nCorridorCrowding = 0;                  /* 楼道拥挤 */
+#endif
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+        int nEnSopStep = 0;              /* SOP作业步骤识别 */
+        int nEnScaleReading = 0;         /* 卡尺/直尺刻度识别 */
+        int nEnSurfaceDefect = 0;        /* 表面缺陷识别 */
+        int nEnInstrumentDisplay = 0;    /* 仪表与设备显示状态识别 */
+        int nEnPackageZone = 0;          /* 分类包裹分区管理 */
+        int nEnPetLeash = 0;             /* 人宠牵引绳识别 */
+        int nEnShelfPlacement = 0;       /* 货架摆放识别 */
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+        int nEnWorkUniform = 0;           /* 工服识别 */
+        int nEnStorageSlotGoods = 0;      /* 库位货物检测 */
+        int nEnEmptyPallet = 0;           /* 空托盘识别 */
+#endif
+#if CAP_SCENE_SMART_RETAIL
+        int nEnFlowHeatStatistics = 0;    /* 客流热力统计 */
+        int nEnBarCounterHygiene = 0;     /* 吧台卫生情况检查 */
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+        int nEnDamageDetect = 0;          /* 破损检测 */
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
         int nEnSmokeFire = 0;      /* 烟火识别 */
@@ -679,6 +751,9 @@ namespace Event
          */
         bool bFaceDetect = false;     /* 人脸侦测 */
         bool bPetRecognition = false; /* 宠物识别 */
+#if CAP_AI_PET_LEASH
+        bool bPetLeash = false;       /* 人宠共存识别 */
+#endif
         bool bFaceLib = false;        /* 人脸名单库 */
         /**
          * @brief   : 人脸抓拍
@@ -758,6 +833,10 @@ namespace Event
         bool bKitchenClothingCompliance = false;            /* 后厨穿戴规范 */
         bool bFightDetection = false;                       /* 打架斗殴识别*/
         bool bMouseDetection = false;                       /* 鼠患识别 */
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        bool bKitchenCleaningClothingCompliance = false;    /* 后厨清洗穿戴规范 */
+        bool bCorridorCrowding = false;                     /* 楼道拥挤 */
+#endif
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
         bool bSmokeFire = false;                            /* 烟火识别 */
@@ -788,6 +867,8 @@ namespace Event
     {
         /* 智能事件启用情况 */
         SmartEventEnableStatus_S stSmartEventEnableStatus;
+        /* 本型号支持的智能事件，不受开关和互斥规则影响 */
+        std::vector<::Event::Type_E> aSupportEventTypeArray;
         /* 还可以启用的事件列表 */
         std::vector<::Event::Type_E> aCanEventTypeArray;
         /* 智能事件启用情况列表 */

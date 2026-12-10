@@ -16,6 +16,7 @@
 
 #include "ipc_rtsp/frame.h"
 #include "ipc_rtsp/types.h"
+#include "support/time.h"
 
 #include <array>
 #include <cstddef>
@@ -36,7 +37,7 @@ struct VideoMailboxItem
 {
     /* 共享帧（payload 引用计数，不拷贝数据）。 */
     SharedVideoFrame frame;
-    /* 帧元数据（pts_us 单位 us；has_pts 为 false 时由 hub 规范为单调钟）。 */
+    /* 帧元数据（pts_us 单位 us；无 PTS 时在入队前补单调钟）。 */
     VideoFrameMeta meta;
     /* 目标码流通道。 */
     StreamId stream = StreamId::Main;
@@ -79,6 +80,7 @@ public:
      */
     bool PushVideo(SharedVideoFrame &&frame, const VideoFrameMeta &meta, StreamId stream)
     {
+        const std::int64_t ingress_us = meta.has_pts ? meta.pts_us : NowMonotonicUs();
         std::lock_guard<std::mutex> lock(mutex_);
         if (video_count_ >= kVideoSlots)
         {
@@ -87,6 +89,12 @@ public:
         VideoMailboxItem &slot = video_[(video_head_ + video_count_) % kVideoSlots];
         slot.frame = std::move(frame);
         slot.meta = meta;
+        /* 消费端扫描和排队耗时不能改变媒体时间。音视频共用入口单调钟。 */
+        if (!slot.meta.has_pts)
+        {
+            slot.meta.pts_us = ingress_us;
+            slot.meta.has_pts = true;
+        }
         slot.stream = stream;
         ++video_count_;
         return true;
@@ -105,6 +113,7 @@ public:
             return false;
         }
 
+        const std::int64_t pts_us = frame.has_pts ? frame.pts_us : NowMonotonicUs();
         std::lock_guard<std::mutex> lock(mutex_);
         if (audio_count_ >= kAudioSlots)
         {
@@ -114,8 +123,8 @@ public:
         slot.stream = stream;
         slot.codec = frame.codec;
         slot.size = frame.size;
-        slot.pts_us = frame.pts_us;
-        slot.has_pts = frame.has_pts;
+        slot.pts_us = pts_us;
+        slot.has_pts = true;
         std::memcpy(slot.data.data(), frame.data, frame.size);
         ++audio_count_;
         return true;

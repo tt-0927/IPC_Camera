@@ -18,6 +18,28 @@
 #include <sys/types.h>
 #include <stdbool.h>
 
+#include <errno.h>
+
+/**
+ * @brief  拼 sysfs GPIO 节点路径（兼容大写 GPIO<N> 与通用小写 gpio<N>）
+ * @param  [unsigned int] nGpio - GPIO 编号
+ * @param  [const char*] pSuffix - 节点后缀（""、"/direction"、"/value" 等）
+ * @param  [char*] pPath - 输出路径缓冲
+ * @param  [size_t] nSize - 缓冲大小
+ * @return [void]
+ * @note   富瀚内核节点名是大写 GPIO<N>（板端 /sys/class/gpio/GPIO36），
+ *         通用 Linux/海思等平台是小写 gpio<N>；优先用实际存在的那个。
+ */
+static void gpio_node_path(unsigned int nGpio, const char *pSuffix, char *pPath, size_t nSize)
+{
+    snprintf(pPath, nSize, "/sys/class/gpio/GPIO%u%s", nGpio, pSuffix);
+    if (access(pPath, F_OK) == 0)
+    {
+        return;
+    }
+    snprintf(pPath, nSize, "/sys/class/gpio/gpio%u%s", nGpio, pSuffix);
+}
+
 /**
  * @brief  检查 GPIO 引脚是否已经导出
  * @param  [unsigned int] nGpio - GPIO 编号
@@ -26,7 +48,7 @@
 static bool is_gpio_exported(unsigned int nGpio) 
 {
     char strPath[128];
-    snprintf(strPath, sizeof(strPath), "/sys/class/gpio/gpio%u", nGpio);
+    gpio_node_path(nGpio, "", strPath, sizeof(strPath));
     int nFd = open(strPath, O_RDONLY);
     if (nFd >= 0) {
         close(nFd);
@@ -60,15 +82,23 @@ static int export(unsigned int nGpio)
         return ERR;
     }
     char strBuf[32];
-    snprintf(strBuf, sizeof(strBuf), "%u", nGpio);
+    snprintf(strBuf, sizeof(strBuf), "%u\n", nGpio);
     ssize_t nWritten = write(nFd, strBuf, strlen(strBuf));
+    int nErrno = errno;
     close(nFd);
-    
+
     if (nWritten < 0) {
-        dlog_error("Failed to write GPIO %u to export", nGpio);
+        dlog_error("Failed to write GPIO %u to export: %s", nGpio, strerror(nErrno));
         return ERR;
     }
-    
+
+    /* 内核节点名可能是大写 GPIO<N>，两套命名都要认 */
+    if (!is_gpio_exported(nGpio))
+    {
+        dlog_error("GPIO %u export write ok but node not found", nGpio);
+        return ERR;
+    }
+
     return OK;
 }
 
@@ -89,12 +119,13 @@ static int unexport(unsigned int nGpio)
         return ERR;
     }
     char strBuf[32];
-    snprintf(strBuf, sizeof(strBuf), "%u", nGpio);
+    snprintf(strBuf, sizeof(strBuf), "%u\n", nGpio);
     ssize_t nWritten = write(nFd, strBuf, strlen(strBuf));
+    int nErrno = errno;
     close(nFd);
-    
+
     if (nWritten < 0) {
-        dlog_error("Failed to write GPIO %u to unexport", nGpio);
+        dlog_error("Failed to write GPIO %u to unexport: %s", nGpio, strerror(nErrno));
         return ERR;
     }
     
@@ -114,7 +145,7 @@ static int set_direction(unsigned int nGpio, unsigned int nIsOutput)
         return ERR;
     }
     char strPath[128];
-    snprintf(strPath, sizeof(strPath), "/sys/class/gpio/gpio%u/direction", nGpio);
+    gpio_node_path(nGpio, "/direction", strPath, sizeof(strPath));
     int nFd = open(strPath, O_WRONLY);
     if (nFd < 0) {
         dlog_error("Failed to open direction file for GPIO %u: %s", nGpio, strPath);
@@ -150,7 +181,7 @@ static int get_direction(unsigned int nGpio, unsigned int *pnIsOutput)
         return ERR;
     }
     char szPath[128];
-    snprintf(szPath, sizeof(szPath), "/sys/class/gpio/gpio%u/direction", nGpio);
+    gpio_node_path(nGpio, "/direction", szPath, sizeof(szPath));
     int nFd = open(szPath, O_RDONLY);
     if (nFd < 0) {
         dlog_error("Failed to open direction file for GPIO %u: %s", nGpio, szPath);
@@ -188,7 +219,7 @@ static int set_lowActive(unsigned int nGpio, unsigned int nLowActive)
         return ERR;
     }
     char strPath[128];
-    snprintf(strPath, sizeof(strPath), "/sys/class/gpio/gpio%u/active_low", nGpio);
+    gpio_node_path(nGpio, "/active_low", strPath, sizeof(strPath));
     int nFd = open(strPath, O_WRONLY);
     if (nFd < 0) {
         dlog_error("Failed to open active_low file for GPIO %u: %s", nGpio, strPath);
@@ -219,7 +250,7 @@ static int set_value(unsigned int nGpio, unsigned int nValue)
         return ERR;
     }
     char strPath[128];
-    snprintf(strPath, sizeof(strPath), "/sys/class/gpio/gpio%u/value", nGpio);
+    gpio_node_path(nGpio, "/value", strPath, sizeof(strPath));
     int nFd = open(strPath, O_WRONLY);
     if (nFd < 0) {
         dlog_error("Failed to open value file for GPIO %u: %s", nGpio, strPath);
@@ -255,7 +286,7 @@ static int get_value(unsigned int nGpio, unsigned int *nValue)
         return ERR;
     }
     char strPath[128];
-    snprintf(strPath, sizeof(strPath), "/sys/class/gpio/gpio%u/value", nGpio);
+    gpio_node_path(nGpio, "/value", strPath, sizeof(strPath));
     int nFd = open(strPath, O_RDONLY);
     if (nFd < 0) {
         dlog_error("Failed to open value file for GPIO %u: %s", nGpio, strPath);

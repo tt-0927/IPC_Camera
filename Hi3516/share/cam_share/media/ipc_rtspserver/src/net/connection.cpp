@@ -42,6 +42,11 @@ constexpr std::size_t kParameterSetBufferBytes = 3u * (kMaxParameterSetBytes + 4
 
 /** RTCP SR 周期（RFC 3550 建议 5s）：live555/VLC 依赖 SR 的 NTP↔RTP 映射建立播放时钟。 */
 constexpr std::uint32_t kRtcpSrIntervalMs = 5000;
+
+/** UDP RTCP 读回调的排空缓冲（栈上固定大小，只丢弃不解析，杜绝每包分配）。 */
+constexpr std::size_t kUdpRtcpDrainBytes = 2048;
+/** 限制单次读回调的工作量，避免持续收包拖住其他连接与定时器。 */
+constexpr std::size_t kUdpRtcpReceiveAttempts = 64;
 } // namespace
 
 Connection::Connection(ServerImpl *server, EventLoop *loop, int fd, std::string peer_ip, std::uint16_t peer_port)
@@ -57,7 +62,6 @@ Connection::Connection(ServerImpl *server, EventLoop *loop, int fd, std::string 
     stats_.disconnect_reason = DisconnectReason::Unknown;
 
     controller_ = std::unique_ptr<Controller>(new Controller(this));
-    auth_.nonce.Rotate();
 }
 
 Connection::~Connection()
@@ -157,8 +161,10 @@ void Connection::Close(DisconnectReason reason)
     {
         loop_->CancelTimer(idle_timer_);
         loop_->CancelTimer(describe_timer_);
+        loop_->CancelTimer(udp_timer_);
         idle_timer_ = 0;
         describe_timer_ = 0;
+        udp_timer_ = 0;
     }
 
     if (ever_played_)
@@ -586,6 +592,65 @@ void Connection::HandleInterleaved(std::uint8_t channel, const std::uint8_t *pay
     MarkActivity();
 }
 
+void Connection::OnUdpRtcpReadable(int fd)
+{
+    if (closing_ || fd < 0)
+    {
+        return;
+    }
+
+    /* fd 数值可能被其他 socket 复用，不属于本连接时不能读取或刷新活动。 */
+    if (session_.FindByRtcpFd(fd) == nullptr)
+    {
+        return;
+    }
+
+    /* 水平触发会再次通知剩余数据；零长度包和 EINTR 也消耗尝试次数，保证让出线程。 */
+    std::uint8_t discard[kUdpRtcpDrainBytes];
+    std::uint64_t received_packets = 0;
+    for (std::size_t attempts = 0; attempts < kUdpRtcpReceiveAttempts; ++attempts)
+    {
+        const ssize_t received = ::recv(fd, discard, sizeof discard, 0);
+        if (received > 0)
+        {
+            ++received_packets;
+            continue;
+        }
+        if (received == 0)
+        {
+            continue;
+        }
+        if (errno == EINTR)
+        {
+            continue;
+        }
+        /* EAGAIN（缓冲已空）与其他错误（如 UDP connect 过的 socket 对端不可达
+         * 产生的 ECONNREFUSED，ICMP 回馈属正常现象）一律停止本轮读取；
+         * RTCP 保活路径绝不据此断开连接——断开只由会话超时/对端 TEARDOWN 驱动。 */
+        break;
+    }
+
+    if (received_packets == 0)
+    {
+        return;
+    }
+
+    /* RFC 7826：单播流的任何 RTCP 接收报告都应视为 RTSP 会话保活。UDP 模式下
+     * 这是客户端除 GET_PARAMETER 外的主要保活来源（VLC 约 5 秒一个 RR），
+     * 不刷新的话会话会在 session_timeout_ms 被误判超时断开。 */
+    stats_.rtcp_packets += received_packets;
+    server_->counters().rtcp_packets.fetch_add(received_packets, std::memory_order_relaxed);
+    MarkActivity();
+    if (!udp_rtcp_keepalive_logged_)
+    {
+        udp_rtcp_keepalive_logged_ = true;
+        IPC_RTSP_LOGD(kTag,
+                      "UDP拉流收到RTCP保活包 客户端:%s 包数:%llu",
+                      peer_ip_.c_str(),
+                      static_cast<unsigned long long>(received_packets));
+    }
+}
+
 Result Connection::EstablishTransport(TrackRuntime &track, const ipc_rtsp_shim_transport &transport)
 {
     FrameHub *hub = server_->hub(track.stream);
@@ -649,20 +714,19 @@ Result Connection::EstablishTransport(TrackRuntime &track, const ipc_rtsp_shim_t
     std::uint16_t rtp_port = 0;
     std::uint16_t rtcp_port = 0;
 
-    Result created = UdpSocket::CreateConnected(peer_ip_, transport.client_rtp_port, cfg.dscp, &rtp_fd, &rtp_port);
+    const Result created = UdpSocket::CreateConnectedPair(peer_ip_,
+                                                          transport.client_rtp_port,
+                                                          transport.client_rtcp_port,
+                                                          cfg.dscp,
+                                                          &rtp_fd,
+                                                          &rtcp_fd,
+                                                          &rtp_port,
+                                                          &rtcp_port);
     if (!created.ok())
     {
         server_->ReleaseUdpTrack();
         return created;
     }
-    created = UdpSocket::CreateConnected(peer_ip_, transport.client_rtcp_port, cfg.dscp, &rtcp_fd, &rtcp_port);
-    if (!created.ok())
-    {
-        ::close(rtp_fd);
-        server_->ReleaseUdpTrack();
-        return created;
-    }
-
     track.kind = TransportKind::Udp;
     track.sender.reset(RtpSender::CreateUdp(rtp_fd, ssrc, payload_type, clock_rate, ts_base_us, codec, stream_config.max_nalu_bytes));
     if (!track.sender)
@@ -679,6 +743,22 @@ Result Connection::EstablishTransport(TrackRuntime &track, const ipc_rtsp_shim_t
     track.client_rtcp_port = transport.client_rtcp_port;
     track.client_ip = peer_ip_;
     track.rtcp.Configure(track.sender.get(), false, 0, nullptr, rtcp_fd, cname);
+
+    /* RTCP socket 注册读事件：RFC 7826 要求把客户端 RTCP RR 当会话保活，
+     * 不注册的话 UDP 拉流只剩 GET_PARAMETER 一个保活来源（VLC 按 Session 头
+     * timeout-2 秒周期发，余量仅 2 秒），会话易被误判超时断开。注册失败只
+     * 降级为"无 RTCP 保活"，不推翻已建成的传输（拉流本身仍可用）。 */
+    const Result watched = loop_->Add(rtcp_fd,
+                                      EPOLLIN,
+                                      [this, rtcp_fd](std::uint32_t)
+                                      {
+                                          OnUdpRtcpReadable(rtcp_fd);
+                                      });
+    if (!watched.ok())
+    {
+        IPC_RTSP_LOGW(kTag, "RTCP读事件注册失败 客户端:%s 状态:%s", peer_ip_.c_str(), StatusToString(watched.code));
+    }
+
     track.setup = true;
     return Result::Ok();
 }
@@ -725,8 +805,8 @@ Result Connection::StartPlaying(StreamId stream, int track_index)
 
     if (!track->subscriber)
     {
-        track->subscriber = std::unique_ptr<Subscriber>(new Subscriber(hub->backpressure().client_max_pending_frames,
-                                                         hub->backpressure().client_max_pending_bytes));
+        track->subscriber = std::unique_ptr<Subscriber>(
+            new Subscriber(hub->backpressure().client_max_pending_frames, hub->backpressure().client_max_pending_bytes));
     }
     if (!track->subscriber_registered)
     {
@@ -806,6 +886,9 @@ Result Connection::PauseTrack(StreamId stream, int track_index)
         return Result::Fail(Status::NotFound);
     }
 
+    track->udp_pending = UdpPendingFrame();
+    track->udp_next_send_ms = 0;
+
     /* 共享者只解除自身引用；注销与去激活由属主 track 负责。 */
     if (track->subscriber == nullptr && track->subscriber_view != nullptr)
     {
@@ -831,8 +914,29 @@ Result Connection::PauseTrack(StreamId stream, int track_index)
     return Result::Ok();
 }
 
+void Connection::UnregisterUdpRtcpWatch(TrackRuntime &track)
+{
+    /* 只处理已建立 UDP 传输且 RTCP socket 仍存活的 track；其余（TCP/未 SETUP/
+     * 已释放）为无害 no-op，保证两条释放路径（TeardownTracks、HandleSetup 幂等
+     * 重置）可以无条件调用。 */
+    if (loop_ == nullptr || track.kind != TransportKind::Udp || track.rtcp_fd < 0)
+    {
+        return;
+    }
+    /* Remove 只注销不 close：EventLoop 的 fd_events_/handlers_ 以 fd 数值为键，
+     * 若先 close 后注销，该数值被新 socket 复用后旧读回调会打到新对象上
+     * （悬空 this 或误刷别的连接），因此注销必须先于 TrackRuntime::Release()
+     * 内的 ::close(rtcp_fd)。 */
+    loop_->Remove(track.rtcp_fd);
+}
+
 void Connection::TeardownTracks()
 {
+    if (loop_ != nullptr)
+    {
+        loop_->CancelTimer(udp_timer_);
+        udp_timer_ = 0;
+    }
     /* 先断开共享引用，再由属主 track 统一注销并释放订阅者。 */
     for (TrackRuntime &track : session_.tracks())
     {
@@ -853,6 +957,8 @@ void Connection::TeardownTracks()
         {
             server_->ReleaseUdpTrack();
         }
+        /* Release 会 close(rtcp_fd)，先注销其读事件（Remove-before-close 契约）。 */
+        UnregisterUdpRtcpWatch(track);
         track.Release();
     }
     session_.tracks().clear();
@@ -936,12 +1042,12 @@ bool Connection::TryServePendingDescribe()
     return true;
 }
 
-void Connection::SendParameterSets(StreamId stream, TrackRuntime &track, std::uint32_t raw_ts, const CodecConfigSnapshot *snapshot)
+bool Connection::SendParameterSets(StreamId stream, TrackRuntime &track, std::uint32_t raw_ts, const CodecConfigSnapshot *snapshot)
 {
     FrameHub *hub = server_->hub(stream);
     if (hub == nullptr || !track.sender)
     {
-        return;
+        return false;
     }
 
     /* 缺省从 hub 当前参数集发送；GOP 回放路径传入与快照绑定的参数集，
@@ -974,23 +1080,147 @@ void Connection::SendParameterSets(StreamId stream, TrackRuntime &track, std::ui
 
     if (length == 0)
     {
-        return;
+        return true;
     }
 
     /* 按发送器实际打包数计数：H264 只有 SPS/PPS 两个参数集（VPS 槽为空被
      * append 跳过），SendNal 也可能因背压丢包，固定 +3 会造成收包指标虚高。 */
     const std::uint32_t packets_before = track.sender->PacketCount();
+    bool ok = true;
     ForEachNal(codec,
                buffer,
                length,
                [&](const NalRange &nal)
                {
-                   (void) track.sender->SendNal(nal.data, nal.size, raw_ts, false);
-                   return true;
+                   ok = track.sender->SendNal(nal.data, nal.size, raw_ts, false).ok();
+                   return ok;
                });
     const std::uint32_t packets_sent = track.sender->PacketCount() - packets_before;
     stats_.rtp_packets += packets_sent;
     server_->counters().rtp_packets.fetch_add(packets_sent, std::memory_order_relaxed);
+    return ok;
+}
+
+void Connection::AbortUdpFrame(TrackRuntime &track, int error)
+{
+    FrameHub *hub = server_->hub(track.stream);
+    if (hub != nullptr)
+    {
+        hub->NoteDropped(track.udp_pending.pending.info.has_key_nal);
+    }
+    ++stats_.dropped_frames;
+    track.udp_pending = UdpPendingFrame();
+    track.reader.Detach();
+    track.last_live_sequence = 0;
+    Subscriber *subscriber = track.subscriber_ptr();
+    if (subscriber != nullptr)
+    {
+        subscriber->ClearVideo();
+        subscriber->SetState(SubscriberState::WaitStart);
+    }
+    const std::int64_t now = NowMonotonicMs();
+    if (track.udp_last_warn_ms == 0 || now - track.udp_last_warn_ms >= 5000)
+    {
+        track.udp_last_warn_ms = now;
+        IPC_RTSP_LOGW(kTag, "UDP视频帧未发完，已丢弃并等待新关键帧 客户端:%s 错误码:%d", peer_ip_.c_str(), error);
+    }
+    server_->RequestIdr(track.stream);
+}
+
+void Connection::FlushUdpFrame(TrackRuntime &track)
+{
+    UdpPendingFrame &cursor = track.udp_pending;
+    if (!cursor.pending.frame.data)
+    {
+        return;
+    }
+    const std::int64_t now = NowMonotonicMs();
+    if (now >= cursor.deadline_ms)
+    {
+        AbortUdpFrame(track, ETIMEDOUT);
+        return;
+    }
+    if (now < track.udp_next_send_ms)
+    {
+        return;
+    }
+    /* 每批最多约 19 KB（默认 1200 字节负载），让其他连接和控制请求及时运行。 */
+    track.udp_next_send_ms = now + 1;
+    for (std::size_t packets = 0; packets < 16; ++packets)
+    {
+        const std::uint8_t *data = cursor.pending.frame.data.get();
+        if (cursor.nal.data == nullptr)
+        {
+            if (cursor.pending.info.nals_complete)
+            {
+                cursor.nal = cursor.pending.info.nals[cursor.pending.info.nal_count - cursor.nals_remaining];
+            }
+            else
+            {
+                ForEachNal(cursor.codec,
+                           data + cursor.scan_offset,
+                           cursor.pending.frame.size - cursor.scan_offset,
+                           [&](const NalRange &nal)
+                           {
+                               cursor.nal = nal;
+                               cursor.scan_offset = static_cast<std::size_t>(nal.data - data) + nal.size;
+                               return false;
+                           });
+            }
+            if (cursor.nal.data == nullptr)
+            {
+                AbortUdpFrame(track, EINVAL);
+                return;
+            }
+        }
+        const Result sent = track.sender->SendNalNext(cursor.nal.data,
+                                                      cursor.nal.size,
+                                                      cursor.timestamp,
+                                                      cursor.nals_remaining == 1,
+                                                      &cursor.nal_offset);
+        if (!sent.ok())
+        {
+            if (sent.sys_errno != EAGAIN && sent.sys_errno != EWOULDBLOCK && sent.sys_errno != ENOBUFS && sent.sys_errno != EINTR)
+            {
+                AbortUdpFrame(track, sent.sys_errno);
+            }
+            return;
+        }
+        ++stats_.rtp_packets;
+        server_->counters().rtp_packets.fetch_add(1, std::memory_order_relaxed);
+        if (cursor.nal_offset == cursor.nal.size)
+        {
+            cursor.nal = NalRange();
+            cursor.nal_offset = 0;
+            if (--cursor.nals_remaining == 0)
+            {
+                stats_.rtp_bytes += cursor.pending.frame.size;
+                cursor = UdpPendingFrame();
+                return;
+            }
+        }
+    }
+}
+
+void Connection::ScheduleUdpFlush()
+{
+    if (closing_ || loop_ == nullptr || udp_timer_ != 0)
+    {
+        return;
+    }
+    for (const TrackRuntime &track : session_.tracks())
+    {
+        if (track.playing && track.udp_pending.pending.frame.data)
+        {
+            udp_timer_ = loop_->AddTimer(NowMonotonicMs() + 1,
+                                         [this]()
+                                         {
+                                             udp_timer_ = 0;
+                                             FlushMedia();
+                                         });
+            return;
+        }
+    }
 }
 
 bool Connection::SendOneFrame(TrackRuntime &track, const PendingFrame &pending)
@@ -1006,7 +1236,7 @@ bool Connection::SendOneFrame(TrackRuntime &track, const PendingFrame &pending)
         return false;
     }
 
-    /* 视频帧时间戳统一用 hub 规范化后的时间轴（无真实 PTS 时已是入队单调钟），
+    /* 视频帧时间戳沿用入队前确定的时间轴（无真实 PTS 时已是入队单调钟），
      * 保证 live 与 GOP 回放帧共享同一时间基准。 */
     const std::uint32_t raw_ts = track.sender->MapTimestamp(pending.meta.pts_us);
 
@@ -1035,7 +1265,8 @@ bool Connection::SendOneFrame(TrackRuntime &track, const PendingFrame &pending)
                 std::size_t off = 0;
                 for (std::size_t k = 0; k < head_bytes; ++k)
                 {
-                    off += static_cast<std::size_t>(std::snprintf(head_hex + off, sizeof(head_hex) - off, "%02x ", pending.frame.data.get()[k]));
+                    off += static_cast<std::size_t>(
+                        std::snprintf(head_hex + off, sizeof(head_hex) - off, "%02x ", pending.frame.data.get()[k]));
                 }
                 IPC_RTSP_LOGW(kTag,
                               "JPEG帧被拒绝 状态:%s 阶段:%s a:%u b:%u 字节:%zu 头:%s",
@@ -1062,33 +1293,48 @@ bool Connection::SendOneFrame(TrackRuntime &track, const PendingFrame &pending)
         return true;
     }
 
-    std::size_t nal_count = 0;
-    ForEachNal(hub->config().codec,
-               pending.frame.data.get(),
-               pending.frame.size,
-               [&](const NalRange &nal)
-               {
-                   ++nal_count;
-                   return true;
-               });
+    const std::size_t nal_count = pending.info.nals_complete ? pending.info.nal_count
+                                                             : ForEachNal(hub->config().codec,
+                                                                          pending.frame.data.get(),
+                                                                          pending.frame.size,
+                                                                          [](const NalRange &)
+                                                                          {
+                                                                              return true;
+                                                                          });
 
     std::size_t index = 0;
+    if (track.kind == TransportKind::Udp && (hub->config().codec == Codec::H264 || hub->config().codec == Codec::H265))
+    {
+        if (track.udp_pending.pending.frame.data || nal_count == 0 || pending.frame.size > hub->config().max_frame_bytes ||
+            pending.frame.size > server_->config().backpressure.client_max_pending_bytes)
+        {
+            return false;
+        }
+        /* 最多持有一帧共享引用；取流线程的 buffer 已复制到共享帧，不另复制整帧。 */
+        UdpPendingFrame &cursor = track.udp_pending;
+        cursor.pending = pending;
+        cursor.nals_remaining = nal_count;
+        cursor.codec = hub->config().codec;
+        cursor.timestamp = raw_ts;
+        cursor.deadline_ms = NowMonotonicMs() + server_->config().backpressure.client_soft_backlog_ms;
+        return true;
+    }
     bool ok = true;
-    ForEachNal(hub->config().codec,
-               pending.frame.data.get(),
-               pending.frame.size,
-               [&](const NalRange &nal)
-               {
-                   const bool au_end = (++index == nal_count);
-                   const Result sent = track.sender->SendNal(nal.data, nal.size, raw_ts, au_end);
-                   if (!sent.ok())
-                   {
-                       ok = false;
-                       return false;
-                   }
-                   ++stats_.rtp_packets;
-                   return true;
-               });
+    ForEachFrameNal(hub->config().codec,
+                    pending.frame,
+                    pending.info,
+                    [&](const NalRange &nal)
+                    {
+                        const bool au_end = (++index == nal_count);
+                        const Result sent = track.sender->SendNal(nal.data, nal.size, raw_ts, au_end);
+                        if (!sent.ok())
+                        {
+                            ok = false;
+                            return false;
+                        }
+                        ++stats_.rtp_packets;
+                        return true;
+                    });
 
     if (ok)
     {
@@ -1283,13 +1529,19 @@ void Connection::FlushMedia()
             continue;
         }
 
+        FlushUdpFrame(track);
+        if (track.udp_pending.pending.frame.data)
+        {
+            continue;
+        }
+
         /* cache 未命中不补挂：PLAY 响应的 RTP-Info 锚点按"下一个包 = 现在"
          * 语义给出（等 IDR 起播与此一致）；若此后再回放历史帧，时间戳会早于
          * 锚点，VLC 的时钟模型将在相对时间与墙钟之间反复跳变。ZLMediaKit 的
          * seek/恢复路径同样只等关键帧、不回放历史（RtspSession use_gop 注释）。 */
 
         /* ---- 阶段 A：GOP cache 回放，从关键 AU 逐帧推进 ---- */
-        while (!track.sender->IsFull() && track.reader.attached())
+        while (!track.sender->IsFull() && !track.udp_pending.pending.frame.data && track.reader.attached())
         {
             const PendingFrame *replay = nullptr;
             const ReaderNext next = track.reader.Peek(hub->gop_epoch(), &replay);
@@ -1325,12 +1577,22 @@ void Connection::FlushMedia()
                               raw_ts,
                               static_cast<unsigned long long>(track.reader.snapshot().epoch));
                 /* 用与 GOP 绑定的参数集快照发送，防止 hub 参数集在此期间更新导致混代。 */
-                SendParameterSets(track.stream, track, raw_ts, &track.reader.snapshot().storage->codec_config);
+                const bool params_sent = SendParameterSets(track.stream, track, raw_ts, &track.reader.snapshot().storage->codec_config);
+                if (!params_sent && track.kind == TransportKind::Udp)
+                {
+                    AbortUdpFrame(track, errno);
+                    break;
+                }
                 subscriber->SetState(SubscriberState::Streaming);
             }
 
             if (!SendOneFrame(track, *replay))
             {
+                if (track.kind == TransportKind::Udp)
+                {
+                    AbortUdpFrame(track, EINVAL);
+                    break;
+                }
                 /* TCP 媒体包因输出护栏不足中断时与 live 同口径：立即切拥塞态，
                  * 保留游标（不 Consume），缓解后继续回放。 */
                 if (track.kind == TransportKind::TcpInterleaved && !output_.has_media_room(1))
@@ -1346,7 +1608,8 @@ void Connection::FlushMedia()
 
         /* ---- 阶段 B：live 队列（拥塞时只发关键帧；等待起点时先补参数集） ---- */
         PendingFrame pending;
-        while (!track.sender->IsFull() && subscriber->Pop(&pending))
+        while (!track.sender->IsFull() && !track.udp_pending.pending.frame.data &&
+               (track.kind != TransportKind::Udp || !track.reader.attached()) && subscriber->Pop(&pending))
         {
             /* sequence 空洞：队列曾丢弃中间帧（P/B 依赖的参考帧缺失），
              * 继续发送会产生花屏——放弃本批 live 帧回到等待起点，
@@ -1401,12 +1664,22 @@ void Connection::FlushMedia()
                               static_cast<int>(track.stream),
                               raw_ts,
                               static_cast<int>(subscriber->state()));
-                SendParameterSets(track.stream, track, raw_ts);
+                const bool params_sent = SendParameterSets(track.stream, track, raw_ts);
+                if (!params_sent && track.kind == TransportKind::Udp)
+                {
+                    AbortUdpFrame(track, errno);
+                    break;
+                }
                 subscriber->SetState(SubscriberState::Streaming);
             }
 
             if (!SendOneFrame(track, pending))
             {
+                if (track.kind == TransportKind::Udp)
+                {
+                    AbortUdpFrame(track, EINVAL);
+                    break;
+                }
                 ++stats_.dropped_frames;
                 hub->NoteDropped(pending.info.has_key_nal);
                 /* TCP 媒体包因输出护栏不足而中断时，立即切到拥塞态；下一次只保留
@@ -1421,6 +1694,7 @@ void Connection::FlushMedia()
             track.last_live_sequence = pending.sequence;
             wrote = true;
         }
+        FlushUdpFrame(track);
     }
 
     bool still_congested = false;
@@ -1447,6 +1721,7 @@ void Connection::FlushMedia()
     {
         FlushOutput();
     }
+    ScheduleUdpFlush();
 }
 
 } // namespace detail

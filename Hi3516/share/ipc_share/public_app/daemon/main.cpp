@@ -60,7 +60,7 @@ void daemonize()
 
     if (setsid() < 0) exit(EXIT_FAILURE);
 
-    /* daemon化阶段临时忽略SIGHUP，主流程中由时区运行时恢复并通过sigwait处理 */
+    /* daemon 进程忽略终端挂断信号；daemon 不参与运行时时区刷新 */
     signal(SIGHUP, SIG_IGN);
 
     pid = fork();
@@ -112,7 +112,7 @@ int main(int argc, char *argv[])
 
     dlog_info("守护进程已启动. PID: %d", getpid());
 
-    /* 初始化进程时区运行时，并恢复 daemonize 中被忽略的 SIGHUP */
+    /* 启动时按配置初始化一次时区；daemon 日志时区在进程重启后才会跟随新配置 */
     TimezoneRuntime_NS::init_timezone_runtime("daemon");
 
     /* 设置信号处理器 */

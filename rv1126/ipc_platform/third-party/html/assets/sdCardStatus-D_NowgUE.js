@@ -1,0 +1,1 @@
+import{E as a}from"./element-plus-DS3vyZjm.js";import"./dayjs-KsS9adaU.js";const r=8303,s=(r,s)=>!!(a=>{var r;return 0===(null==a?void 0:a.Return)&&-1===(null==(r=null==a?void 0:a.Data)?void 0:r.Status)})(r)&&(a.error({message:s("publicLang.sdCardAbnormal"),showClose:!0,duration:1500}),!0);export{r as S,s as n};

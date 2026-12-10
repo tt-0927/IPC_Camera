@@ -310,6 +310,12 @@ void CFaceRecognition::detectFaces(DetectContext_S &stDetectContext)
         /* 检测默认绑定质量评估，评估失败保持0分 */
         float fQualityScore = 0.0F;
         evaluateFaceQuality(stDetectContext.stFrame.matPanoramaImage, stDetected, fQualityScore);
+        
+        /* 质量分低于阈值的目标直接丢弃 */
+        if (fQualityScore < FACE_QUALITY_THRESHOLD)
+        {
+            continue;
+        }
         vstTargetResults.emplace_back(std::move(stDetected));
         vstTargetResults.back().fQualityScore = fQualityScore;
     }

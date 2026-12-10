@@ -13,9 +13,19 @@ include(${CMAKE_CURRENT_LIST_DIR}/pppoe/pppoe.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/qos/qos.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/snmp/snmp.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/upnp/upnp.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/wifi/wifi.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/4g/4g.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/hostapd/hostapd.cmke)
+# 无线/4G/热点随能力裁剪（IPC_CAP_WIRELESS，兜底在 ipc_share.cmake 顶部）；
+# 关闭时只保留头文件路径（network_task 等仍 include 对应头）
+if(IPC_CAP_WIRELESS)
+    include(${CMAKE_CURRENT_LIST_DIR}/wifi/wifi.cmake)
+    include(${CMAKE_CURRENT_LIST_DIR}/4g/4g.cmake)
+    include(${CMAKE_CURRENT_LIST_DIR}/hostapd/hostapd.cmke)
+else()
+    include_directories(
+        ${CMAKE_CURRENT_LIST_DIR}/wifi
+        ${CMAKE_CURRENT_LIST_DIR}/4g
+        ${CMAKE_CURRENT_LIST_DIR}/hostapd
+    )
+endif()
 include(${CMAKE_CURRENT_LIST_DIR}/platform/platform.cmke)
 
 # 头文件

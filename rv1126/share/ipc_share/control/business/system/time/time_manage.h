@@ -32,10 +32,11 @@
  */
 enum class SystemTimeChangeSource_E
 {
-    MANUAL,   /* 网页手动校时。 */
-    NTP,      /* NTP线程校时。 */
-    ONVIF,    /* ONVIF协议校时。 */
-    TIMEZONE, /* 时区配置改变，本地时间解释发生变化。 */
+    MANUAL,        /* 网页手动校时。 */
+    NTP,           /* NTP线程校时。 */
+    ONVIF,         /* ONVIF协议校时。 */
+    TIMEZONE,      /* 时区配置改变，本地时间解释发生变化。 */
+    FACTORY_RESET, /* 恢复出厂设置重置系统时间。 */
 };
 
 /**
@@ -114,6 +115,13 @@ public:
      *            RTSP与外设等消费者；NTP等已自行设置墙钟的路径调用本接口。
      */
     IpcRet_E notify_system_time_changed(const SystemTimeChangeInfo_S &stChangeInfo);
+
+    /**
+     * @brief   : 恢复出厂时将系统时间(含RTC)重置为默认UTC时间
+     * @return  {IpcRet_E} OK：成功，非OK：设置或下游通知失败
+     * @note    : 仅供系统完全恢复调用；默认UTC时间为2000-01-01 00:00:00
+     */
+    IpcRet_E reset_system_time();
 
 	/**
 	 * @brief 获取时间信息

@@ -115,6 +115,10 @@ namespace Convert
     void deal(Json::Object *pRootJson, Alarm::ObjectRemoval_S &stInfo, bool bOutStruct);
     /* 宠物识别相关 */
     void deal(Json::Object *pRootJson, Alarm::PetRecognition_S &stInfo, bool bOutStruct);
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别相关 */
+    void deal(Json::Object *pRootJson, Alarm::PetLeash_S &stInfo, bool bOutStruct);
+#endif
     /*人脸比对*/
     void deal(Json::Object *pRootJson, Alarm::FaceCompare_S &stInfo, bool bOutStruct);
     void deal(Json::Object *pRootJson, Alarm::TargetLibInfos_S &TargetLibInfos, bool bOutStruct);
@@ -351,6 +355,40 @@ namespace Convert
     /* 鼠患识别相关 */
     void deal(Json::Object *pRootJson, Alarm::MouseDetectionRule_S &stInfo, bool bOutStruct);
     void deal(Json::Object *pRootJson, Alarm::MouseDetection_S &stInfo, bool bOutStruct);
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    /* 后厨清洗穿戴规范相关 */
+    void deal(Json::Object *pRootJson, Alarm::KitchenCleaningClothingComplianceRule_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::KitchenCleaningClothingCompliance_S &stInfo, bool bOutStruct);
+    /* 楼道拥挤相关 */
+    void deal(Json::Object *pRootJson, Alarm::CorridorCrowdingRule_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::CorridorCrowdingDetection_S &stInfo, bool bOutStruct);
+#endif
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    void deal(Json::Object *pRootJson, Alarm::SopStepDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::ScaleReadingDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::SurfaceDefectDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::InstrumentDisplayDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::PackageZoneDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::PetLeashDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::ShelfPlacementDetection_S &stInfo, bool bOutStruct);
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+    void deal(Json::Object *pRootJson, Alarm::WorkUniformDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::StorageSlotGoodsDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::EmptyPalletDetection_S &stInfo, bool bOutStruct);
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+    void deal(Json::Object *pRootJson, Alarm::BarCounterHygieneRule_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::FlowHeatStatisticsDetection_S &stInfo, bool bOutStruct);
+    void deal(Json::Object *pRootJson, Alarm::BarCounterHygieneDetection_S &stInfo, bool bOutStruct);
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    void deal(Json::Object *pRootJson, Alarm::DamageDetection_S &stInfo, bool bOutStruct);
 #endif
 
 }; // namespace Convert

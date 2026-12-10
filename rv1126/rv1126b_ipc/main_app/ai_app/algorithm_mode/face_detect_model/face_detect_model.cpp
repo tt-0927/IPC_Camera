@@ -7,8 +7,30 @@
 #include "face_detect_model.hpp"
 
 #include <algorithm>
+#include <unistd.h>
 #include "YoloUltralyticsPoint.hpp"
 #include "dlog.h"
+
+/* 当系统中存在 /printAlgoResults 文件时打印检测结果 */
+static void printDetectResults(const std::vector<FaceDetectedTarget_S> &vecResults)
+{
+    if (access("/printAlgoResults", F_OK))
+    {
+        return;
+    }
+
+    dlog_info("FACE_DETECT: 检测到 %d 张人脸", (int)vecResults.size());
+    for (size_t i = 0; i < vecResults.size(); i++)
+    {
+        const FaceDetectedTarget_S &stResult = vecResults[i];
+        dlog_info("  [%zu] conf=%.4f bbox=(%.1f, %.1f, %.1f, %.1f)", i, stResult.fConfidence,
+                  stResult.fX1, stResult.fY1, stResult.fX2, stResult.fY2);
+        dlog_info("        keypoints=(%.1f,%.1f)(%.1f,%.1f)(%.1f,%.1f)(%.1f,%.1f)(%.1f,%.1f)",
+                  stResult.vPoint[0], stResult.vPoint[1], stResult.vPoint[2], stResult.vPoint[3],
+                  stResult.vPoint[4], stResult.vPoint[5], stResult.vPoint[6], stResult.vPoint[7],
+                  stResult.vPoint[8], stResult.vPoint[9]);
+    }
+}
 
 CFaceDetectModel::CFaceDetectModel(const std::string &strJsonConfigPath)
     : m_strJsonConfigPath(strJsonConfigPath)
@@ -124,6 +146,8 @@ int CFaceDetectModel::process(const InData_S &stInData, std::vector<FaceDetected
         }
         vecResults.push_back(stResult);
     }
+
+    printDetectResults(vecResults);
     return 0;
 }
 

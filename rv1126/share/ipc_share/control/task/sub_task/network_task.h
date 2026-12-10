@@ -91,6 +91,7 @@ namespace Task
         TaskSubClass(SetConfigWifiIpv4)
         TaskSubClass(GetConfigWifiIpv4)
         TaskSubClass(ScanWifiSta)
+        TaskSubClass(GetBleWifiCurrentInfo)
 #endif
 
         /*

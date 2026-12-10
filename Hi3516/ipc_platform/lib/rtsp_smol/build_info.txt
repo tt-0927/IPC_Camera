@@ -1,5 +1,5 @@
 name=libIpcRtspServer
-revision=177658193dd4
+revision=7c52df4b0690
 target=arm-v01c02-linux-musleabi
 libevent_sdk=/home/zhouzr/workdir/camera/cam_project/cam_opensource_library/libevent-openipc/build
 smolrtsp=8ae3b5115f7a77c383080b51cb7fdba1046f862f

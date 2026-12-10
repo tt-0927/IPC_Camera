@@ -55,6 +55,10 @@ static const Event::Type_E BEHAVIOR_ANALYSIS_EVENT_MAP[] = {
     /* 平安校园划入行为分析组的事件 */
     ::Event::Type_E::LONG_TIME_STAY,
     ::Event::Type_E::SOCIAL_RELATIONSHIP_ANALYSIS,
+    ::Event::Type_E::QUEUE_CROWDING,
+    #ifdef CAP_SCENE_SAFE_CAMPUS
+    ::Event::Type_E::CORRIDOR_CROWDING,
+    #endif
     #endif
 };
 
@@ -114,6 +118,9 @@ static const Event::Type_E CLOTHING_COMPLIANCE_EVENT_MAP[] = {
     ::Event::Type_E::HIGH_ALTITUDE_SEATBELT,
     #ifdef SCENE_INTELLIGENCE
     ::Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE,
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    ::Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE,
+#endif
     #endif
 };
 

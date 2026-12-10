@@ -39,7 +39,6 @@ set (RECORD_PATH
 
     # cam_share
     ${CAM_SHARE_PATH}/common/log
-    ${CAM_SHARE_PATH}/common/log/nslog
     ${CAM_SHARE_PATH}/utils/cpp_base
 )
 
@@ -61,7 +60,6 @@ set (RECORD_INCLUDE
 
     # cam_share
     ${CAM_SHARE_PATH}/common/log
-    ${CAM_SHARE_PATH}/common/log/nslog
     ${CAM_SHARE_PATH}/utils/cpp_base
 )
 # record 额外 include
@@ -101,7 +99,6 @@ target_link_libraries(${PRO_NAME}
     # third
     libffmpeg
     libopenssl
-    libzlog
     ${_extra_libs}
 )
 

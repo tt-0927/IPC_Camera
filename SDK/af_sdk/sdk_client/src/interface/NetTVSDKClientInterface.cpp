@@ -39,10 +39,14 @@
 #include "UserSession.h"
 #include "NetSdkLog.h"
 #include "ConfigQuery.h"
+#ifndef BU_SJCL_EXCLUDE
 #include "RecordFrameHub.h"
 #include "VoiceComHub.h"
+#endif
 #include "tvsdkhttplib.h"
+#ifndef BG6_ZHSJ_EXCLUDE
 #include "BG6_ZHSJ/DiscoveryProber.h"
+#endif
 
 #define NETTVSDK_MAKE_VERSION(major, minor, rev1, rev2) \
     ((uint32_t)( \
@@ -215,8 +219,10 @@ NET_API BOOL STDCALL NET_clientCleanup(void)
 	try
 	{
         /* 先停止所有流连接（在会话释放前） */
+#ifndef BU_SJCL_EXCLUDE
         CRecordFrameHub::instance()->Cleanup();
         CVoiceComHub::instance()->Cleanup();
+#endif
 
         auto pDevMgr = CSessionManager::instance();
 
@@ -1566,7 +1572,13 @@ NET_clientStartRecordFrameStream(IN LPVOID lpUserID,
                               IN LPVOID lpUserData)
 {
     CHECK_SDK_INIT(FALSE);
+#ifndef BU_SJCL_EXCLUDE
     return CRecordFrameHub::instance()->StartStream(lpUserID, pstCond, pstStreamInfo, cbRecordFrame, lpUserData);
+#else
+    (void)lpUserID; (void)pstCond; (void)pstStreamInfo; (void)cbRecordFrame; (void)lpUserData;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BU_SJCL 已裁剪：录像帧流不可用 */
+#endif
 }
 
 /**
@@ -1577,7 +1589,13 @@ NET_clientStopRecordFrameStream(IN LPVOID lpUserID,
                              IN const CHAR* pstrStreamId)
 {
     CHECK_SDK_INIT(FALSE);
+#ifndef BU_SJCL_EXCLUDE
     return CRecordFrameHub::instance()->StopStream(lpUserID, pstrStreamId);
+#else
+    (void)lpUserID; (void)pstrStreamId;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BU_SJCL 已裁剪 */
+#endif
 }
 
 /* ==================== 语音对讲（委托 VoiceComHub） ==================== */
@@ -1591,7 +1609,13 @@ NET_clientStartVoiceCom(IN LPVOID              lpUserID,
                      IN NET_VoiceComCallBack cbVoiceCom,
                      IN LPVOID              lpUserData)
 {
+#ifndef BU_SJCL_EXCLUDE
     return CVoiceComHub::instance()->Start(lpUserID, pstStartInfo, cbVoiceCom, lpUserData);
+#else
+    (void)lpUserID; (void)pstStartInfo; (void)cbVoiceCom; (void)lpUserData;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BU_SJCL 已裁剪：语音对讲不可用 */
+#endif
 }
 
 /**
@@ -1602,7 +1626,13 @@ NET_clientVoiceComSendData(IN LPVOID       lpUserID,
                         IN const CHAR*  pstrData,
                         IN UINT32       uSize)
 {
+#ifndef BU_SJCL_EXCLUDE
     return CVoiceComHub::instance()->SendData(lpUserID, pstrData, uSize);
+#else
+    (void)lpUserID; (void)pstrData; (void)uSize;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BU_SJCL 已裁剪 */
+#endif
 }
 
 /**
@@ -1611,7 +1641,13 @@ NET_clientVoiceComSendData(IN LPVOID       lpUserID,
 BOOL STDCALL
 NET_clientStopVoiceCom(IN LPVOID lpUserID)
 {
+#ifndef BU_SJCL_EXCLUDE
     return CVoiceComHub::instance()->Stop(lpUserID);
+#else
+    (void)lpUserID;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BU_SJCL 已裁剪 */
+#endif
 }
 
 /* ==================== 设备发现 ==================== */
@@ -1631,6 +1667,7 @@ NET_clientSearchDiscovery(IN  const CHAR*                      pstrInterfaceIP,
         return FALSE;
     }
 
+#ifndef BG6_ZHSJ_EXCLUDE
     CDiscoveryProber searcher;
     int nRet = searcher.search(pstrInterfaceIP, uTimeoutMs, pDeviceList, nMaxCount, pnOutCount);
     if (nRet < 0) {
@@ -1638,6 +1675,11 @@ NET_clientSearchDiscovery(IN  const CHAR*                      pstrInterfaceIP,
         return FALSE;
     }
     return TRUE;
+#else
+    (void)pstrInterfaceIP; (void)uTimeoutMs;
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BG6_ZHSJ 已裁剪：设备发现不可用 */
+#endif
 }
 
 /**
@@ -1653,6 +1695,7 @@ NET_clientSetPoeNetwork(IN const NET_PoeNetworkConfig_S* pstConfig)
         return FALSE;
     }
 
+#ifndef BG6_ZHSJ_EXCLUDE
     CDiscoveryProber prober;
     const int nRet = prober.set_network(*pstConfig);
     if (nRet != 0)
@@ -1664,6 +1707,10 @@ NET_clientSetPoeNetwork(IN const NET_PoeNetworkConfig_S* pstConfig)
 
     CErrorManage::instance()->SetLastError(NET_E_SUCCEED);
     return TRUE;
+#else
+    CErrorManage::instance()->SetLastError(NET_E_CMD_NOT_SUPPORT);
+    return FALSE;  /* BG6_ZHSJ 已裁剪：POE 配置不可用 */
+#endif
 }
 
 /* ==================== 错误码描述 / 重连开关 ==================== */

@@ -16,6 +16,9 @@
 /* 数据队列 */
 #define QUEUE_MAX (2)
 
+/* 背景刷新：连续无目标帧数阈值（约1秒/帧 300帧≈5分钟） */
+#define BG_REFRESH_NO_TARGET_FRAMES (300)
+
 CChannelOccupationDetect::CChannelOccupationDetect()
     : m_dateQueue(QUEUE_MAX)
 {
@@ -109,15 +112,15 @@ bool CChannelOccupationDetect::init(const cv::Mat &stFrameMat)
     /* 首帧同时作为对比帧与背景帧 建立静态检测基准 */
     stInParam.prevMat = stFrameMat.clone();
     stInParam.bgMat = stFrameMat.clone();
-    stInParam.vecPoints = convertRegionToPoints();
+    stInParam.vecPoints = convertRegionToPoints(stFrameMat.size());
 
     m_pChannelOccupationDetHandle = new CChannelOccupationDetectModel(stInParam);
     if (m_pChannelOccupationDetHandle)
     {
         if (m_pChannelOccupationDetHandle->init())
         {
-            dlog_info("通道占用检测基准建立成功 区域点数[%d] 分辨率[%dx%d]",
-                      static_cast<int>(stInParam.vecPoints.size()), m_nWidth, m_nHeight);
+            dlog_info("通道占用检测基准建立成功 区域点数[%d] 输入分辨率[%dx%d]",
+                      static_cast<int>(stInParam.vecPoints.size()), stFrameMat.cols, stFrameMat.rows);
             return true;
         }
         unInit();
@@ -169,7 +172,6 @@ void CChannelOccupationDetect::run()
         frameRate("通道占用检测-分析数据", 5);
 
         /* NV12→RGB：RGA硬件优先 失败回退CPU */
-        cv::Mat stFrameMat;
         {
             cv::Mat nv12Mat(nFrameH * 3 / 2, nFrameW, CV_8UC1, stMediaData.pData.get());
             if (m_stFullRgbMat.cols != nFrameW || m_stFullRgbMat.rows != nFrameH || m_stFullRgbMat.type() != CV_8UC3)
@@ -183,13 +185,9 @@ void CChannelOccupationDetect::run()
                 /* RGA失败：CPU回退 */
                 cv::cvtColor(nv12Mat, m_stFullRgbMat, cv::COLOR_YUV2RGB_NV12);
             }
-
-            /* 统一到算法输入分辨率 与基准帧尺寸保持一致 */
-            cv::resize(m_stFullRgbMat, stFrameMat,
-                       cv::Size(m_nWidth, m_nHeight), 0, 0, cv::INTER_LINEAR);
         }
 
-        if (stFrameMat.empty())
+        if (m_stFullRgbMat.empty())
         {
             dlog_error("ai_app: 通道占用检测-图片数据为空");
             continue;
@@ -205,23 +203,23 @@ void CChannelOccupationDetect::run()
             dlog_info("通道占用检测-检测基准重建");
         }
 
-        /* 模块要求对比帧/背景帧非空 句柄只能由首帧建立 */
+        /* 模块要求对比帧/背景帧非空 句柄只能由首帧建立（任意分辨率 组件内部统一） */
         if (!m_pChannelOccupationDetHandle)
         {
-            if (!init(stFrameMat))
+            if (!init(m_stFullRgbMat))
             {
                 dlog_error("通道占用检测-等待建立基准");
                 continue;
             }
         }
 
-        /* 分析数据 */
+        /* 分析数据：直接传原始分辨率帧 输出坐标即该分辨率坐标系 */
         CChannelOccupationDetectModel::InData_S stInData;
-        CChannelOccupationDetectModel::OutData_S stOutData;
-        stInData.inMat = stFrameMat;
+        CChannelOccupationDetectModel::ChannelOccupationTarget_S stDetectResult;
+        stInData.inMat = m_stFullRgbMat;
         stInData.stParam.nSensitivity = m_stChannelOccupationCfg.nSensitivity;
 
-        int nRet = m_pChannelOccupationDetHandle->process(stInData, stOutData);
+        int nRet = m_pChannelOccupationDetHandle->process(stInData, stDetectResult);
         if (nRet != 0)
         {
             dlog_error("通道占用检测处理失败 [%d]", nRet);
@@ -229,12 +227,15 @@ void CChannelOccupationDetect::run()
         }
 
         /* 结果交报警状态机 时间与状态判断由状态机统一维护 */
-        channelOccupationProcess(stOutData);
+        channelOccupationProcess(stDetectResult);
+
+        /* 无占用且画面持续静止时刷新背景（应对光线渐变） */
+        tryRefreshBackground(stDetectResult.bOccupied);
     }
 }
 
-/* 配置区域转算法检测多边形 */
-std::vector<cv::Point> CChannelOccupationDetect::convertRegionToPoints()
+/* 配置区域转检测多边形（传入帧分辨率坐标系） */
+std::vector<cv::Point> CChannelOccupationDetect::convertRegionToPoints(const cv::Size &stFrameSize)
 {
     std::vector<cv::Point> vecPoints;
 
@@ -245,8 +246,8 @@ std::vector<cv::Point> CChannelOccupationDetect::convertRegionToPoints()
         return vecPoints;
     }
 
-    /* 配置区域为1920x1080基准 转换到算法输入分辨率 */
-    stRegion.ConvertResolution(PIXEL_WIDTH_1920, PIXEL_HEIGHT_1080, m_nWidth, m_nHeight);
+    /* 配置区域为1920x1080基准 转换到传入帧分辨率 */
+    stRegion.ConvertResolution(PIXEL_WIDTH_1920, PIXEL_HEIGHT_1080, stFrameSize.width, stFrameSize.height);
 
     vecPoints.reserve(stRegion.nPointNum);
     for (unsigned int i = 0; i < stRegion.nPointNum; ++i)
@@ -258,11 +259,34 @@ std::vector<cv::Point> CChannelOccupationDetect::convertRegionToPoints()
     return vecPoints;
 }
 
-/* 检测结果交报警状态机 */
-void CChannelOccupationDetect::channelOccupationProcess(const CChannelOccupationDetectModel::OutData_S &stOutData)
+/* 连续无目标达定帧数时刷新背景帧（应对光线渐变） */
+void CChannelOccupationDetect::tryRefreshBackground(bool bOccupied)
 {
-    /* 目标运动中视为途经 不触发通道占用报警 */
-    m_bLastAlarmState = stOutData.bOccupied && (!stOutData.bMoving || m_bLastAlarmState);
+    /* 出现目标即重新计数(避免目标被吃进背景) */
+    if (bOccupied)
+    {
+        m_nNoTargetFrames = 0;
+        return;
+    }
+
+    /* 连续无目标帧数足够才刷新 */
+    if (++m_nNoTargetFrames < BG_REFRESH_NO_TARGET_FRAMES)
+    {
+        return;
+    }
+
+    m_nNoTargetFrames = 0;
+    if (m_pChannelOccupationDetHandle != nullptr)
+    {
+        m_pChannelOccupationDetHandle->updateBackground(m_stFullRgbMat);
+    }
+}
+
+/* 检测结果交报警状态机 */
+void CChannelOccupationDetect::channelOccupationProcess(const CChannelOccupationDetectModel::ChannelOccupationTarget_S &stDetectResult)
+{
+    /* 组件已将坐标还原到传入帧坐标系 bOccupied 即目标有效 目标运动中视为途经不报警 */
+    m_bLastAlarmState = stDetectResult.bOccupied && (!stDetectResult.bMoving || m_bLastAlarmState);
 
 #ifdef ENABLE_TVSDK_SRC
     /* 构建事件触发上下文 */
@@ -279,17 +303,21 @@ void CChannelOccupationDetect::channelOccupationProcess(const CChannelOccupation
         /* 全景图直接内嵌上下文 编码失败保持空由推送侧按空图处理 */
         encode_mat_to_tvsdk_image(m_stFullRgbMat, stContext.stPanoramaImage, JPEG_QUALITY_PANORAMA);
 
-        /* 目标框由算法分辨率缩放到原始帧分辨率 背景差分无类别目标类型保持未知 */
-        if (!stOutData.stBbox.empty())
+        /* 背景差分无类别目标类型保持未知 */
+        if (stDetectResult.bOccupied)
         {
-            const float fScaleX = m_nWidth > 0 ? static_cast<float>(m_stFullRgbMat.cols) / m_nWidth : 1.0f;
-            const float fScaleY = m_nHeight > 0 ? static_cast<float>(m_stFullRgbMat.rows) / m_nHeight : 1.0f;
-            stContext.nLeft   = std::max(0, static_cast<int>(stOutData.stBbox.x * fScaleX));
-            stContext.nTop    = std::max(0, static_cast<int>(stOutData.stBbox.y * fScaleY));
-            stContext.nRight  = std::min(m_stFullRgbMat.cols,
-                                         static_cast<int>((stOutData.stBbox.x + stOutData.stBbox.width) * fScaleX));
-            stContext.nBottom = std::min(m_stFullRgbMat.rows,
-                                         static_cast<int>((stOutData.stBbox.y + stOutData.stBbox.height) * fScaleY));
+            stContext.nLeft   = std::max(0, static_cast<int>(stDetectResult.fX1));
+            stContext.nTop    = std::max(0, static_cast<int>(stDetectResult.fY1));
+            stContext.nRight  = std::min(m_stFullRgbMat.cols, static_cast<int>(stDetectResult.fX2));
+            stContext.nBottom = std::min(m_stFullRgbMat.rows, static_cast<int>(stDetectResult.fY2));
+
+            /* 目标特写图按框裁剪 裁剪异常仅缺特写不影响上报 */
+            if (stContext.nRight > stContext.nLeft && stContext.nBottom > stContext.nTop)
+            {
+                cv::Mat stTargetMat = m_stFullRgbMat(cv::Rect(stContext.nLeft, stContext.nTop,
+                    stContext.nRight - stContext.nLeft, stContext.nBottom - stContext.nTop)).clone();
+                encode_mat_to_tvsdk_image(stTargetMat, stContext.stTargetImage, JPEG_QUALITY_TARGET);
+            }
         }
     }
 

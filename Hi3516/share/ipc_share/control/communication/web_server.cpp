@@ -3,8 +3,8 @@
  * @Author       : zhangjc (zhangjc@kfb.cn)
  * @Date         : 2024-10-08 13:46:32
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-01-29 10:59:33
- * @Description  : WebSocket服务器类
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 网页 WebSocket 服务端实现：分发网页命令、回发结果、维护连接与在线用户、推送通知
  */
 
 #include "web_server.h"
@@ -114,6 +114,11 @@ void CWebServer::set_taskManage(std::shared_ptr<CTaskManage> pTaskManage)
 
     actionCode.push_back(AC_DEL_AND_EXIT_USER);
     actionCode.push_back(AC_UPDATE_AND_EXIT_USER);
+
+#if CAP_ALGO_MODEL
+    /* 7116：模型任务阶段变化时推送给网页，Data 与 7112 查询结果一致。 */
+    actionCode.push_back(AC_NOTIFY_ALGO_MODEL_STATUS);
+#endif
 
 #ifdef ENABLE_GAT1400_SRC
     actionCode.push_back(AC_GET_GAT1400_INFO);
@@ -285,6 +290,8 @@ void CWebServer::deal_message(Net::Message_S& stMessage, Net::UserParam_S &stUse
     stInfo.pHandler = stMessage.pHandle;
     stInfo.data = static_cast<const char*>(stMessage.pData);
     stInfo.enRequester = Common::REQUESTER_WEB;
+    /* 模型写命令据此校验管理员，不采信报文里的 UserName */
+    stInfo.nOnlineUserId = getOnlineUserId(stMessage.pHandle);
     /* 修正字符串实际长度 */
     stMessage.ip.resize(strlen(stMessage.ip.c_str()));
     stInfo.strIp = stMessage.ip;
@@ -306,6 +313,18 @@ std::string CWebServer::get_loginclient_ip()
 std::string CWebServer::get_userclient_ip()
 {
     return m_UserDeviceIp;
+}
+
+int CWebServer::getOnlineUserId(const void *pHandle)
+{
+    std::lock_guard<std::mutex> lock(m_connectionMutex);
+    std::map<void *, ConnectionInfo_S>::const_iterator it =
+        m_mapConnections.find(const_cast<void *>(pHandle));
+    if (it == m_mapConnections.end())
+    {
+        return 0;
+    }
+    return it->second.userId;
 }
 
 void CWebServer::set_statusObserver(Common::StatusCallback observer)

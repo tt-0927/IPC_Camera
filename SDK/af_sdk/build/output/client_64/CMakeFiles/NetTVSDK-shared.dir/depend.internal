@@ -4,8 +4,7 @@
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
@@ -78,18 +77,18 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
@@ -162,32 +161,147 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/CommandExecutor.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ErrorManage.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asyncerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bio.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bioerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bn.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bnerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffer.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffererr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conferr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/configuration.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conftypes.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core_dispatch.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/crypto.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ct.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cterr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dh.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dherr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dtls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_os2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_ostime.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ebcdic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ec.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ecerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/hmac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/http.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/lhash.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/macros.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/obj_mac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objects.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objectserr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslconf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslv.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/params.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pem.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pemerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/prov_ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/quic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/safestack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sha.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/srtp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/stack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/symhacks.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/tls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/types.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509_vfy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/CommandExecutor.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ErrorManage.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
@@ -260,26 +374,114 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ErrorManage.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/CommandExecutor.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigHelpers.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ErrorManage.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asyncerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bio.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bioerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bn.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bnerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffer.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffererr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conferr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/configuration.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conftypes.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core_dispatch.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/crypto.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ct.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cterr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dh.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dherr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dtls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_os2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_ostime.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ebcdic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ec.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ecerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/hmac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/http.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/lhash.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/macros.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/obj_mac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objects.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objectserr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslconf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslv.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/params.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pem.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pemerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/prov_ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/quic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/safestack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sha.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/srtp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/stack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/symhacks.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/tls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/types.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509_vfy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
@@ -352,65 +554,193 @@ CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/inte
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
  /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/CommandExecutor.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ErrorManage.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ErrorManage.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asn1err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/async.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/asyncerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bio.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bioerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bn.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/bnerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffer.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/buffererr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/comperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conferr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/configuration.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/conftypes.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/core_dispatch.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/crypto.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cryptoerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ct.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/cterr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dh.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dherr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/dtls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_os2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/e_ostime.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ebcdic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ec.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ecerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/evperr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/hmac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/http.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/lhash.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/macros.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/obj_mac.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objects.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/objectserr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslconf.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/opensslv.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/params.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pem.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pemerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/pkcs7err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/prov_ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/quic.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsa.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/rsaerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/safestack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sha.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/srtp.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl2.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/ssl3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/sslerr_legacy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/stack.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/symhacks.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/tls1.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/types.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509_vfy.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509err.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3.h
+ /home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include/openssl/x509v3err.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/CommandExecutor.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ErrorManage.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/design/Singleton.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/http/tvsdkhttplib.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
-CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
- /home/qinjt/workdir/sdk/af_sdk/build/client/include/NetTVSDK.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.h
- /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.h
+CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
+ /home/qinjt/workdir/sdk/af_sdk/sdk_client/include/NetTVSDKClientInterface.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKHttpUrl.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/SDKConvert.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/include/NetTVSDKCommon.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.h
+ /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/PlatformCompat.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.h
  /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.h
 CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o

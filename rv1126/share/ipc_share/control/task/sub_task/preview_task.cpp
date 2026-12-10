@@ -11,6 +11,7 @@
 #include "convert_interface.h"
 #include "preview_manage.h"
 #include "network_utils.h"
+#include "log_handler.h"
 
 /* 获取预览配置 */
 void Task::Preview::GetPreviewInfo::handle()
@@ -53,6 +54,16 @@ void Task::Preview::SetIntercomInfo::handle()
             stIntercomInfo.strLocalIp = m_strUserIp;
             /* 当前未进行对讲操作，开启对讲 */
             nRet = CPreviewManage::instance()->set_intercom_info(stIntercomInfo);
+            if (nRet == OK)
+            {
+                /* 操作日志-语音对讲开始 */
+                Log::Info_S stLogInfo;
+                stLogInfo.nType = Log::OPERATION;
+                stLogInfo.user = m_user;
+                stLogInfo.nAction = Log::VOICE_TALK_START;
+                stLogInfo.host = m_strUserIp;
+                LogHandler::instance()->write(stLogInfo);
+            }
         }
         else
         {
@@ -74,6 +85,16 @@ void Task::Preview::SetIntercomInfo::handle()
             {
                 dlog_info("IP地址相同,执行停止对讲");
                 nRet = CPreviewManage::instance()->set_intercom_info(stIntercomInfo);
+                if (nRet == OK)
+                {
+                    /* 操作日志-语音对讲结束 */
+                    Log::Info_S stLogInfo;
+                    stLogInfo.nType = Log::OPERATION;
+                    stLogInfo.user = m_user;
+                    stLogInfo.nAction = Log::VOICE_TALK_END;
+                    stLogInfo.host = m_strUserIp;
+                    LogHandler::instance()->write(stLogInfo);
+                }
             }
         }
         else
@@ -152,6 +173,56 @@ void Task::Preview::DeviceControl::handle()
     ::Preview::DeviceControl_S stControl;
     Convert::to_struct(m_taskData, stControl);
     result(CPreviewManage::instance()->device_control(stControl));
+}
+
+/*
+ * 手动抓图：图片由网页/插件端从预览流截取，设备侧无媒体动作，
+ * 本 handler 只负责记操作日志，供日志页出现"远程手动抓图"记录。
+ */
+void Task::Preview::ManualSnapshot::handle()
+{
+    /* 操作日志-远程手动抓图 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_START_SNAPSHOT;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
+    result(OK);
+}
+
+/*
+ * 手动开始录像：录像由网页/插件端执行（网页+插件自身的功能），设备侧不启动录制，
+ * 本 handler 只负责记操作日志，供日志页出现"远程启动录像"记录。
+ */
+void Task::Preview::ManualRecordStart::handle()
+{
+    /* 操作日志-远程启动录像 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_START_RECORDING;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
+    result(OK);
+}
+
+/*
+ * 手动停止录像：同上，仅记操作日志。
+ */
+void Task::Preview::ManualRecordStop::handle()
+{
+    /* 操作日志-远程停止录像 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_STOP_RECORDING;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
+    result(OK);
 }
 
 #if CAP_AUDIO_OUTPUT

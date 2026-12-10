@@ -1,9 +1,11 @@
 /**
- * @file http_communicate.c
- * @author tianl (tianl@kfb.cn)
- * @date 2025-05-27
- *
- * @brief 运维平台http协议
+ * @FilePath     : http_communicate.c
+ * @Author       : tianl (tianl@kfb.cn)
+ * @Date         : 2025-05-27
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:40:00
+ * @Description  : 运维平台 http 协议实现：登录 token 保存、升级包查询与下载、
+ *                 模型包和模型集合包元数据查询。平台请求复用 libcurl。
  */
 #include <unistd.h>
 #include "http_communicate.h"
@@ -22,14 +24,21 @@
 #include "bl_event.h"
 #include "bussinessFormat.h"
 #include "dlog.h"
+#include "share_define.h"
 
+/* 升级包下载进度；只被 libcurl 进度回调写、被日志和外部查询读。 */
 typedef struct
 {
-    double dltotal;      // 总下载大小
-    double dlnow;        // 当前已下载大小
-    int percentage_next; // 下载进度百分比
-    int percentage;      // 下载进度百分比
-    int done;            // 下载是否完成的标志
+    /* 本次下载的总字节数，来自服务器 Content-Length。 */
+    double dltotal;
+    /* 已下载字节数。 */
+    double dlnow;
+    /* 上一次回调时的百分比，用于只在百分比变化时打日志。 */
+    int percentage_next;
+    /* 当前下载百分比，0~100。 */
+    int percentage;
+    /* 下载完成标志；dlnow 达到 dltotal 时置 1。 */
+    int done;
 } DownloadProgress;
 
 DownloadProgress g_progress = {0, 0, 0, 0}; // 初始化进度结构体
@@ -275,7 +284,7 @@ int get_upgradePackInfoCopy(const char *pUsername, const char *pPwd, const char 
 
     dlog_info("GETUPGRADEPACKURL获取token为：: %s\n", m_pchApiToken);
 
-    if (m_pchApiToken[0] == "\0")
+    if (m_pchApiToken[0] == '\0')
     {
         dlog_info("GETUPGRADEPACKURL获取token为空");
         return -1002;
@@ -827,6 +836,13 @@ int set_LoginTocken(const char *pLogTocken)
 }
 
 /* 比较两个版本号 */
+/**
+ * @brief  按数字段逐段比较两个版本号
+ * @param  v1 第一个版本号
+ * @param  v2 第二个版本号
+ * @return {int} 1=v1 更新，-1=v2 更新，0=相同或参数为 NULL
+ * @note   非数字字符跳过，适合 "V1.2.3"、"1.2.3_build4" 这类平台版本串。
+ */
 static int compare_versions(const char *v1, const char *v2)
 {
     if (v1 == NULL || v2 == NULL)
@@ -899,4 +915,379 @@ void get_latestVersion(const UpgradeDataItem_S *pUpgrade, int num_items, char *l
     *latest_id = pUpgrade[latest_index].id;
 
     return;
+}
+
+/* 查询模型包元数据：software_list 的 extra 提供 model_id/size_bytes/sha256，
+   download_software?style=1 提供下载地址。大小和哈希都指加密包本身。 */
+
+typedef struct
+{
+    /* 响应体，malloc 分配；由调用方 free。 */
+    char *data;
+    /* 已收集字节数，不含结尾 0。 */
+    size_t len;
+} ModelHttpBuffer_S;
+
+/**
+ * @brief  把 HTTP 响应体追加到缓冲区
+ * @param  ptr 本次收到的数据
+ * @param  size 单个元素大小
+ * @param  nmemb 元素个数
+ * @param  userdata 指向 ModelHttpBuffer_S
+ * @return {size_t} 已处理字节数；返回 0 表示内存不足，libcurl 会中止传输
+ */
+static size_t model_http_write_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
+{
+    ModelHttpBuffer_S *buffer = (ModelHttpBuffer_S *)userdata;
+    const size_t len = size * nmemb;
+    char *grown = (char *)realloc(buffer->data, buffer->len + len + 1);
+    if (grown == NULL)
+    {
+        return 0;
+    }
+    buffer->data = grown;
+    memcpy(buffer->data + buffer->len, ptr, len);
+    buffer->len += len;
+    buffer->data[buffer->len] = '\0';
+    return len;
+}
+
+/* 模型下载链路沿用现有约定：不校验服务器证书和主机名；旧升级查询仍走 http_send()。 */
+/**
+ * @brief  带 token 请求运维平台接口并返回响应体
+ * @param  url 接口地址
+ * @param  query 已拼好的 query 串，不含 '?'
+ * @param  out 输出：响应体，malloc 分配，调用方 free
+ * @return {int} 0=成功，-1002=token 为空，-1=请求失败或响应为空
+ * @note   低速 30 字节/秒持续 10 秒即断开；网络卡住时不会无限等待。
+ */
+static int model_platform_get(const char *url, const char *query, char **out)
+{
+    if (m_pchApiToken[0] == '\0')
+    {
+        return -1002;
+    }
+    char fullUrl[1024];
+    snprintf(fullUrl, sizeof(fullUrl), "%s?%s", url, query);
+
+    curl_global_init(CURL_GLOBAL_DEFAULT);
+    CURL *curl = curl_easy_init();
+    if (curl == NULL)
+    {
+        return -1;
+    }
+    ModelHttpBuffer_S buffer = {NULL, 0};
+    struct curl_slist *headers = NULL;
+    char tokenHeader[512];
+    snprintf(tokenHeader, sizeof(tokenHeader), "ApiToken: %s", m_pchApiToken);
+    headers = curl_slist_append(headers, tokenHeader);
+    curl_easy_setopt(curl, CURLOPT_URL, fullUrl);
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, model_http_write_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buffer);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 30L);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 10L);
+    const CURLcode result = curl_easy_perform(curl);
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    if (result != CURLE_OK || buffer.data == NULL)
+    {
+        free(buffer.data);
+        return -1;
+    }
+    *out = buffer.data;
+    return 0;
+}
+
+/**
+ * @brief  判断上传文件名去掉目录和后缀后是否等于 model_id
+ * @param  fileName 平台返回的 file_name，可能带目录
+ * @param  modelId 完整模型 ID
+ * @return {bool} true=匹配；任一参数为 NULL 时返回 false
+ * @note   平台 software_list 没有 model_id 字段，只能靠文件名反推；
+ *         这是过渡匹配方式，平台补字段后应改为直接比较。
+ */
+static bool model_file_name_matches(const char *fileName, const char *modelId)
+{
+    if (NULL == fileName || NULL == modelId)
+    {
+        return false;
+    }
+    const char *base = strrchr(fileName, '/');
+    base = (base != NULL) ? base + 1 : fileName;
+    const char *dot = strrchr(base, '.');
+    const size_t nameLen = (dot != NULL) ? (size_t)(dot - base) : strlen(base);
+    return nameLen == strlen(modelId) && strncmp(base, modelId, nameLen) == 0;
+}
+
+int get_model_package_info(const char *modelId, ModelPackageInfo_S *out)
+{
+    if (NULL == modelId || NULL == out)
+    {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    if (m_pchApiToken[0] == '\0')
+    {
+        dlog_warn("模型包元数据查询：运维平台 token 为空");
+        return -1002;
+    }
+
+    /* 平台没有模型专用元数据：按现有软件包链路查 DEVICE_CODE，用上传文件名匹配 model_id */
+    int nId = 0;
+    int nTotalPage = 1;
+    /* totalpage 异常时最多翻 20 页，避免接口返回错误数据导致死循环 */
+    for (int page = 1; page <= nTotalPage && page <= 20 && nId <= 0; ++page)
+    {
+        char query[512];
+        snprintf(query, sizeof(query), "type=0&keyword=%s&pageid=%d", MQTT_DEVICE_NAME, page);
+        char *pRecv = NULL;
+        int nRet = model_platform_get(GETUPGRADEPACKURL, query, &pRecv);
+        if (nRet != 0 || NULL == pRecv)
+        {
+            free(pRecv);
+            return (nRet != 0) ? nRet : -1;
+        }
+        if (verify_apiToken(pRecv))
+        {
+            free(pRecv);
+            return -1002;
+        }
+        int nResult = 0;
+        char *pData = NULL;
+        nRet = parse_operatePlatformBaseInfo(pRecv, &nResult, &pData);
+        free(pRecv);
+        if (nRet != 0 || nResult != 200 || NULL == pData)
+        {
+            free(pData);
+            return -1;
+        }
+        cJSON *pRoot = cJSON_Parse(pData);
+        free(pData);
+        if (NULL == pRoot)
+        {
+            return -1;
+        }
+        cJSON *pTotal = cJSON_GetObjectItem(pRoot, "totalpage");
+        if (pTotal != NULL && pTotal->valueint > 0)
+        {
+            nTotalPage = pTotal->valueint;
+        }
+        cJSON *pArray = cJSON_GetObjectItem(pRoot, "data");
+        const int nCount = cJSON_GetArraySize(pArray);
+        for (int i = 0; i < nCount; ++i)
+        {
+            cJSON *pItem = cJSON_GetArrayItem(pArray, i);
+            cJSON *pModel = cJSON_GetObjectItem(pItem, "product_model");
+            cJSON *pSoftware = cJSON_GetObjectItem(pItem, "software_model");
+            const bool modelMatch = (pModel == NULL || pModel->valuestring == NULL ||
+                                     strcmp(pModel->valuestring, MQTT_DEVICE_NAME) == 0 ||
+                                     (pSoftware != NULL && pSoftware->valuestring != NULL &&
+                                      strcmp(pSoftware->valuestring, MQTT_DEVICE_NAME) == 0));
+            if (!modelMatch)
+            {
+                continue;
+            }
+            cJSON *pFile = cJSON_GetObjectItem(pItem, "file_name");
+            if (pFile == NULL || pFile->valuestring == NULL ||
+                !model_file_name_matches(pFile->valuestring, modelId))
+            {
+                continue;
+            }
+            cJSON *pId = cJSON_GetObjectItem(pItem, "id");
+            cJSON *pVersion = cJSON_GetObjectItem(pItem, "version");
+            nId = (pId != NULL) ? pId->valueint : 0;
+            if (pVersion != NULL && pVersion->valuestring != NULL)
+            {
+                strncpy(out->version, pVersion->valuestring, sizeof(out->version) - 1);
+            }
+            break;
+        }
+        cJSON_Delete(pRoot);
+    }
+    if (nId <= 0)
+    {
+        dlog_warn("平台上没有找到模型包：%s", modelId);
+        return -1;
+    }
+
+    char dlQuery[128];
+    snprintf(dlQuery, sizeof(dlQuery), "type=download&id=%d&style=1", nId);
+    char *pRecv = NULL;
+    int nRet = model_platform_get(UPLOADUPGRADEPACKURL, dlQuery, &pRecv);
+    if (nRet != 0 || NULL == pRecv)
+    {
+        free(pRecv);
+        return (nRet != 0) ? nRet : -1;
+    }
+    if (verify_apiToken(pRecv))
+    {
+        free(pRecv);
+        return -1002;
+    }
+    int nResult = 0;
+    char *pData = NULL;
+    nRet = parse_operatePlatformBaseInfo(pRecv, &nResult, &pData);
+    free(pRecv);
+    if (nRet != 0 || nResult != 200 || NULL == pData)
+    {
+        free(pData);
+        return -1;
+    }
+    nRet = parse_downUrl(pData, out->url, sizeof(out->url) - 1);
+    free(pData);
+    return nRet;
+}
+
+/* 查询当前型号的模型集合包候选：name=模型升级包、文件名含 -MODEL-、型号匹配。
+ * 平台按创建时间倒序返回，按顺序填 url；调用方逐个读 manifest 判断兼容性。 */
+int get_model_container_candidates(ModelContainerInfo_S *out, int maxCount)
+{
+    if (NULL == out || maxCount <= 0)
+    {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out) * (size_t) maxCount);
+    if (m_pchApiToken[0] == '\0')
+    {
+        return -1002;
+    }
+
+    int nFound = 0;
+    int nTotalPage = 1;
+    for (int page = 1; page <= nTotalPage && page <= 20 && nFound < maxCount; ++page)
+    {
+        char query[512];
+        snprintf(query, sizeof(query), "type=0&keyword=%s&pageid=%d", MQTT_DEVICE_NAME, page);
+        char *pRecv = NULL;
+        int nRet = model_platform_get(GETUPGRADEPACKURL, query, &pRecv);
+        if (nRet != 0 || NULL == pRecv)
+        {
+            free(pRecv);
+            return (nRet != 0) ? nRet : -1;
+        }
+        if (verify_apiToken(pRecv))
+        {
+            free(pRecv);
+            return -1002;
+        }
+        int nResult = 0;
+        char *pData = NULL;
+        nRet = parse_operatePlatformBaseInfo(pRecv, &nResult, &pData);
+        free(pRecv);
+        if (nRet != 0 || nResult != 200 || NULL == pData)
+        {
+            free(pData);
+            return -1;
+        }
+        cJSON *pRoot = cJSON_Parse(pData);
+        free(pData);
+        if (NULL == pRoot)
+        {
+            return -1;
+        }
+        cJSON *pTotal = cJSON_GetObjectItem(pRoot, "totalpage");
+        if (pTotal != NULL && pTotal->valueint > 0)
+        {
+            nTotalPage = pTotal->valueint;
+        }
+        cJSON *pArray = cJSON_GetObjectItem(pRoot, "data");
+        const int nCount = cJSON_GetArraySize(pArray);
+        for (int i = 0; i < nCount && nFound < maxCount; ++i)
+        {
+            cJSON *pItem = cJSON_GetArrayItem(pArray, i);
+            cJSON *pName = cJSON_GetObjectItem(pItem, "name");
+            if (pName == NULL || pName->valuestring == NULL ||
+                strcmp(pName->valuestring, "模型升级包") != 0)
+            {
+                continue;
+            }
+            /* 集合包文件名带 "-MODEL-"，用它和普通软件包区分 */
+            cJSON *pFile = cJSON_GetObjectItem(pItem, "file_name");
+            if (pFile == NULL || pFile->valuestring == NULL ||
+                strstr(pFile->valuestring, "-MODEL-") == NULL)
+            {
+                continue;
+            }
+            cJSON *pModel = cJSON_GetObjectItem(pItem, "product_model");
+            cJSON *pSoftware = cJSON_GetObjectItem(pItem, "software_model");
+            const bool modelMatch = (pModel == NULL || pModel->valuestring == NULL ||
+                                     strcmp(pModel->valuestring, MQTT_DEVICE_NAME) == 0 ||
+                                     (pSoftware != NULL && pSoftware->valuestring != NULL &&
+                                      strcmp(pSoftware->valuestring, MQTT_DEVICE_NAME) == 0));
+            if (!modelMatch)
+            {
+                continue;
+            }
+            cJSON *pId = cJSON_GetObjectItem(pItem, "id");
+            const int nId = (pId != NULL) ? pId->valueint : 0;
+            if (nId <= 0)
+            {
+                continue;
+            }
+            /* 翻页可能重复返回同一条，按文件名去重 */
+            bool duplicated = false;
+            for (int j = 0; j < nFound; ++j)
+            {
+                if (strcmp(out[j].file_name, pFile->valuestring) == 0)
+                {
+                    duplicated = true;
+                    break;
+                }
+            }
+            if (duplicated)
+            {
+                continue;
+            }
+
+            char dlQuery[128];
+            snprintf(dlQuery, sizeof(dlQuery), "type=download&id=%d&style=1", nId);
+            char *pUrlRecv = NULL;
+            int nUrlRet = model_platform_get(UPLOADUPGRADEPACKURL, dlQuery, &pUrlRecv);
+            if (nUrlRet != 0 || NULL == pUrlRecv)
+            {
+                free(pUrlRecv);
+                continue;
+            }
+            if (verify_apiToken(pUrlRecv))
+            {
+                free(pUrlRecv);
+                cJSON_Delete(pRoot);
+                return -1002;
+            }
+            int nUrlResult = 0;
+            char *pUrlData = NULL;
+            nUrlRet = parse_operatePlatformBaseInfo(pUrlRecv, &nUrlResult, &pUrlData);
+            free(pUrlRecv);
+            if (nUrlRet != 0 || nUrlResult != 200 || NULL == pUrlData)
+            {
+                free(pUrlData);
+                continue;
+            }
+            char url[512] = {0};
+            nUrlRet = parse_downUrl(pUrlData, url, sizeof(url) - 1);
+            free(pUrlData);
+            if (nUrlRet != 0 || url[0] == '\0')
+            {
+                continue;
+            }
+            cJSON *pVersion = cJSON_GetObjectItem(pItem, "version");
+            if (pVersion != NULL && pVersion->valuestring != NULL)
+            {
+                strncpy(out[nFound].version, pVersion->valuestring, sizeof(out[nFound].version) - 1);
+            }
+            strncpy(out[nFound].file_name, pFile->valuestring, sizeof(out[nFound].file_name) - 1);
+            strncpy(out[nFound].url, url, sizeof(out[nFound].url) - 1);
+            ++nFound;
+        }
+        cJSON_Delete(pRoot);
+    }
+    if (nFound == 0)
+    {
+        dlog_warn("平台上没有模型集合包（name=模型升级包）");
+    }
+    return nFound;
 }

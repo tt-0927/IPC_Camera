@@ -289,7 +289,7 @@ public:
     int update_userInfo(std::string strUser, std::string strPwd, bool bReboot);
 
     /**
-     * @brief   : 更新rtsp摘要算法
+     * @brief   : 读取并校验 RTSP 认证方式和摘要算法，reboot 后生效
      * @return   {int} 0：成功 非0：失败
      */
     int updateRtspDigestAlgorithm();
@@ -310,6 +310,9 @@ private:
      */
     IpcRet_E buildStreamConfigs(std::vector<ipc_rtsp::StreamConfig> &vStreams, ipc_rtsp::ServerConfig &stServerConfig);
 
+    /* updateNetworkConfig 的持锁实现（调用方需已持有 m_mutexCtrl） */
+    int updateNetworkConfigLocked(const Network::Info_S &stInfo);
+
     /* 是否初始化 */
     std::atomic<bool> m_bInitFlag{ false };
     /* RTSP端口 */
@@ -319,8 +322,6 @@ private:
     /* 用户名/密码 */
     std::string m_strUser = USER_DEFAULT_NAME;
     std::string m_strPwd = USER_DEFAULT_PASSWD;
-    /* RTSP摘要算法 */
-    int m_nRtspDigestAlgorithm = 0;
     /* 媒体 DSCP */
     int m_nMediaDscp = 0;
     /* 视频配置 */

@@ -33,7 +33,6 @@ set (SOURCE_PATH
 set (LIBS
     -lpthread
     libz
-    libzlog
 )
 
 # 添加头文件

@@ -15,8 +15,10 @@
 #include <opencv2/opencv.hpp>
 
 #include "algorithm.hpp"
-#include "algorithm_define.hpp" /* DetectedTarget_S */
+#include "algorithm_define.hpp" /* FrameDetectResult_S */
 #include "blocking_queue.hpp"
+#include "event_linkage_receiver.hpp"
+#include "result_dispatcher.hpp"
 
 /* 攀爬检测纯组件（algorithm_mode/climb_detect_model），仅持有指针，前置声明 */
 class CClimbDetectModel;
@@ -26,7 +28,8 @@ class CClimbDetectModel;
  * @note   : 取流框架对照 detect_mode 既有算法（线程 + 阻塞队列 + 500ms 节流 + lazy init），
  *           推理内核调用攀爬检测纯组件 CClimbDetectModel::process()。
  *           判定语义：检测到攀爬目标且框脚点落在配置区域内即触发（区域无效不参与判定），
- *           置信度门槛由灵敏度[1,100]反向映射；报警去抖/冷却/上报由 CAlarmStateMachine 内置。
+ *           置信度门槛由灵敏度[1,100]反向映射；命中目标经 CDetectResultDispatcher 分发，
+ *           图编码/报警状态机/联动上报由公共 CEventLinkageReceiver 承接。
  */
 class CAccessControlPassageDetect : public CAlgorithm
 {
@@ -75,9 +78,10 @@ private:
     void run();
 
     /**
-     * @brief   : 检测结果区域判定并交报警状态机
+     * @brief   : 检测结果过滤（置信度门槛+区域）并组装帧结果分发
      * @param    {std::vector<DetectedTarget_S>} &vecResults：攀爬检测输出
-     * @param    {cv::Mat} &rgbMat：原始分辨率RGB帧 用于编码人员大图小图
+     * @param    {cv::Mat} &rgbMat：RGB帧 作为全景图随结果分发
+     * @note    : 仅命中目标进入 vstTargets，空结果也分发（状态机依赖下降沿）
      */
     void processPassage(const std::vector<DetectedTarget_S> &vecResults, const cv::Mat &rgbMat);
 
@@ -125,8 +129,12 @@ private:
     /* 置信度门槛（灵敏度映射） */
     float m_fConfGate = 0.5f;
 
-    /* 报警状态机：冷却与重报节奏内置（algorithm.hpp），开始/结束自动走 CEventLinkage */
-    CAlarmStateMachine m_alarmStateMachine;
+    /* 结果分发器：过滤后帧结果 -> 联动接收器 */
+    CDetectResultDispatcher<FrameDetectResult_S> m_resultDispatcher;
+
+    /* 联动上报接收器（事件类型+冷却期，图编码/状态机/上报由其内置）
+       固定派发：构造时创建并 attach，与分发器同生共死 */
+    std::shared_ptr<CEventLinkageReceiver> m_pEventReceiver;
 
     /* 算法开关（setAlgoEnCfg 驱动） */
     std::atomic<bool> m_bAlgoEnable{false};

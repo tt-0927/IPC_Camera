@@ -12,21 +12,22 @@
 #include "dlog.h"
 
 /* 当系统中存在 /printAlgoResults 文件时打印检测结果 */
-static void printDetectResult(const CChannelOccupationDetectModel::OutData_S &stOutData)
+static void printDetectResult(const CChannelOccupationDetectModel::ChannelOccupationTarget_S &stDetectResult)
 {
     if (access("/printAlgoResults", F_OK))
     {
         return;
     }
 
-    if (stOutData.bOccupied)
+    if (stDetectResult.bOccupied)
     {
         dlog_info("CHANNEL_OCCUPANCY: 占用 bbox=(%d, %d, %d, %d) area=%.4f moving=%d motion=%.4f",
-                  stOutData.stBbox.x, stOutData.stBbox.y,
-                  stOutData.stBbox.width, stOutData.stBbox.height,
-                  stOutData.fAreaRatio,
-                  static_cast<int>(stOutData.bMoving),
-                  stOutData.fMotionRatio);
+                  static_cast<int>(stDetectResult.fX1), static_cast<int>(stDetectResult.fY1),
+                  static_cast<int>(stDetectResult.fX2 - stDetectResult.fX1),
+                  static_cast<int>(stDetectResult.fY2 - stDetectResult.fY1),
+                  stDetectResult.fAreaRatio,
+                  static_cast<int>(stDetectResult.bMoving),
+                  stDetectResult.fMotionRatio);
     }
     else
     {
@@ -43,6 +44,19 @@ static unsigned int normalizeSensitivity(unsigned int nSensitivity)
         return nSensitivity;
     }
     return CHANNEL_OCCUPANCY_SENSITIVITY_MID;
+}
+
+static float getMinAreaRatio(unsigned int nSensitivity)
+{
+    if (nSensitivity == CHANNEL_OCCUPANCY_SENSITIVITY_LOW)
+    {
+        return 0.1f;
+    }
+    if (nSensitivity == CHANNEL_OCCUPANCY_SENSITIVITY_HIGH)
+    {
+        return 0.0f;
+    }
+    return 0.05f;
 }
 
 CChannelOccupationDetectModel::CChannelOccupationDetectModel(const InParam_S &stInParam)
@@ -103,9 +117,17 @@ bool CChannelOccupationDetectModel::init()
         }
     }
 
-    m_pDetector = new Inference_NS::CChannelOccupationDetect(m_stInParam.prevMat,
-                                                             m_stInParam.bgMat,
-                                                             m_stInParam.vecPoints);
+    /* 基准帧统一缩放到算法分辨率（任意分辨率输入） */
+    cv::Mat matPrev;
+    cv::Mat matBg;
+    resizeToAlgo(m_stInParam.prevMat, matPrev);
+    resizeToAlgo(m_stInParam.bgMat, matBg);
+
+    /* ROI 顶点由输入分辨率换算到算法分辨率 */
+    std::vector<cv::Point> vecAlgoPoints;
+    scalePointsToAlgo(m_stInParam.vecPoints, m_stInParam.prevMat.size(), vecAlgoPoints);
+
+    m_pDetector = new Inference_NS::CChannelOccupationDetect(matPrev, matBg, vecAlgoPoints);
     if (m_pDetector == nullptr)
     {
         dlog_error("CHANNEL_OCCUPANCY: 算法初始化失败");
@@ -115,9 +137,10 @@ bool CChannelOccupationDetectModel::init()
     /* 按默认灵敏度档位设置算法参数 */
     applySensitivity(m_nSensitivity);
 
-    dlog_info("CHANNEL_OCCUPANCY: 初始化成功 区域点数[%d] 分辨率[%dx%d]",
-              static_cast<int>(m_stInParam.vecPoints.size()),
-              m_stInParam.prevMat.cols, m_stInParam.prevMat.rows);
+    dlog_info("CHANNEL_OCCUPANCY: 初始化成功 区域点数[%d] 输入[%dx%d] 算法[%dx%d]",
+              static_cast<int>(vecAlgoPoints.size()),
+              m_stInParam.prevMat.cols, m_stInParam.prevMat.rows,
+              CHANNEL_OCCUPATION_ALGO_WIDTH, CHANNEL_OCCUPATION_ALGO_HEIGHT);
     return true;
 }
 
@@ -131,10 +154,10 @@ bool CChannelOccupationDetectModel::unInit()
     return true;
 }
 
-int CChannelOccupationDetectModel::process(const InData_S &stInData, OutData_S &stOutData)
+int CChannelOccupationDetectModel::process(const InData_S &stInData, ChannelOccupationTarget_S &stDetectResult)
 {
     /* 清零输出 避免调用方复用结构体时读到上一帧的旧值 */
-    stOutData = OutData_S();
+    stDetectResult = ChannelOccupationTarget_S();
 
     if (m_pDetector == nullptr)
     {
@@ -148,10 +171,10 @@ int CChannelOccupationDetectModel::process(const InData_S &stInData, OutData_S &
         return -2;
     }
 
-    /* 算法内部裁剪区域基于初始化帧计算，尺寸变化会越界 */
+    /* 算法内部裁剪区域基于算法分辨率计算 输入与基准帧分辨率不一致会越界 */
     if (stInData.inMat.size() != m_stInParam.prevMat.size())
     {
-        dlog_error("CHANNEL_OCCUPANCY: 输入尺寸[%dx%d]与初始化尺寸[%dx%d]不一致",
+        dlog_error("CHANNEL_OCCUPANCY: 输入尺寸[%dx%d]与基准帧尺寸[%dx%d]不一致",
                    stInData.inMat.cols, stInData.inMat.rows,
                    m_stInParam.prevMat.cols, m_stInParam.prevMat.rows);
         return -2;
@@ -164,8 +187,9 @@ int CChannelOccupationDetectModel::process(const InData_S &stInData, OutData_S &
         applySensitivity(nSensitivity);
     }
 
-    /* inference 入参为非 const 引用，拷贝 Mat 头即可 */
-    cv::Mat matInput = stInData.inMat;
+    /* 任意分辨率输入 统一缩放到算法分辨率推理 */
+    cv::Mat matInput;
+    resizeToAlgo(stInData.inMat, matInput);
 
     Inference_NS::ChannelDetectResult stResult;
     if (!m_pDetector->inference(matInput, stResult))
@@ -174,16 +198,93 @@ int CChannelOccupationDetectModel::process(const InData_S &stInData, OutData_S &
         return -3;
     }
 
-    /* 装载结果：占用标志与目标信息，时间/状态判断由调用方维护 */
-    stOutData.bOccupied    = stResult.target_exists;
-    stOutData.stBbox       = stResult.bbox;
-    stOutData.fAreaRatio   = stResult.area_ratio;
-    stOutData.bMoving      = stResult.moving;
-    stOutData.fMotionRatio = stResult.motion_ratio;
+    /* 占用面积比例需严格大于灵敏度对应门槛；时间/状态判断由调用方维护 */
+    stDetectResult.bOccupied = stResult.target_exists &&
+                               stResult.area_ratio > getMinAreaRatio(nSensitivity);
+    stDetectResult.fAreaRatio = stResult.area_ratio;
+    stDetectResult.bMoving = stResult.moving;
+    stDetectResult.fMotionRatio = stResult.motion_ratio;
+    if (stDetectResult.bOccupied)
+    {
+        /* 目标坐标由算法分辨率还原到调用方输入分辨率 */
+        const float fScaleX = static_cast<float>(stInData.inMat.cols) / CHANNEL_OCCUPATION_ALGO_WIDTH;
+        const float fScaleY = static_cast<float>(stInData.inMat.rows) / CHANNEL_OCCUPATION_ALGO_HEIGHT;
+        stDetectResult.fX1 = stResult.bbox.x * fScaleX;
+        stDetectResult.fY1 = stResult.bbox.y * fScaleY;
+        stDetectResult.fX2 = (stResult.bbox.x + stResult.bbox.width) * fScaleX;
+        stDetectResult.fY2 = (stResult.bbox.y + stResult.bbox.height) * fScaleY;
+    }
+    else
+    {
+        /* 无目标坐标清零，供调用方以坐标有效性判空 */
+        stDetectResult.fX1 = stDetectResult.fY1 = 0.0f;
+        stDetectResult.fX2 = stDetectResult.fY2 = 0.0f;
+    }
 
-    printDetectResult(stOutData);
+    printDetectResult(stDetectResult);
 
     return 0;
+}
+
+/* 更新背景帧（任意分辨率，内部统一缩放到算法分辨率） */
+bool CChannelOccupationDetectModel::updateBackground(const cv::Mat &matBg)
+{
+    if (m_pDetector == nullptr)
+    {
+        dlog_error("CHANNEL_OCCUPANCY: 未初始化，无法更新背景帧");
+        return false;
+    }
+
+    if (matBg.empty() || matBg.type() != CV_8UC3)
+    {
+        dlog_error("CHANNEL_OCCUPANCY: 背景帧为空或非 CV_8UC3 RGB 格式");
+        return false;
+    }
+
+    /* 任意分辨率输入 统一缩放到算法分辨率后交推理层 */
+    cv::Mat matAlgo;
+    resizeToAlgo(matBg, matAlgo);
+    m_pDetector->setBackground(matAlgo);
+
+    dlog_info("CHANNEL_OCCUPANCY: 背景帧已更新");
+    return true;
+}
+
+/* 输入图统一缩放到算法分辨率（尺寸一致时仅拷贝 Mat 头） */
+void CChannelOccupationDetectModel::resizeToAlgo(const cv::Mat &matIn, cv::Mat &matOut)
+{
+    if (matIn.cols == CHANNEL_OCCUPATION_ALGO_WIDTH && matIn.rows == CHANNEL_OCCUPATION_ALGO_HEIGHT)
+    {
+        matOut = matIn;
+        return;
+    }
+
+    cv::resize(matIn, matOut,
+               cv::Size(CHANNEL_OCCUPATION_ALGO_WIDTH, CHANNEL_OCCUPATION_ALGO_HEIGHT),
+               0, 0, cv::INTER_LINEAR);
+}
+
+/* ROI 顶点由输入分辨率换算到算法分辨率 */
+void CChannelOccupationDetectModel::scalePointsToAlgo(const std::vector<cv::Point> &vecIn,
+                                                      const cv::Size &stInSize,
+                                                      std::vector<cv::Point> &vecOut)
+{
+    vecOut.clear();
+    if (vecIn.empty())
+    {
+        return;
+    }
+
+    const float fScaleX = stInSize.width > 0
+        ? static_cast<float>(CHANNEL_OCCUPATION_ALGO_WIDTH) / stInSize.width : 1.0f;
+    const float fScaleY = stInSize.height > 0
+        ? static_cast<float>(CHANNEL_OCCUPATION_ALGO_HEIGHT) / stInSize.height : 1.0f;
+
+    vecOut.reserve(vecIn.size());
+    for (const auto &stPt : vecIn)
+    {
+        vecOut.emplace_back(cvRound(stPt.x * fScaleX), cvRound(stPt.y * fScaleY));
+    }
 }
 
 void CChannelOccupationDetectModel::applySensitivity(unsigned int nSensitivity)

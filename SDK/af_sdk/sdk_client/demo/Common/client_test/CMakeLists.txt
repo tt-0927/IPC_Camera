@@ -194,6 +194,21 @@ file(GLOB DEMO_SRC
 # ===================== 生成可执行文件 =====================
 add_executable(${PROJECT_NAME} ${DEMO_SRC} ${ALL_SRC_FILES})
 
+# ===================== Web 界面头文件自动生成 =====================
+# templates/index.html 是网页按钮的唯一数据源，index_html.h 由 gen_index_h.py 生成。
+# 每次构建前自动重跑，避免只改了 html 却忘记生成头文件。
+find_program(PYTHON_EXECUTABLE NAMES python3 python)
+if(PYTHON_EXECUTABLE)
+    add_custom_target(${PROJECT_NAME}_gen_index
+        COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/gen_index_h.py
+        COMMENT "生成 index_html.h (来源 templates/index.html)"
+        VERBATIM
+    )
+    add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_gen_index)
+else()
+    message(WARNING "未找到 python，跳过 index_html.h 自动生成；改动 templates/index.html 后需手动执行 gen_index_h.py")
+endif()
+
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3 /EHsc)
     target_compile_definitions(${PROJECT_NAME} PRIVATE _CRT_SECURE_NO_WARNINGS)

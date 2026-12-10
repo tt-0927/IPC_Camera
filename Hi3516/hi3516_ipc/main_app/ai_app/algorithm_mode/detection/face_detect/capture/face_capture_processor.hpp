@@ -33,6 +33,9 @@
 #include "face_capture_sdk_event_publisher.hpp"
 #include "bestshot_hub.hpp"
 #include "face_chain_types.hpp"
+#if CAP_AI_FACE_ATTRIBUTE
+#include "face_attribute_processor.hpp"
+#endif
 
 namespace FaceDetectInternal
 {
@@ -104,6 +107,20 @@ public:
 
     /* Legacy 单帧入口：未使能早退；意外使能时转域类型走新实现（本地无枢纽，取优旁路） */
     void process(SFaceProcessContext &stContext, std::vector<std::string> &vecImageFile);
+
+#if CAP_AI_FACE_ATTRIBUTE
+    /**
+     * @brief   : 加载人脸属性模型（失败不阻断人脸链路，仅属性识别禁用）
+     * @return  : {bool} true：加载成功
+     */
+    bool initAttributeModel();
+
+    /**
+     * @brief   : 释放人脸属性模型
+     * @return  : {void}
+     */
+    void deinitAttributeModel();
+#endif
 
     /**
      * @brief   : 获取当前是否使能
@@ -272,5 +289,9 @@ private:
     CAlarmStateMachine m_alarmStateMachine{ 0 };
     /* 人脸抓拍 SDK 图片事件推送器 */
     CFaceCaptureSdkEventPublisher m_sdkEventPublisher;
+#if CAP_AI_FACE_ATTRIBUTE
+    /* 人脸属性识别处理器（best 帧属性推理，随抓拍链路初始化） */
+    CFaceAttributeProcessor m_attributeProcessor;
+#endif
 };
 } // namespace FaceDetectInternal

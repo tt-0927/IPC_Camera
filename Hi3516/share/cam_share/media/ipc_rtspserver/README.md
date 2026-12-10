@@ -4,13 +4,47 @@
 协议核心为固定版本的 [OpenIPC/smolrtsp](https://github.com/OpenIPC/smolrtsp)（C99），
 事件后端为固定版本的
 [OpenIPC/libevent](https://github.com/OpenIPC/libevent) fork（pin `694decef`，首期静态链接）。
-本库为 C++17，承担**连接管理、会话、鉴权、RTP/RTCP、媒体分发与背压**全部职责。
+本库为 C++11，承担**连接管理、会话、鉴权、RTP/RTCP、媒体分发与背压**全部职责。
 
 libevent 支持两种接入方式：主机/CI 使用 `SOURCE` 模式，产品构建使用 `SDK` 模式。
 第三方源码和本库都归属于 `cam_share`，不复制到 `share/ipc_share`；产品薄封装仍在
 `share/ipc_share/push_stream/rtsp_smol/`（同名 `CRtspServer`，调用方零改动）。
 
 设计与兼容基线见仓库根目录的 `docs/smolrtsp_rtspserver_docs/19~23`。
+
+## 认证配置
+
+`ServerConfig::auth` 按以下组合校验请求，不将 SHA256 降级成 MD5。
+
+| mode | algorithm | 接受的认证 |
+| --- | --- | --- |
+| Digest | Md5 | Digest MD5 |
+| Digest | Sha256 | Digest SHA-256 |
+| Digest | Md5Sha256 | Digest MD5 或 SHA-256 |
+| DigestBasic | Md5 | Digest MD5 或 Basic |
+| DigestBasic | Sha256 | Digest SHA-256 或 Basic |
+| DigestBasic | Md5Sha256 | Digest MD5、SHA-256 或 Basic |
+| None | 任一合法值 | 匿名访问 |
+
+默认 `mode=None`、`algorithm=Md5`；启用认证时应设置 `user/password`。`realm` 默认
+`Itc Streaming Server`，上限 256 字节，禁止引号、反斜杠与换行；用户名和密码各不超过
+1024 字节。未知枚举使创建或更新返回 `InvalidArgument`。
+
+混合算法通过两个 `WWW-Authenticate` 头提供 SHA256、MD5，Basic 模式再增加第三个头。
+MD5 challenge 不声明 qop，以兼容旧 VLC；SHA256 声明 `qop="auth"`。沿用客户端摘要内的
+URI，以兼容 VLC 在 SETUP 时使用聚合 URL；仅接受无 qop 或 `qop=auth`，拒绝 `auth-int`
+和未知算法。
+
+nonce 默认 300 秒过期。凭据正确但 nonce 刚过期时返回 `401` 和 `stale=true`，要求客户端
+使用新 nonce 重试；这不计入密码错误次数。`UpdateDigestAlgorithm` 在算法改变时断开旧
+连接，相同算法不影响连接。切换认证方式应重建服务实例。
+
+VLC 所带 live555 2016.11.28 不支持 SHA256；兼容该客户端可选 `Md5` 或 `Md5Sha256`。
+`Sha256` 配置需要支持此算法的客户端，不能以兼容为由接受 MD5。Basic、Digest 是身份
+认证，这些设置不启用 TLS 或 SRTP；Basic 的凭据只做 Base64 编码。
+
+验证入口为 `test_digest`、`test_connection_udp_keepalive` 和 `test_server_lifecycle`，覆盖
+摘要向量、六种组合的 UDP/TCP 建会话、过期重试、错误凭据和运行中算法更新。
 
 ## 目录结构
 
@@ -23,11 +57,11 @@ ipc_rtspserver/
 │   ├── adapter/            smolrtsp 隔离层（唯一包含 smolrtsp 头文件的 C99 单元）
 │   ├── net/                libevent 事件循环 / 监听 / 连接 / 有界输出 / UDP
 │   ├── rtsp/               控制器 / 会话 / URL 路由 / SDP
-│   ├── auth/               Digest 认证
+│   ├── auth/               Digest / Basic 认证
 │   ├── media/              FrameHub / Annex-B 扫描 / 参数集缓存 / 邮箱 / 文件源
 │   ├── rtp/                每 track RTP 发送器与 RTCP SR/BYE
 │   ├── metrics/            计数器
-│   └── support/            日志 / 时间 / MD5 / 文本
+│   └── support/            日志 / 时间 / MD5 / SHA256 / 文本
 ├── poc/                    主机验证程序（离线 Annex-B 文件模拟 VENC）
 ├── tests/                  单元测试（ctest）
 └── tools/                  协议探针与主机验证脚本
@@ -129,7 +163,7 @@ target_link_libraries(<业务目标> PRIVATE ${IPC_RTSP_LINK_LIBS})
 `IPC_RTSP_BACKEND` 默认 `smolrtsp`；业务代码不需要改动。需要回滚时显式设置
 `-DIPC_RTSP_BACKEND=live555`，此时才接入旧 `libRtspServer.so`。
 
-## 当前状态（2026-09-11，事件后端已切到 libevent）
+## 历史验证记录（2026-09-11，事件后端已切到 libevent）
 
 已验证：主机 ctest **8 组**全过（含 `test_event_loop`）；协议探针 TCP/UDP/负向/Digest
 全过；ffprobe（TCP+UDP）与 ffmpeg 解码通过；RTP 头字段校验（序号连续、同 AU 同时间戳、

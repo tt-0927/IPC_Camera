@@ -3,11 +3,15 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-06-30 13:57:22
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-08-20 17:30:00
+ * @LastEditTime : 2026-11-18 15:14:23
  * @Description  : 录制送流、配置服务端
  */
 
 #pragma once
+
+/* 本地 SD 存储能力裁剪：能力关闭（IPC_CAP_LOCAL_STORAGE=0）时无录制进程接收，
+ * 送流服务端整体不参与编译 */
+#if CAP_LOCAL_STORAGE
 
 #include <atomic>
 #include <cstddef>
@@ -264,3 +268,5 @@ private:
     /* 录制UDS慢写日志时间戳，仅在队列锁内更新 */
     long long m_llLastMediaSendWarnMs = 0;
 };
+
+#endif /* CAP_LOCAL_STORAGE */

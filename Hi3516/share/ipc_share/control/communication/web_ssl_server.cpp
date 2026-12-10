@@ -1,9 +1,10 @@
 /**
- * @file web_ssl_server.cpp
- * @author tianl (tianl@kfb.cn)
- * @date 2025-01-14
- * 
- * @brief 
+ * @FilePath     : web_ssl_server.cpp
+ * @Author       : tianl (tianl@kfb.cn)
+ * @Date         : 2025-01-14 00:00:00
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 网页加密 WebSocket 服务端实现：在 HTTPS 通道接收网页命令并分发任务，推送通知
  */
 #include "web_ssl_server.h"
 #include "dlog.h"
@@ -50,6 +51,10 @@ void CWebSslServer::set_taskManage(std::shared_ptr<CTaskManage> pTaskManage)
     std::vector<int> actionCode;
     actionCode.push_back(AC_FACE_DETECT_EVENT);
     actionCode.push_back(AC_PUSH_FACE_CAPTURE_INFO);
+#if CAP_ALGO_MODEL
+    /* 7116：模型任务阶段变化时推送给加密网页连接，Data 与 7112 查询结果一致。 */
+    actionCode.push_back(AC_NOTIFY_ALGO_MODEL_STATUS);
+#endif
     auto fnResultCallbacks = std::bind(&CWebSslServer::send, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4);
     m_pTaskManage->register_subscribe(actionCode, fnResultCallbacks);
 }

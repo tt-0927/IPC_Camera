@@ -3192,6 +3192,205 @@ void ToReflectiveClothing(const NET_ReflectiveClothingCfg_S &src, Alarm::Reflect
 }
 #endif
 
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief 将 IPC 客流热力统计配置转换为 SDK 客流热力统计配置。
+ * @author ITC
+ * @param [in] src IPC 侧客流热力统计配置，含开关、灵敏度、识别框区域、布防时间与联动。
+ * @param [out] dst SDK 侧客流热力统计配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillFlowHeatStatisticsCfg(const Alarm::FlowHeatStatisticsDetection_S &src, NET_FlowHeatStatisticsCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 客流热力统计配置转换为 IPC 客流热力统计配置。
+ * @author ITC
+ * @param [in] src SDK 侧客流热力统计配置。
+ * @param [out] dst IPC 侧客流热力统计配置。
+ * @return 无。
+ */
+void ToFlowHeatStatistics(const NET_FlowHeatStatisticsCfg_S &src, Alarm::FlowHeatStatisticsDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 吧台卫生情况检查配置转换为 SDK 吧台卫生情况检查配置。
+ * @author ITC
+ * @param [in] src IPC 侧配置，含开关、灵敏度、带名字的多区域、布防时间与联动。
+ * @param [out] dst SDK 侧配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ * @note 区域数量按 BAR_COUNTER_HYGIENE_RULE_MAX 截断，字符串按 NET_LEN_64 截断。
+ */
+void FillBarCounterHygieneCfg(const Alarm::BarCounterHygieneDetection_S &src, NET_BarCounterHygieneCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    dst.nRuleCount = (INT32)std::min<size_t>(src.aRule.size(), (size_t)BAR_COUNTER_HYGIENE_RULE_MAX);
+    for (INT32 idx = 0; idx < dst.nRuleCount; ++idx)
+    {
+        std::strncpy(dst.stRule[idx].strName, src.aRule[idx].strName.c_str(), NET_LEN_64 - 1);
+        FillPolygonPoints(src.aRule[idx].stRegion, dst.stRule[idx].uPointCount,
+                          dst.stRule[idx].afPointX, dst.stRule[idx].afPointY);
+    }
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 吧台卫生情况检查配置转换为 IPC 吧台卫生情况检查配置。
+ * @author ITC
+ * @param [in] src SDK 侧配置。
+ * @param [out] dst IPC 侧配置，转换前先清空区域列表，区域数量按 BAR_COUNTER_HYGIENE_RULE_MAX 截断。
+ * @return 无。
+ */
+void ToBarCounterHygiene(const NET_BarCounterHygieneCfg_S &src, Alarm::BarCounterHygieneDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    dst.aRule.clear();
+    INT32 nRuleCount = std::min<INT32>(src.nRuleCount, (INT32)BAR_COUNTER_HYGIENE_RULE_MAX);
+    for (INT32 idx = 0; idx < nRuleCount; ++idx)
+    {
+        Alarm::BarCounterHygieneRule_S stRule;
+        stRule.strName = src.stRule[idx].strName;
+        ToRegionFromPolygon(src.stRule[idx].uPointCount, src.stRule[idx].afPointX,
+                            src.stRule[idx].afPointY, stRule.stRegion);
+        dst.aRule.push_back(stRule);
+    }
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 人员计数配置转换为 SDK 人员计数配置。
+ * @author ITC
+ * @param [in] src IPC 侧人员计数配置，含开关、灵敏度、布防时间与联动。
+ * @param [out] dst SDK 侧人员计数配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillPeopleCountingCfg(const Alarm::PeopleCountingDetection_S &src, NET_PeopleCountingCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 人员计数配置转换为 IPC 人员计数配置。
+ * @author ITC
+ * @param [in] src SDK 侧人员计数配置。
+ * @param [out] dst IPC 侧人员计数配置。
+ * @return 无。
+ */
+void ToPeopleCounting(const NET_PeopleCountingCfg_S &src, Alarm::PeopleCountingDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 区域停留识别配置转换为 SDK 区域停留识别配置。
+ * @author ITC
+ * @param [in] src IPC 侧区域停留识别配置，含开关、灵敏度、识别框区域、布防时间与联动。
+ * @param [out] dst SDK 侧区域停留识别配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillRegionStayCfg(const Alarm::RegionStayDetection_S &src, NET_RegionStayCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 区域停留识别配置转换为 IPC 区域停留识别配置。
+ * @author ITC
+ * @param [in] src SDK 侧区域停留识别配置。
+ * @param [out] dst IPC 侧区域停留识别配置。
+ * @return 无。
+ */
+void ToRegionStay(const NET_RegionStayCfg_S &src, Alarm::RegionStayDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 货架摆放识别配置转换为 SDK 货架摆放识别配置。
+ * @author ITC
+ * @param [in] src IPC 侧配置，含开关、动态分析、灵敏度、带名字的多区域、布防时间与联动。
+ * @param [out] dst SDK 侧配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ * @note 区域数量按 NET_SHELF_PLACEMENT_RULE_MAX 截断，字符串按 NET_LEN_64 截断。
+ */
+void FillShelfPlacementCfg(const Alarm::ShelfPlacementDetection_S &src, NET_ShelfPlacementCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    dst.nRuleCount = (INT32)std::min<size_t>(src.aRule.size(), (size_t)NET_SHELF_PLACEMENT_RULE_MAX);
+    for (INT32 idx = 0; idx < dst.nRuleCount; ++idx)
+    {
+        std::strncpy(dst.stRule[idx].strName, src.aRule[idx].strName.c_str(), NET_LEN_64 - 1);
+        FillPolygonPoints(src.aRule[idx].stRegion, dst.stRule[idx].uPointCount,
+                          dst.stRule[idx].afPointX, dst.stRule[idx].afPointY);
+    }
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 货架摆放识别配置转换为 IPC 货架摆放识别配置。
+ * @author ITC
+ * @param [in] src SDK 侧货架摆放识别配置。
+ * @param [out] dst IPC 侧配置，转换前先清空区域列表，区域数量按 NET_SHELF_PLACEMENT_RULE_MAX 截断。
+ * @return 无。
+ */
+void ToShelfPlacement(const NET_ShelfPlacementCfg_S &src, Alarm::ShelfPlacementDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    dst.aRule.clear();
+    INT32 nRuleCount = std::min<INT32>(src.nRuleCount, (INT32)NET_SHELF_PLACEMENT_RULE_MAX);
+    for (INT32 idx = 0; idx < nRuleCount; ++idx)
+    {
+        Alarm::ShelfPlacementRule_S stRule;
+        stRule.strName = src.stRule[idx].strName;
+        ToRegionFromPolygon(src.stRule[idx].uPointCount, src.stRule[idx].afPointX,
+                            src.stRule[idx].afPointY, stRule.stRegion);
+        dst.aRule.push_back(stRule);
+    }
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+#endif
+
 void FillPetRecognitionInfo(const Alarm::PetRecognition_S &src, NET_PetRecognitionInfo_S &dst)
 {
     std::memset(&dst, 0, sizeof(dst));
@@ -3212,6 +3411,187 @@ void ToPetRecognition(const NET_PetRecognitionInfo_S &src, Alarm::PetRecognition
     ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
     ToLinkageList(src.stLinkageList, dst.stLinkageList);
 }
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @brief 将 IPC 破损检测配置转换为 SDK 破损检测配置。
+ * @author ITC
+ * @param [in] src IPC 侧破损检测配置，含开关、灵敏度、区域、布防时间与联动。
+ * @param [out] dst SDK 侧破损检测配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillDamageDetectCfg(const Alarm::DamageDetection_S &src, NET_DamageDetectCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 破损检测配置转换为 IPC 破损检测配置。
+ * @author ITC
+ * @param [in] src SDK 侧破损检测配置。
+ * @param [out] dst IPC 侧破损检测配置。
+ * @return 无。
+ */
+void ToDamageDetect(const NET_DamageDetectCfg_S &src, Alarm::DamageDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+/**
+ * @brief 将 IPC 分类包裹分区管理配置转换为 SDK 分类包裹分区管理配置。
+ * @author ITC
+ * @param [in] src IPC 侧分类包裹分区管理配置，含开关、灵敏度、区域、布防时间与联动。
+ * @param [out] dst SDK 侧分类包裹分区管理配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillPackageZoneCfg(const Alarm::PackageZoneDetection_S &src, NET_PackageZoneCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 分类包裹分区管理配置转换为 IPC 分类包裹分区管理配置。
+ * @author ITC
+ * @param [in] src SDK 侧分类包裹分区管理配置。
+ * @param [out] dst IPC 侧分类包裹分区管理配置。
+ * @return 无。
+ */
+void ToPackageZone(const NET_PackageZoneCfg_S &src, Alarm::PackageZoneDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @brief 将 IPC 库位货物检测配置转换为 SDK 库位货物检测配置。
+ * @author ITC
+ * @param [in] src IPC 侧库位货物检测配置，含开关、灵敏度、区域、布防时间与联动。
+ * @param [out] dst SDK 侧库位货物检测配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillStorageSlotGoodsCfg(const Alarm::StorageSlotGoodsDetection_S &src, NET_StorageSlotGoodsCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 库位货物检测配置转换为 IPC 库位货物检测配置。
+ * @author ITC
+ * @param [in] src SDK 侧库位货物检测配置。
+ * @param [out] dst IPC 侧库位货物检测配置。
+ * @return 无。
+ */
+void ToStorageSlotGoods(const NET_StorageSlotGoodsCfg_S &src, Alarm::StorageSlotGoodsDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 空托盘识别配置转换为 SDK 空托盘识别配置。
+ * @author ITC
+ * @param [in] src IPC 侧空托盘识别配置，含开关、灵敏度、区域、布防时间与联动。
+ * @param [out] dst SDK 侧空托盘识别配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillEmptyPalletCfg(const Alarm::EmptyPalletDetection_S &src, NET_EmptyPalletCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 空托盘识别配置转换为 IPC 空托盘识别配置。
+ * @author ITC
+ * @param [in] src SDK 侧空托盘识别配置。
+ * @param [out] dst IPC 侧空托盘识别配置。
+ * @return 无。
+ */
+void ToEmptyPallet(const NET_EmptyPalletCfg_S &src, Alarm::EmptyPalletDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 IPC 工服识别配置转换为 SDK 工服识别配置。
+ * @author ITC
+ * @param [in] src IPC 侧工服识别配置，含开关、灵敏度、区域、布防时间与联动。
+ * @param [out] dst SDK 侧工服识别配置，函数内先整体清零，再逐字段填充。
+ * @return 无。
+ */
+void FillWorkUniformCfg(const Alarm::WorkUniformDetection_S &src, NET_WorkUniformCfg_S &dst)
+{
+    std::memset(&dst, 0, sizeof(dst));
+    dst.bEnable = src.bEnable ? TRUE : FALSE;
+    dst.bDynamicAnalysisEnable = src.bDynamicAnalysisEnable ? TRUE : FALSE;
+    dst.nSensitivity = (INT32)src.nSensitivity;
+    FillPolygonPoints(src.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
+    FillLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+
+/**
+ * @brief 将 SDK 工服识别配置转换为 IPC 工服识别配置。
+ * @author ITC
+ * @param [in] src SDK 侧工服识别配置。
+ * @param [out] dst IPC 侧工服识别配置。
+ * @return 无。
+ */
+void ToWorkUniform(const NET_WorkUniformCfg_S &src, Alarm::WorkUniformDetection_S &dst)
+{
+    dst.bEnable = (src.bEnable == TRUE);
+    dst.bDynamicAnalysisEnable = (src.bDynamicAnalysisEnable == TRUE);
+    dst.nSensitivity = (unsigned int)src.nSensitivity;
+    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRegion);
+    ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
+    ToLinkageList(src.stLinkageList, dst.stLinkageList);
+}
+#endif
+
 
 #ifdef SCENE_INTELLIGENCE
 static void FillCapturePolygonPoints(const Alarm::Region_S &src, NET_CapturePolygon_S &dst)
@@ -3799,25 +4179,53 @@ void ToKeyAreaAbnormalStay(const NET_KeyAreaAbnormalStayInfo_S &src, Alarm::KeyA
     ToLinkageList(src.stLinkageList, dst.stLinkageList);
 }
 
-/* ---- 平安校园：明火离人（单区域规则） ---- */
+/* ---- 平安校园：明火离人（多区域规则，最多4个） ---- */
+/**
+ * @brief IPC 明火离人配置转换为 TVSDK 结构。
+ * @param [in] src IPC 明火离人配置。
+ * @param [out] dst TVSDK 配置，函数内先整体清零。
+ * @return 无。
+ */
 void FillOpenFlameLeaveInfo(const Alarm::OpenFlameLeaveDetection_S &src, NET_OpenFlameLeaveInfo_S &dst)
 {
     std::memset(&dst, 0, sizeof(dst));
     dst.bEnable = src.bEnable ? TRUE : FALSE;
-    dst.stRule.bEnable = TRUE;
-    FillPolygonPoints(src.stRule.stRegion, dst.stRule.uPointCount, dst.stRule.afPointX, dst.stRule.afPointY);
-    dst.stRule.nSensitivity = (INT32)src.stRule.nSensitivity;
-    dst.stRule.nTimeThreshold = (INT32)src.stRule.nTimeThreshold;
+    dst.uRuleCount = 0;
+    const size_t unCount = std::min<size_t>(src.aRule.size(), 4);
+    for (size_t i = 0; i < unCount; ++i)
+    {
+        const auto &r = src.aRule[i];
+        NET_SmartRegionRule_S &out = dst.stRule[i];
+        std::memset(&out, 0, sizeof(out));
+        out.bEnable = TRUE;
+        FillPolygonPoints(r.stRegion, out.uPointCount, out.afPointX, out.afPointY);
+        out.nSensitivity = (INT32)r.nSensitivity;
+        out.nTimeThreshold = (INT32)r.nTimeThreshold;
+        dst.uRuleCount++;
+    }
     FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
     FillLinkageList(src.stLinkageList, dst.stLinkageList);
 }
 
+/**
+ * @brief TVSDK 明火离人配置转换为 IPC 结构。
+ * @param [in] src TVSDK 配置。
+ * @param [out] dst IPC 明火离人配置，仅覆盖本事件支持的字段。
+ * @return 无。
+ */
 void ToOpenFlameLeave(const NET_OpenFlameLeaveInfo_S &src, Alarm::OpenFlameLeaveDetection_S &dst)
 {
     dst.bEnable = (src.bEnable == TRUE);
-    ToRegionFromPolygon(src.stRule.uPointCount, src.stRule.afPointX, src.stRule.afPointY, dst.stRule.stRegion);
-    dst.stRule.nSensitivity = (unsigned int)src.stRule.nSensitivity;
-    dst.stRule.nTimeThreshold = (unsigned int)src.stRule.nTimeThreshold;
+    dst.aRule.clear();
+    for (INT32 i = 0; i < src.uRuleCount && i < 4; ++i)
+    {
+        const NET_SmartRegionRule_S &r = src.stRule[i];
+        Alarm::OpenFlameLeaveRule_S out;
+        ToRegionFromPolygon(r.uPointCount, r.afPointX, r.afPointY, out.stRegion);
+        out.nSensitivity = (unsigned int)r.nSensitivity;
+        out.nTimeThreshold = (unsigned int)r.nTimeThreshold;
+        dst.aRule.push_back(out);
+    }
     ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
     ToLinkageList(src.stLinkageList, dst.stLinkageList);
 }
@@ -3831,8 +4239,18 @@ void FillQueueCrowdingInfo(const Alarm::QueueCrowdingDetection_S &src, NET_Queue
 {
     std::memset(&dst, 0, sizeof(dst));
     dst.bEnable = src.bEnable ? TRUE : FALSE;
-    dst.nSensitivity = (INT32)src.stRule.nSensitivity;
-    FillPolygonPoints(src.stRule.stRegion, dst.stRegion.uPointCount, dst.stRegion.afPointX, dst.stRegion.afPointY);
+    dst.uRuleCount = 0;
+    const size_t unCount = std::min<size_t>(src.aRule.size(), 4);
+    for (size_t i = 0; i < unCount; ++i)
+    {
+        const auto &r = src.aRule[i];
+        NET_SmartRegionRule_S &out = dst.stRule[i];
+        std::memset(&out, 0, sizeof(out));
+        out.bEnable = TRUE;
+        FillPolygonPoints(r.stRegion, out.uPointCount, out.afPointX, out.afPointY);
+        out.nSensitivity = (INT32)r.nObjectOccup;
+        dst.uRuleCount++;
+    }
     FillSingleRuleAlarmSchedule(src.aAlarmTime, dst.stAlarmSchedule);
     FillLinkageList(src.stLinkageList, dst.stLinkageList);
 }
@@ -3846,8 +4264,15 @@ void FillQueueCrowdingInfo(const Alarm::QueueCrowdingDetection_S &src, NET_Queue
 void ToQueueCrowding(const NET_QueueCrowdingInfo_S &src, Alarm::QueueCrowdingDetection_S &dst)
 {
     dst.bEnable = (src.bEnable == TRUE);
-    dst.stRule.nSensitivity = (unsigned int)src.nSensitivity;
-    ToRegionFromPolygon(src.stRegion.uPointCount, src.stRegion.afPointX, src.stRegion.afPointY, dst.stRule.stRegion);
+    dst.aRule.clear();
+    for (INT32 i = 0; i < src.uRuleCount && i < 4; ++i)
+    {
+        const NET_SmartRegionRule_S &r = src.stRule[i];
+        Alarm::QueueCrowdingRule_S out;
+        ToRegionFromPolygon(r.uPointCount, r.afPointX, r.afPointY, out.stRegion);
+        out.nObjectOccup = (unsigned int)r.nSensitivity;
+        dst.aRule.push_back(out);
+    }
     ToSingleRuleAlarmSchedule(src.stAlarmSchedule, dst.aAlarmTime);
     ToLinkageList(src.stLinkageList, dst.stLinkageList);
 }

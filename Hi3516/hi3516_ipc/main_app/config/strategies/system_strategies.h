@@ -81,6 +81,35 @@ public:
 };
 
 /**
+* @brief   : 产品型号TV_3852B的独立设备信息策略
+* @note    : 初始配置与TV_3852T一致，后续可单独调整
+*/
+class CDeviceInfoStrategy_TV_3852B : public CConfigStrategy<System::DeviceInfo_S>
+{
+public:
+    void fillDefault(System::DeviceInfo_S &config) override
+    {
+        dlog_info("填充型号TV_3852B的默认设备信息...");
+
+        config.deviceName = DEVICE_NAME;
+        config.deviceID = 1;
+        config.strUnitTpye = DEVICE_CODE;
+        config.serialNumber = SystemManage::instance()->get_cpu_serialNumber();
+        config.hardwareVersion = HARDWARE_VERSION;
+        config.systemVersion = SYSTEM_VERSION;
+        config.pluginVersion = PluginVersionUtils_NS::get_active_version();
+        config.webVersion = WEB_VERSION;
+        config.nAlarmInputCount = GPIO_INPUT_COUNT;
+        config.nAlarmOutputCount = GPIO_OUTPUT_COUNT;
+    }
+
+    void customize(System::DeviceInfo_S &config) override
+    {
+        dlog_info("定制化型号TV_3852B的设备信息...");
+    }
+};
+
+/**
 * @brief   : 产品型号TV_3852H的设备信息策略
 * @note    : 型号TV_3852H
 */

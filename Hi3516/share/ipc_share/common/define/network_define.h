@@ -168,32 +168,32 @@ namespace Network
     } PortConfig_S;
 
     /**
-     * @brief 端口类型枚举
+     * @brief 端口映射的端口类型
+     * @note  取值会随 PortMap_S 写进 upnp.json 并下发给客户端，新增类型只能往后顺延，不能改动已有取值
      */
-    typedef enum 
+    typedef enum class PortType_E
     {
-       HTTP_PORT_TYPE = 0,  /* http端口类型 */
-       RTSP_PORT_TYPE,
-       HTTPS_PORT_TYPE,
-       SERVER_PORT_TYPE,
-       WEB_SERVER_PORT_TYPE
-    }PortType_E;
+        HTTP_PORT_TYPE = 0,          /* HTTP 端口，内部端口取 PortConfig_S 的 nHttpPort */
+        RTSP_PORT_TYPE = 1,          /* RTSP 端口，内部端口取 PortConfig_S 的 nRtspPort */
+        HTTPS_PORT_TYPE = 2,         /* HTTPS 端口，内部端口取 PortConfig_S 的 nHttpsPort */
+        SERVER_PORT_TYPE = 3         /* 服务端口，内部端口取 PortConfig_S 的 nServerPort；当前没有监听该端口的服务，仅保留映射槽位 */
+    } PortType_E;
 
     /**
      * @brief 端口映射信息
      */
     struct PortMap_S
     {
-        int nPortType = 0;                /* 端口类型：0 Http 1 Rtsp 2 Https 3 Server 4 PlatformCmd 5 PlatformData */
-        int nExternPort = 0;              /* 外部端口 */
-        std::string externIp = "0.0.0.0"; /* 外部IP */
-        int nInternalPort = 0;            /* 内部端口 */
-        int nStatus = 0;                  /* 状态 */
+        PortType_E enPortType = PortType_E::HTTP_PORT_TYPE; /* 端口类型 */
+        int nExternPort = 0;                                /* 外部端口 */
+        std::string externIp = "0.0.0.0";                   /* 外部IP */
+        int nInternalPort = 0;                              /* 内部端口 */
+        int nStatus = 0;                                    /* 状态 */
 
         /* C++11 基线下带默认成员初始化器的结构体不是聚合，提供构造函数支持花括号初始化 */
         PortMap_S() = default;
-        PortMap_S(int nType, int nExtern, const std::string &strIp, int nInternal, int nSt)
-            : nPortType(nType), nExternPort(nExtern), externIp(strIp), nInternalPort(nInternal), nStatus(nSt)
+        PortMap_S(PortType_E enType, int nExtern, const std::string &strIp, int nInternal, int nSt)
+            : enPortType(enType), nExternPort(nExtern), externIp(strIp), nInternalPort(nInternal), nStatus(nSt)
         {
         }
     };
@@ -274,7 +274,7 @@ namespace Network
     typedef struct
     {
         std::string strAddress; /* 地址 */
-        int         nPort = 1;  /* 端口 */
+        int         nPort = 25; /* 端口，默认 25 对应未开启 TLS 的明文 SMTP */
     } SmtpServer_S;
 
     /**
@@ -294,6 +294,10 @@ namespace Network
         std::string strSubject;   /* 邮件主题 */
         std::string strMessage;   /* 邮件内容 */
         std::vector<std::string> vecImageFile; /* 图片附件集 */
+        /* 结构化事件信息：内部事件邮件用于合并后重排版，TVSDK 旧路径可留空 */
+        std::string strEventName; /* 已按设备语言翻译的事件名 */
+        std::string strEventTime; /* 事件时间，YYYY-MM-DD HH:MM:SS */
+        bool        bEnglish = false; /* 生成该邮件时的设备语言是否为英文 */
     } EmailEventInfo_S;
 
     /**
@@ -559,7 +563,8 @@ namespace Network
         EAP_PEAP,     // WPA企业版 (PEAP)
         EAP_TLS,      // WPA企业版 (TLS)
         EAP_TTLS,
-        WPA3_PERSONAL // WPA3加密
+        WPA3_PERSONAL, // WPA3加密
+        AUTO
     };
 
     // WEP 密钥配置结构

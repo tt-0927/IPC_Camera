@@ -1,9 +1,18 @@
 /**
- * @file WsUpload.cpp
- * @brief websocket文件上传处理（evws 后端版本，协议行为对齐 libwebsockets/WsUpload.cpp）
+ * @FilePath     : WsUpload.cpp
+ * @Author       : zhouzr@kfb.cn
+ * @Date         : 2026-09-20 11:12:27
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:40:00
+ * @Description  : websocket 上传的 evws 后端实现：参数解析、分片追加写、
+ *                 收齐落地和模型密文解密，协议行为对齐 libwebsockets 版本。
  */
 
 #include "WsUpload.h"
+#if CAP_ALGO_MODEL
+#include "websocket_model_upload.h"
+#include "IpcRet.h"
+#endif
 
 #include "md5lib.h"
 #include "dlog.h"
@@ -38,6 +47,38 @@ int CWsUpload::parse_param(void *pConn, const std::map<std::string, std::string>
 {
     UploadInfo_S stUploadInfo;
     std::string strValue;
+#if CAP_ALGO_MODEL
+    /* 模型上传用途：只认凭证和 task_id，不采信客户端给的目录 */
+    if (WsQuery::get(mapQuery, "upload_type", strValue) && strValue == "algo_model")
+    {
+        std::string taskId;
+        std::string token;
+        std::string sizeText;
+        WsQuery::get(mapQuery, "task_id", taskId);
+        WsQuery::get(mapQuery, "upload_token", token);
+        unsigned long long size = 0;
+        if (WsQuery::get(mapQuery, "size", sizeText))
+        {
+            size = std::stoull(sizeText);
+        }
+        UploadInfo_S stModelInfo;
+        stModelInfo.bAlgoModel = true;
+        stModelInfo.taskId = taskId;
+        stModelInfo.session.reset(new Net::CModelUploadSession());
+        std::string stagingPath;
+        if (stModelInfo.session->begin(taskId, token, size, &stagingPath) != 0)
+        {
+            dlog_error("模型上传凭证校验失败 conn %p", pConn);
+            return -2;
+        }
+        stModelInfo.filename = stagingPath;
+        stModelInfo.chunkFilename = stagingPath;
+        stModelInfo.nFileSize = (int)size;
+        stModelInfo.nChunks = 1;
+        m_uploadInfoMap[pConn].push_back(stModelInfo);
+        return 0;
+    }
+#endif
     /* Query参数：filename（必填）/ chunk / total_chunks / size */
     if (WsQuery::get(mapQuery, "filename", strValue))
     {
@@ -293,6 +334,21 @@ int CWsUpload::write_data(void *pConn, const char *data, size_t nLen)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            /* 边收边解：密文交给会话，明文由会话追加到 .part，本层不留密文 */
+            const int nModelRet = stUploadInfo.session->feed(data, nLen);
+            stUploadInfo.nLen += (int)nLen;
+            if (nModelRet != 0)
+            {
+                set_error(pConn, "verify_error");
+                m_uploadInfoMap[pConn] = uploadInfos;
+                return -2;
+            }
+            break;
+        }
+#endif
         if (stUploadInfo.chunkFilename.empty())
         {
             dlog_warn("stUploadInfo.chunkFilename.empty()");
@@ -345,6 +401,12 @@ bool CWsUpload::is_eof(void *pConn)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            return stUploadInfo.session && stUploadInfo.session->eof();
+        }
+#endif
         if (stUploadInfo.nChunk + 1 >= stUploadInfo.nChunks && stUploadInfo.nLen == stUploadInfo.nFileSize && stUploadInfo.nFileSize != 0)
         {
             dlog_info("已上传完成 stUploadInfo.nLen %d stUploadInfo.nChunks %d", stUploadInfo.nLen, stUploadInfo.nChunks);
@@ -368,6 +430,18 @@ int CWsUpload::merge(void *pConn)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            if (stUploadInfo.session)
+            {
+                stUploadInfo.session->finish();
+            }
+            stUploadInfo.bMerge = true;
+            m_uploadInfoMap[pConn] = uploadInfos;
+            return 0;
+        }
+#endif
         /* 分片已按序直写 .part 单文件，同目录 rename 原子落地：
            中途断电不会残留"名字像完整包"的半个目标文件 */
         if (std::rename(stUploadInfo.chunkFilename.c_str(), stUploadInfo.filename.c_str()) != 0)
@@ -411,7 +485,16 @@ void CWsUpload::erase(void *pConn)
            已落地的目标文件保留给升级/导入流程消费 */
         if (!stUploadInfo.bMerge && !stUploadInfo.chunkFilename.empty())
         {
-            std::remove(stUploadInfo.chunkFilename.c_str());
+#if CAP_ALGO_MODEL
+            if (stUploadInfo.bAlgoModel && stUploadInfo.session)
+            {
+                stUploadInfo.session->abort(ERR_MODEL_FORMAT, "上传连接中断");
+            }
+            else
+#endif
+            {
+                std::remove(stUploadInfo.chunkFilename.c_str());
+            }
         }
     }
     m_uploadInfoMap.erase(iter);

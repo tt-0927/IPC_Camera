@@ -58,7 +58,11 @@ struct EventTriggerContext_S
     EventTvSdkImage_S stTargetImage;
     /* TVSDK 目标跟踪 ID，未知时保持 -1 */
     int nTargetId = -1;
-    /* TVSDK 目标类型，0:未知 1:人 2:车 */
+    /* TVSDK 结构体 strObjectID 的**可选覆盖**：非空时推送层用它而不是 to_string(nTargetId)。
+       课堂班级级触发器等"没有具体目标、但要带一个对账序号"的场景走这一格
+       （ev_seq 是 uint64，塞不进 int 的 nTargetId）；默认空 = 旧行为不变 */
+    std::string strObjectId;
+    /* TVSDK 目标类型，0:未知 1:人 2:车 3:非机动车 4:人脸 */
     int nObjectType = 0;
     /* TVSDK 目标置信度，范围 0~1 */
     float fConfidence = 0.0f;
@@ -137,8 +141,35 @@ inline EventTvSdkPayloadType_E get_tvsdk_payload_type(Event::Type_E enEventType)
     case Event::Type_E::AUDIO_SUDDEN_RISE:
     case Event::Type_E::AUDIO_SUDDEN_DROP:
     case Event::Type_E::FIRE_EQUIPMENT_ABNORMAL:
+#if CAP_AI_PET_LEASH
     case Event::Type_E::FIGHT_DETECTION:
+    case Event::Type_E::PET_LEASH:
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    /* 智能仓储场景：工服识别 / 库位货物检测 / 空托盘识别，负载内容与 AI 目标类事件一致 */
+    case Event::Type_E::WORK_UNIFORM:
+    case Event::Type_E::STORAGE_SLOT_GOODS:
+    case Event::Type_E::EMPTY_PALLET:
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    /* 智慧零售场景：五个事件各自使用专用负载，不再复用 AI 目标类负载 */
+    case Event::Type_E::FLOW_HEAT_STATISTICS:
+        return EventTvSdkPayloadType_E::RETAIL_FLOW_HEAT;
+    case Event::Type_E::BAR_COUNTER_HYGIENE:
+        return EventTvSdkPayloadType_E::RETAIL_BAR_COUNTER;
+    case Event::Type_E::PEOPLE_COUNTING:
+        return EventTvSdkPayloadType_E::RETAIL_PEOPLE_COUNTING;
+    case Event::Type_E::REGION_STAY:
+        return EventTvSdkPayloadType_E::RETAIL_REGION_STAY;
+    case Event::Type_E::SHELF_PLACEMENT:
+        return EventTvSdkPayloadType_E::RETAIL_SHELF_PLACEMENT;
+#endif
         return EventTvSdkPayloadType_E::AI_OBJECT;
+    #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    case Event::Type_E::CLASSROOM_GUIDING:
+    case Event::Type_E::CLASSROOM_INTERACT:
+        return EventTvSdkPayloadType_E::AI_OBJECT;
+    #endif
 
     /* 车牌识别类事件 */
     case Event::Type_E::PLATE_NUMBER:
@@ -168,7 +199,7 @@ enum class LinkageMatchOp_E
 {
     ANY = 0,
     EQ,
-    IN,
+    IN
 };
 
 /**

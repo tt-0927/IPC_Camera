@@ -1,9 +1,12 @@
 /**
- * @file operation_communicate.cpp
- * @author tianl (tianl@kfb.cn)
- * @date 2025-05-14
- *
- * @brief 运维平台通讯
+ * @FilePath     : operation_communicate.cpp
+ * @Author       : tianl (tianl@kfb.cn)
+ * @Date         : 2025-05-14
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:40:00
+ * @Description  : operation 进程的运维通道：通过 UDS 接收 control 的消息，
+ *                 处理升级包查询下载、产测结果上传和模型下载命令，并维护
+ *                 MQTT 日志上报。
  */
 #include "dlog.h"
 #include "common_define.h"
@@ -13,9 +16,21 @@
 #include "system_convert.h"
 #include "convert_interface.h"
 #include "network_define.h"
+#include "timezone_runtime.h"
 
 #include "TCPServer.h"
 #include "UDSServer.h"
+#include "ProductionUploader.h"
+
+#include <atomic>
+#include <thread>
+
+#if CAP_ALGO_MODEL
+#include "model_download_executor.h"
+#endif
+
+/* 产测上传载荷上限：结果 JSON 只有几 KB，超过视为异常请求 */
+static const size_t kProductionUploadMaxSize = 256 * 1024;
 #if CAP_BLUETOOTH
 #include "bluetooth/ble_gatt_server.h"
 #endif
@@ -51,11 +66,23 @@ int OperationServer::init()
     mqtt_init(stLogServerInfo);
     /* 运维平台信息初始化 */
     init_maintenace();
+#if CAP_ALGO_MODEL
+    /* 下载 worker 在后台线程回包，send 内部自带发送锁，可以直接调用 */
+    ModelDownload::CModelDownloadExecutor::instance().setSender(
+        [](int actionCode, const std::string &payload) {
+            OperationServer::instance()->send_withHead(payload, actionCode);
+        });
+    ModelDownload::CModelDownloadExecutor::instance().init();
+#endif
     return 0;
 }
 
 void OperationServer::deinit()
 {
+#if CAP_ALGO_MODEL
+    /* 先停 worker 再退出：避免回包线程访问已销毁的 OperationServer */
+    ModelDownload::CModelDownloadExecutor::instance().deinit();
+#endif
 }
 
 int OperationServer::send(
@@ -67,14 +94,31 @@ int OperationServer::send(
     {
         return -1;
     }
+    std::lock_guard<std::mutex> lock(m_sendMutex);
     Net::Param_S stParam;
     Net::Message_S stMessage;
     stMessage.pHandle = pHdndler;
     stMessage.nActionCode = nActionCode;
     stMessage.pData = data.c_str();
     stMessage.nDataLength = data.length();
-    dlog_debug("发送指令码【%d】\n%s", nActionCode, data.data());
+#if CAP_ALGO_MODEL
+    if (nActionCode >= AC_MODEL_DOWNLOAD_RESOLVE && nActionCode <= AC_MODEL_DOWNLOAD_RESULT)
+    {
+        /* 模型下载消息可能带签名 URL，不打印报文内容 */
+        dlog_debug("发送模型下载内部消息[%d]", nActionCode);
+    }
+    else
+#endif
+    {
+        dlog_debug("发送指令码【%d】\n%s", nActionCode, data.data());
+    }
     return m_pHandler->send(stMessage);
+}
+
+int OperationServer::send_withHead(std::string data, int nActionCode, void *pHdndler)
+{
+    fill_head(data, nActionCode);
+    return send(data, nActionCode, pHdndler);
 }
 
 void OperationServer::deal_status(
@@ -101,16 +145,34 @@ void OperationServer::deal_message(
     Net::Message_S &stMessage,
     Net::UserParam_S &stUserParam)
 {
+    /* 时区刷新不携带业务数据，也不需要回包 */
+    if (stMessage.nActionCode == AC_RELOAD_TIMEZONE)
+    {
+        TimezoneRuntime_NS::reload_timezone("operation", "控制通道通知");
+        return;
+    }
+
     std::string data;
     /* 发送的信息 */
     std::string strSend;
     std::string strData;
 #if CAP_BLUETOOTH
     unsigned int nUniqueId = 0;
+    int nBleReturn = -1;
 #endif
     if (stMessage.nActionCode != AC_UPLOAD_OPERATION_LOG)
     {
-        dlog_debug("接收到[%d]消息：%s", stMessage.nActionCode, stMessage.pData);
+#if CAP_ALGO_MODEL
+        if (stMessage.nActionCode >= AC_MODEL_DOWNLOAD_RESOLVE &&
+            stMessage.nActionCode <= AC_MODEL_DOWNLOAD_RESULT)
+        {
+            dlog_debug("接收到模型下载内部消息[%d]", stMessage.nActionCode);
+        }
+        else
+#endif
+        {
+            dlog_debug("接收到[%d]消息：%s", stMessage.nActionCode, stMessage.pData);
+        }
 
         /* 接收到的数据 */
         std::string strMsgData(static_cast<const char *>(stMessage.pData));
@@ -126,6 +188,7 @@ void OperationServer::deal_message(
         data = Json::to_string(pJsonData);
 #if CAP_BLUETOOTH
         Json::get(pJsonRoot, "UniqueId", nUniqueId);
+        Json::get(pJsonRoot, "Return", nBleReturn);
 #endif
         Json::deinit(pJsonRoot);
     }
@@ -133,6 +196,78 @@ void OperationServer::deal_message(
     /* TODO 异步处理消息 */
     switch (stMessage.nActionCode)
     {
+#if CAP_ALGO_MODEL
+    case AC_MODEL_DOWNLOAD_RESOLVE:
+    {
+        /* 只投递查询命令；UDS 读线程不等待网络，回包由 worker 异步发送 */
+        std::string taskId;
+        std::string modelId;
+        std::string plainSha256;
+        long long plainSize = 0;
+        Json::Object *pRoot = Json::init(data);
+        if (pRoot != NULL)
+        {
+            Json::get(pRoot, "task_id", taskId);
+            Json::get(pRoot, "model_id", modelId);
+            Json::get(pRoot, "plain_size", plainSize);
+            Json::get(pRoot, "plain_sha256", plainSha256);
+            Json::deinit(pRoot);
+        }
+        if (!taskId.empty() && !modelId.empty())
+        {
+            ModelDownload::CModelDownloadExecutor::instance().resolve(
+                taskId, modelId, (unsigned long long) plainSize, plainSha256);
+        }
+        break;
+    }
+    case AC_MODEL_DOWNLOAD_START:
+    {
+        /* 偏移和长度在 JSON 里是整数，统一转成 64 位无符号再投递 */
+        ModelDownload::StartParams_S params;
+        long long cipherSize = 0;
+        long long plainSize = 0;
+        long long offset = 0;
+        Json::Object *pRoot = Json::init(data);
+        if (pRoot != NULL)
+        {
+            Json::get(pRoot, "task_id", params.taskId);
+            Json::get(pRoot, "model_id", params.modelId);
+            Json::get(pRoot, "url", params.url);
+            Json::get(pRoot, "offset", offset);
+            Json::get(pRoot, "etag", params.etag);
+            Json::get(pRoot, "cipher_size", cipherSize);
+            Json::get(pRoot, "cipher_sha256", params.cipherSha256);
+            Json::get(pRoot, "plain_size", plainSize);
+            Json::get(pRoot, "plain_sha256", params.plainSha256);
+            Json::get(pRoot, "staging_path", params.stagingPath);
+            Json::deinit(pRoot);
+        }
+        params.rangeOffset = (unsigned long long)offset;
+        params.cipherSize = (unsigned long long)cipherSize;
+        params.plainSize = (unsigned long long)plainSize;
+        if (!params.taskId.empty() && !params.modelId.empty() && !params.url.empty())
+        {
+            ModelDownload::CModelDownloadExecutor::instance().start(params);
+        }
+        break;
+    }
+    case AC_MODEL_DOWNLOAD_CANCEL:
+    {
+        /* 取消只设置标记；正在下载的 worker 在下一次回调时中止并清理暂存 */
+        std::string taskId;
+        Json::Object *pRoot = Json::init(data);
+        if (pRoot != NULL)
+        {
+            Json::get(pRoot, "task_id", taskId);
+            Json::deinit(pRoot);
+        }
+        if (!taskId.empty())
+        {
+            ModelDownload::CModelDownloadExecutor::instance().cancel(taskId);
+        }
+        break;
+    }
+#endif
 #if CAP_BLUETOOTH
     case AC_CONNECT_WIFI_STA:
     {
@@ -155,15 +290,19 @@ void OperationServer::deal_message(
     case AC_PLATFORM_CONN:
     {
         bool success = false;
+        std::string reason;
         Json::Object *root = Json::init(data);
         if (root)
         {
             Json::get(root, "connection_status", success);
+            Json::get(root, "reason", reason);
             Json::deinit(root);
         }
         BleProvisioning::BleGattServer::instance().onExternalCommandResult(
             BleProvisioning::CMD_PLATFORM_CONNECT, nUniqueId, success,
-            success ? "platform_connected" : "platform_connect_failed");
+            success ? "platform_connected" :
+            (reason == "internet_unavailable" ? "internet_unavailable" :
+             "platform_connect_failed"));
         break;
     }
     case AC_PLATFORM_GETINFO:
@@ -199,6 +338,24 @@ void OperationServer::deal_message(
             (provisioningBusy ? "provisioning_busy" : "wifi_scan_failed"));
         break;
     }
+    case AC_GET_BLE_WIFI_CURRENT_INFO:
+    {
+        const bool success = nBleReturn == 0 && !data.empty();
+        BleProvisioning::BleGattServer::instance().onExternalCommandResult(
+            BleProvisioning::CMD_WIFI_GET_CURRENT_INFO, nUniqueId, success,
+            success ? data : "wifi_info_failed");
+        break;
+    }
+#if CAP_NETWORK_4G
+    case AC_GET_4G_INFO:
+    {
+        BleProvisioning::BleGattServer::instance().onExternalCommandResult(
+            BleProvisioning::CMD_4G_GET_STATUS, nUniqueId,
+            nBleReturn == 0 && !data.empty(),
+            nBleReturn == 0 && !data.empty() ? data : "4g_status_failed");
+        break;
+    }
+#endif
 #endif
     /* 测试服务器 */
     case AC_TEST_LOG_SERVER:
@@ -294,6 +451,56 @@ void OperationServer::deal_message(
 
         fill_returnHead(strSend, AC_DOWNLOAD_GRADEPACK, nRet);
         send(strSend, AC_DOWNLOAD_GRADEPACK);
+        break;
+    }
+    /* 产测结果上传：由 stream 转发，实际上传在本进程后台线程执行 */
+    case AC_UPLOAD_PRODUCTION_TEST:
+    {
+        dlog_debug("接收到产测结果上传请求");
+        std::string strMac;
+        std::string strResults;
+        Json::Object *pUploadData = Json::init(data);
+        if (pUploadData != NULL)
+        {
+            Json::get(pUploadData, "mac", strMac);
+            Json::Object *pResults = Json::get(pUploadData, "results");
+            if (pResults != NULL)
+            {
+                strResults = Json::to_string(pResults);
+            }
+            Json::deinit(pUploadData);
+        }
+
+        if (data.size() > kProductionUploadMaxSize || strMac.empty() || strResults.empty())
+        {
+            dlog_error("产测上传参数错误: MAC[%s] 数据长度[%zu]", strMac.c_str(), data.size());
+            fill_returnHead(strSend, AC_UPLOAD_PRODUCTION_TEST, ERR_WEB_PARAM);
+            send(strSend, AC_UPLOAD_PRODUCTION_TEST);
+            break;
+        }
+
+        /* 同一时刻只允许一个上传：登录+上传最长 45 秒，重复请求直接拒绝 */
+        static std::atomic<bool> s_bUploading{ false };
+        bool bExpected = false;
+        if (!s_bUploading.compare_exchange_strong(bExpected, true))
+        {
+            dlog_error("上一次产测上传仍未结束，拒绝本次请求");
+            fill_returnHead(strSend, AC_UPLOAD_PRODUCTION_TEST, ERR_WEB_OPERATE_FREQUENT);
+            send(strSend, AC_UPLOAD_PRODUCTION_TEST);
+            break;
+        }
+
+        /* 后台线程执行，避免阻塞 UDS 读线程（心跳与其它控制消息） */
+        std::thread(
+            [strMac, strResults]()
+            {
+                int nUploadRet = ProductionUploader::upload(strResults, strMac);
+                std::string strReply;
+                OperationServer::instance()->fill_returnHead(strReply, AC_UPLOAD_PRODUCTION_TEST, nUploadRet);
+                OperationServer::instance()->send(strReply, AC_UPLOAD_PRODUCTION_TEST);
+                s_bUploading.store(false);
+            })
+            .detach();
         break;
     }
     default:

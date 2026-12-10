@@ -1,0 +1,92 @@
++++ realpath ./build.sh
+++ dirname /home/qjt/workdir/repo/rv1126/ipc_platform/build/build.sh
++ CUR_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build
++ echo /home/qjt/workdir/repo/rv1126/ipc_platform/build
+/home/qjt/workdir/repo/rv1126/ipc_platform/build
++ source /home/qjt/workdir/repo/rv1126/ipc_platform/build/path.conf
+++++ realpath /home/qjt/workdir/repo/rv1126/ipc_platform/build/path.conf
++++ dirname /home/qjt/workdir/repo/rv1126/ipc_platform/build/path.conf
+++ BUILD_ROOT_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build
+++ source /home/qjt/workdir/repo/rv1126/ipc_platform/build/log.conf
++++ COLOUR_END='\033[m'
++++ COLOUR_RED='\033[1;32;31m'
++++ COLOUR_GREEN='\033[1;32;32m'
++++ COLOUR_BLUE='\033[1;32;34m'
++++ COLOUR_LIGHT_PURPLE='\033[1;35m'
++++ COLOUR_YELLOW='\033[1;33m'
+++ PROJECT_ROOT_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../..
+++ GIT_ROOT_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../rv1126b_ipc
+++ SRC_ROOT_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../rv1126b_ipc
+++ OUTPUT_DIR_NAME=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output
+++ CMAKE_TEMP_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output/cmake_temp
+++ AUTO_FILE=/home/qjt/workdir/repo/rv1126/ipc_platform/build/compile.sh
+++ BIN_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output/bin
+++ STRIP_BIN_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output/bin_strip
+++ PACK_BIN_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output/packet
+++ IMAGE_BIN_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../output/image
+++ BUILD_TYPE=-DBUILD_VERSION=Release
+++ GIT_VERSION_FILE=/home/qjt/workdir/repo/rv1126/ipc_platform/build/../../rv1126b_ipc/include/git_version.h
++++ git -C /home/qjt/workdir/repo/rv1126/ipc_platform/build/../../rv1126b_ipc describe --dirty --always
+++ GIT_VERSION=c7f3f82
+++ LOCAL_DEVICE_FILE=/home/qjt/workdir/repo/rv1126/ipc_platform/build/device.txt
+++ '[' -f /home/qjt/workdir/repo/rv1126/ipc_platform/build/device.txt ']'
++++ cat /home/qjt/workdir/repo/rv1126/ipc_platform/build/device.txt
+++ DEVICE_TYPE=TV-882TI
+++ DEVICE_TYPES=("TV-881T TV-882TI")
+++ BUILD_MODES=("Release" "Debug")
++ source /home/qjt/workdir/repo/rv1126/ipc_platform/build/help.conf
+++++ realpath /home/qjt/workdir/repo/rv1126/ipc_platform/build/help.conf
++++ dirname /home/qjt/workdir/repo/rv1126/ipc_platform/build/help.conf
+++ HELP_PATH=/home/qjt/workdir/repo/rv1126/ipc_platform/build
+++ source /home/qjt/workdir/repo/rv1126/ipc_platform/build/log.conf
++++ COLOUR_END='\033[m'
++++ COLOUR_RED='\033[1;32;31m'
++++ COLOUR_GREEN='\033[1;32;32m'
++++ COLOUR_BLUE='\033[1;32;34m'
++++ COLOUR_LIGHT_PURPLE='\033[1;35m'
++++ COLOUR_YELLOW='\033[1;33m'
++ set -e
+++ getopt -o m:b:d:e:v:s:t:cahpi -l target:,build:,device:,extra:,version:,clean,all,help,strip,packet,img,autofile -n ./build.sh -- -d TV-882TI -a
++ ARGS=' -d '\''TV-882TI'\'' -a --'
++ eval set -- ' -d '\''TV-882TI'\'' -a --'
+++ set -- -d TV-882TI -a --
++ MAKE_MODE=false
++ MAKE_NAME=
++ MAKE_ALL_MODE=false
++ HELP_MODE=false
++ CLEAN_MODE=false
++ PACKET_MODE=false
++ PACKET_TYPE=all
++ IMAGE_MODE=false
++ BUILD_MODE=Release
++ EXTRA_PARAM=
++ VERSION_NUM=
++ BUILD_DEVICE_TYPE=-DDEVICE_TYPE=RV1126B_IPC
++ DEVICE_MODE=false
++ STRIP_MODE=false
++ AUTOFILE_MODE=false
++ true
++ case "$1" in
++ DEVICE_MODE=true
++ DEVICE_TYPE=TV-882TI
++ shift 2
++ true
++ case "$1" in
++ MAKE_ALL_MODE=true
++ shift
++ true
++ case "$1" in
++ shift
++ break
++ '[' false = true ']'
++ '[' false = true ']'
++ '[' true = true ']'
++ set_device_type TV-882TI
++ local device_type=TV-882TI
++ [[  TV-881T TV-882TI  =~  TV-882TI  ]]
++ echo TV-882TI
++ DEVICE_TYPE=TV-882TI
++ info '============> 设置型号：TV-882TI <============' 67
++ echo -e '\033[1;32;32m============>' 设置型号：TV-882TI '<============\033[m'
+[1;32;32m============> 设置型号：TV-882TI <============[m
++ exit 0

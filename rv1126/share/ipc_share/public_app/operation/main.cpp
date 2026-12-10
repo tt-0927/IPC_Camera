@@ -83,7 +83,7 @@ int main(int argc, char const *argv[])
 
     dlog_trace("启动运维程序");
 
-    /* 初始化进程时区运行时，收到 SIGHUP 后重新加载时区配置 */
+    /* 初始化进程时区：启动时加载一次，运行中由控制通道消息触发重载 */
     TimezoneRuntime_NS::init_timezone_runtime("operation");
 
     communicate_init();
@@ -102,6 +102,8 @@ int main(int argc, char const *argv[])
             actionCode = AC_PLATFORM_GETINFO;
         else if (command == BleProvisioning::CMD_WIFI_SCAN)
             actionCode = AC_SCAN_WIFI_STA;
+        else if (command == BleProvisioning::CMD_WIFI_GET_CURRENT_INFO)
+            actionCode = AC_GET_BLE_WIFI_CURRENT_INFO;
         else if (command == BleProvisioning::CMD_4G_GET_STATUS)
             actionCode = AC_GET_4G_INFO;
         else if (command == BleProvisioning::CMD_INTERNAL_RELEASE_PROVISIONING)

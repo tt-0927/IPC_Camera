@@ -1,7 +1,7 @@
 /**
  * @Author: xushou
  * @Date: 2026-11-03
- * @Description: 人员聚集检测子检测器（复用 pmnm_detect 跟踪结果）
+ * @Description: 人员聚集检测子检测器
  */
 
 #include "crowd_gathering_sub_detector.hpp"
@@ -27,15 +27,47 @@ void CCrowdGatheringSubDetector::updateConfig()
     Alarm::CrowdGathering_S stCfg;
     CEventConfigure::instance()->get_configure(stCfg);
 
-    std::vector<CrowdGatheringRule_S> vecRules;
+    std::vector<RegionCountRule_S> vecRules;
     if (stCfg.bEnable)
     {
         for (size_t i = 0; i < stCfg.aRule.size(); ++i)
         {
             const auto& stAlarmRule = stCfg.aRule[i];
-            CrowdGatheringRule_S stRule;
+
+            /* 判断是否设置了正确的多边形 */
+            if (!stAlarmRule.stRegion.IsValid())
+            {
+                dlog_debug("CROWD_GATHERING_SUB: 当前多边形区域无效");
+                continue;
+            }
+
+            /* 检查是否有非零点 */
+            bool bValidPoint = false;
+            for (int j = 0; j < 4; ++j)
+            {
+                const auto &point = stAlarmRule.stRegion.aPoint[j];
+                if (point.fX != 0 || point.fY != 0)
+                {
+                    bValidPoint = true;
+                    break;
+                }
+            }
+
+            if (!bValidPoint)
+            {
+                dlog_debug("CROWD_GATHERING_SUB: 当前多边形区域无非零点，跳过");
+                continue;
+            }
+
+            RegionCountRule_S stRule;
             stRule.nRuleId = static_cast<int>(i);
-            stRule.nSensitivity = stAlarmRule.nObjectOccup;
+            stRule.bEnable = true;
+            /* 每5个占比单位对应1人，向上取整且至少1人 */
+            stRule.nTargetCount = (stAlarmRule.nObjectOccup + 4U) / 5U;
+            if (stRule.nTargetCount == 0)
+            {
+                stRule.nTargetCount = 1;
+            }
 
             for (const auto& pt : stAlarmRule.stRegion.aPoint)
             {
@@ -47,6 +79,7 @@ void CCrowdGatheringSubDetector::updateConfig()
             if (stRule.vecPolygon.size() >= 3)
             {
                 vecRules.push_back(stRule);
+                dlog_debug("CROWD_GATHERING_SUB: 添加规则[%d], 人数阈值=%d", stRule.nRuleId, stRule.nTargetCount);
             }
         }
     }
@@ -74,7 +107,7 @@ int CCrowdGatheringSubDetector::process(const cv::Mat& rgbMat,
         bEnable = m_bEnable;
     }
 
-    std::vector<CrowdGatheringTrigger_S> vecTriggers;
+    std::vector<RegionCountTrigger_S> vecTriggers;
     if (bEnable)
     {
         const int64_t nProcessTsMs = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -92,10 +125,10 @@ int CCrowdGatheringSubDetector::process(const cv::Mat& rgbMat,
 
     if (bTriggered)
     {
-        const CrowdGatheringTrigger_S& stTrigger = vecTriggers.front();
+        const RegionCountTrigger_S& stTrigger = vecTriggers.front();
         stContext.mapAttrs["rule_id"] = std::to_string(stTrigger.nRuleId);
-        dlog_info("CROWD_GATHERING_SUB: 规则[%d] 面积占比[%.2f] 阈值[%u]，触发聚集判定",
-                  stTrigger.nRuleId, stTrigger.fAreaRatio, stTrigger.nThreshold);
+        dlog_info("CROWD_GATHERING_SUB: 规则[%d] 人数[%u] 阈值[%u]，持续1秒，触发聚集判定",
+                  stTrigger.nRuleId, stTrigger.nTargetCount, stTrigger.nThreshold);
 
         /* 多目标聚集不写单目标框 仅带整帧大图 */
         if (!fullRgbMat.empty())

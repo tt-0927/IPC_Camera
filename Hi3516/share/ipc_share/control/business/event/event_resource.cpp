@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-09-04 19:47:13
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-23 15:32:01
+ * @LastEditTime : 2026-12-04 10:02:54
  * @Description  : 事件资源管理
  */
 
@@ -28,7 +28,9 @@ const std::map<Event::Type_E, CEventResource::BoolMemberPtr> CEventResource::m_e
     /* 行为分析 */
     {Event::Type_E::LOITERING_DETECT, &Event::SmartEventEnableStatus_S::bLoiteringDetect},
     {Event::Type_E::CROWD_GATHERING, &Event::SmartEventEnableStatus_S::bCrowdGathering},
+#if CAP_AI_QUEUE_CROWDING
     {Event::Type_E::QUEUE_CROWDING, &Event::SmartEventEnableStatus_S::bQueueCrowding},
+#endif
     {Event::Type_E::PARKING_DETECT, &Event::SmartEventEnableStatus_S::bParkingDetect},
     /* 场景检测 */
     {Event::Type_E::AUDIO_ANOMALY, &Event::SmartEventEnableStatus_S::bAudioAnomaly},
@@ -37,6 +39,10 @@ const std::map<Event::Type_E, CEventResource::BoolMemberPtr> CEventResource::m_e
     {Event::Type_E::OBJECT_REMOVAL, &Event::SmartEventEnableStatus_S::bObjectRemoval},
     /* 目标检测 */
     {Event::Type_E::PET_RECOGNITION, &Event::SmartEventEnableStatus_S::bPetRecognition},
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别（独立事件，不参与互斥分组） */
+    {Event::Type_E::PET_LEASH, &Event::SmartEventEnableStatus_S::bPetLeash},
+#endif
 #if CAP_AI_FACE_RECOGNITION
     /* 人脸识别 */
     {Event::Type_E::FACE_RECOGNITION, &Event::SmartEventEnableStatus_S::bFaceRecognition},
@@ -45,8 +51,10 @@ const std::map<Event::Type_E, CEventResource::BoolMemberPtr> CEventResource::m_e
     {Event::Type_E::FACE_DETECT, &Event::SmartEventEnableStatus_S::bFaceDetect},
     {Event::Type_E::FACE_CAPTURE, &Event::SmartEventEnableStatus_S::bFaceCapture},
 #endif
+#if CAP_AI_FACE_COMPARE
     /* 人脸比对 */
     {Event::Type_E::FACE_COMPARE, &Event::SmartEventEnableStatus_S::bFaceCompare},
+#endif
 #ifdef SCENE_INTELLIGENCE
     /* 行为监管 */
     {Event::Type_E::SLEEP_ON_DUTY, &Event::SmartEventEnableStatus_S::bSleepOnDuty},
@@ -97,6 +105,10 @@ const std::map<Event::Type_E, CEventResource::BoolMemberPtr> CEventResource::m_e
     {Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE, &Event::SmartEventEnableStatus_S::bKitchenClothingCompliance},
     {Event::Type_E::FIGHT_DETECTION, &Event::SmartEventEnableStatus_S::bFightDetection},
     {Event::Type_E::MOUSE_INFESTATION, &Event::SmartEventEnableStatus_S::bMouseDetection},
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    {Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE, &Event::SmartEventEnableStatus_S::bKitchenCleaningClothingCompliance},
+    {Event::Type_E::CORRIDOR_CROWDING, &Event::SmartEventEnableStatus_S::bCorridorCrowding},
+#endif
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
     {Event::Type_E::SMOKE_FIRE, &Event::SmartEventEnableStatus_S::bSmokeFire},
@@ -138,7 +150,9 @@ const std::map<Event::Type_E, Event::SmartCategory_E> CEventResource::m_event_to
     /* 行为分析 */
     {Event::Type_E::LOITERING_DETECT, Event::SmartCategory_E::BEHAVIOURAL_ANALYSIS},
     {Event::Type_E::CROWD_GATHERING, Event::SmartCategory_E::BEHAVIOURAL_ANALYSIS},
+#if CAP_AI_QUEUE_CROWDING
     {Event::Type_E::QUEUE_CROWDING, Event::SmartCategory_E::BEHAVIOURAL_ANALYSIS},
+#endif
     {Event::Type_E::PARKING_DETECT, Event::SmartCategory_E::BEHAVIOURAL_ANALYSIS},
 #ifdef SCENE_INTELLIGENCE
     /* 平安校园划入行为分析组的事件 */
@@ -160,8 +174,10 @@ const std::map<Event::Type_E, Event::SmartCategory_E> CEventResource::m_event_to
     {Event::Type_E::FACE_DETECT, Event::SmartCategory_E::TARGET_DETECTION},
     {Event::Type_E::FACE_CAPTURE, Event::SmartCategory_E::FACE_CAPTURE},
 #endif
+#if CAP_AI_FACE_COMPARE
     /* 人脸比对 */
     {Event::Type_E::FACE_COMPARE, Event::SmartCategory_E::FACE_CAPTURE},
+#endif
 #ifdef SCENE_INTELLIGENCE
     /* 行为监管 */
     {Event::Type_E::SLEEP_ON_DUTY, Event::SmartCategory_E::BEHAVIOR_MONITORING},
@@ -186,6 +202,10 @@ const std::map<Event::Type_E, Event::SmartCategory_E> CEventResource::m_event_to
     {Event::Type_E::REFLECTIVE_CLOTHING, Event::SmartCategory_E::CLOTHING_COMPLIANCE},
     {Event::Type_E::HIGH_ALTITUDE_SEATBELT, Event::SmartCategory_E::CLOTHING_COMPLIANCE},
     {Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE, Event::SmartCategory_E::CLOTHING_COMPLIANCE},
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    {Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE, Event::SmartCategory_E::CLOTHING_COMPLIANCE},
+    {Event::Type_E::CORRIDOR_CROWDING, Event::SmartCategory_E::BEHAVIOURAL_ANALYSIS},
+#endif
     /* 交通行为监管 */
     {Event::Type_E::CONSTRUCTION_OCCUPY_ROAD, Event::SmartCategory_E::TRAFFIC_BEHAVIOR_MONITORING},
     {Event::Type_E::EMERGENCY_LANE_OCCUPANCY, Event::SmartCategory_E::TRAFFIC_BEHAVIOR_MONITORING},
@@ -232,6 +252,10 @@ const std::map<Event::Type_E, Event::SmartCategory_E> CEventResource::m_event_to
 
 /* 定义不受互斥规则影响的独立事件 */
 const std::set<Event::Type_E> CEventResource::m_independent_events = {
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别：阶段 1 不参与互斥分组，启用与否不受其他智能事件影响 */
+    Event::Type_E::PET_LEASH
+#endif
     // Event::Type_E::AUDIO_ANOMALY
 };
 
@@ -274,12 +298,17 @@ const std::map<Event::SmartCategory_E, std::set<Event::Type_E>> CEventResource::
         {
             Event::Type_E::LOITERING_DETECT,
             Event::Type_E::CROWD_GATHERING,
+#if CAP_AI_QUEUE_CROWDING
             Event::Type_E::QUEUE_CROWDING,
+#endif
             Event::Type_E::PARKING_DETECT,
 #ifdef SCENE_INTELLIGENCE
             /* 平安校园划入行为分析组的事件 */
             Event::Type_E::LONG_TIME_STAY,
             Event::Type_E::SOCIAL_RELATIONSHIP_ANALYSIS,
+#ifdef CAP_SCENE_SAFE_CAMPUS
+            Event::Type_E::CORRIDOR_CROWDING,
+#endif
 #endif
         }
     },
@@ -307,7 +336,9 @@ const std::map<Event::SmartCategory_E, std::set<Event::Type_E>> CEventResource::
 #if !CAP_AI_FACE_RECOGNITION
             Event::Type_E::FACE_CAPTURE,
 #endif
+#if CAP_AI_FACE_COMPARE
             Event::Type_E::FACE_COMPARE,
+#endif
         }
     },
 #if CAP_AI_FACE_RECOGNITION
@@ -358,6 +389,9 @@ const std::map<Event::SmartCategory_E, std::set<Event::Type_E>> CEventResource::
             Event::Type_E::REFLECTIVE_CLOTHING,
             Event::Type_E::HIGH_ALTITUDE_SEATBELT,
             Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE,
+#ifdef CAP_SCENE_SAFE_CAMPUS
+            Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE,
+#endif
         }
     },
     {
@@ -632,6 +666,19 @@ int CEventResource::enableStatus_convertArray(const Event::SmartEventEnableStatu
     return OK;
 }
 
+int CEventResource::get_support_event_types(std::vector<Event::Type_E> &aEventType)
+{
+    aEventType.clear();
+
+    /* 状态映射表已按编译期能力裁剪，键集合就是本型号支持的事件 */
+    for (const auto &pair : m_event_to_status_map)
+    {
+        aEventType.push_back(pair.first);
+    }
+
+    return OK;
+}
+
 /**
  * @brief   : 根据智能事件启用状态的变化，自动禁用相关事件的配置
  * @note    : 当一个智能事件从启用变为禁用时，此函数会查找该事件的具体配置，并将其中的 bEnable 标志设为
@@ -745,6 +792,12 @@ void CEventResource::update_event_configurations_on_disable(const Event::SmartEv
         case Event::Type_E::ACCESS_CONTROL_ABNORMAL_PASSAGE: disable_specific_config<Alarm::AccessControlAbnormalPassage_S>(); break;
         case Event::Type_E::SOCIAL_RELATIONSHIP_ANALYSIS:   disable_specific_config<Alarm::SocialRelationshipAnalysis_S>(); break;
         case Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE:    disable_specific_config<Alarm::KitchenClothingCompliance_S>(); break;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        case Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE:
+                                                            disable_specific_config<Alarm::KitchenCleaningClothingCompliance_S>(); break;
+        case Event::Type_E::CORRIDOR_CROWDING:
+                                                            disable_specific_config<Alarm::CorridorCrowdingDetection_S>(); break;
+#endif
         case Event::Type_E::FIGHT_DETECTION:                disable_specific_config<Alarm::FightDetection_S>(); break;
         case Event::Type_E::MOUSE_INFESTATION:              disable_specific_config<Alarm::MouseDetection_S>(); break;
 #endif

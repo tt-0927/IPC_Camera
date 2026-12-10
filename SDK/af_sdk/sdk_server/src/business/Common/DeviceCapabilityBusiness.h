@@ -11,6 +11,8 @@
 #include <functional>
 
 #include "NetTVCapabilityCbExecute.h"
+/* 能力集 Convert 位于 sdk_share 公共转换层（只依赖 Json + 接口头，永不裁剪），
+   Common 能力集业务保持全量引入：视频/音频/系统能力集不属于 SJGZ 部门业务 */
 #include "BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h"
 #include "SDKConvert.h"
 #include "NetSdkLog.h"

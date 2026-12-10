@@ -396,6 +396,13 @@ extern "C"
      */
     int ipc_rtsp_shim_nal_send(ipc_rtsp_shim_nal *self, uint32_t raw_ts, bool au_end, const void *nal, size_t len);
 
+    /** 只发送 NAL 的下一个 RTP 包，供非阻塞 UDP 逐包续发。
+     * @param offset 已发送的 NAL 字节数，初始为 0；成功后推进，等于 len 时完成。
+     * @note 重试时 nal、len、raw_ts、au_end 必须不变；失败不推进 offset 或 RTP 序号。
+     * @return 0 成功，-1 失败并设置 errno。
+     */
+    int ipc_rtsp_shim_nal_send_next(ipc_rtsp_shim_nal *self, uint32_t raw_ts, bool au_end, const void *nal, size_t len, size_t *offset);
+
     /* ------------------------------------------------------------------ */
     /* JPEG（RFC 2435）发送                                                */
     /* ------------------------------------------------------------------ */

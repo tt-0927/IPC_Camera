@@ -3,9 +3,12 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-08-18 11:36:15
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-08-21 09:24:36
+ * @LastEditTime : 2026-11-18 15:39:54
  * @Description  : 封装FFmpeg图像编码功能的类（仅支持YVU420SP输入）
  */
+
+/* ffmpeg 能力门控：关闭（CAP_FFMPEG_IMAGE=0）的型号本文件整体不参与编译 */
+#if CAP_FFMPEG_IMAGE
 
 #include "ffmpeg_image.h"
 #include <stdexcept>
@@ -91,7 +94,9 @@ bool CFfmpegImage::Open(const std::string &strFilename, int nWidth, int nHeight)
         if (dot != std::string::npos)
         {
             ext = strFilename.substr(dot + 1);
-            std::transform(ext.begin(), ext.end(), ext.begin(),
+            std::transform(ext.begin(),
+                           ext.end(),
+                           ext.begin(),
                            [](unsigned char c)
                            {
                                return std::tolower(c);
@@ -248,8 +253,8 @@ void CFfmpegImage::FillFrameFromYVU420SP(const char *pData)
     }
 
     /* 拆分VU -> U/V 平面 */
-    uint8_t *dstU = m_pFrame->data[1];  /* U分量目标地址 */
-    uint8_t *dstV = m_pFrame->data[2];  /* V分量目标地址 */
+    uint8_t *dstU = m_pFrame->data[1]; /* U分量目标地址 */
+    uint8_t *dstV = m_pFrame->data[2]; /* V分量目标地址 */
 
     int uvHeight = m_nHeight / 2;
     int uvWidth = m_nWidth / 2;
@@ -386,3 +391,5 @@ void CFfmpegImage::Close()
         m_pPkt = nullptr;
     }
 }
+
+#endif /* CAP_FFMPEG_IMAGE */

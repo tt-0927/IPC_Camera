@@ -10,6 +10,7 @@
 #include "auth/digest.h"
 
 #include "support/md5.h"
+#include "support/sha256.h"
 #include "support/text.h"
 #include "support/time.h"
 
@@ -45,71 +46,99 @@ bool ConstantTimeEquals(StringView lhs, StringView rhs)
 
 } // namespace
 
-std::string BuildDigestChallenge(const AuthConfig &config, StringView nonce)
+std::string BuildDigestChallenge(const AuthConfig &config, StringView nonce, bool stale)
 {
-    /* 不带 qop：兼容不支持 qop 的老旧 NVR/客户端（客户端若带 qop 仍可校验）。 */
+    /* MD5 不声明 qop，以兼容旧 VLC；SHA256 声明 qop=auth。 */
     std::string out = "Digest realm=\"";
     out += config.realm;
     out += "\", nonce=\"";
     out.append(nonce.data(), nonce.size());
-    out += "\", algorithm=MD5";
+    out += "\"";
+    /* live555 2016.11.28 只识别紧跟 nonce、且不带引号的 stale。 */
+    if (stale)
+    {
+        out += ", stale=true";
+    }
+    out += config.algorithm == DigestAlgorithm::Sha256 ? ", algorithm=SHA-256, qop=\"auth\"" : ", algorithm=MD5";
     return out;
 }
 
-StringView DigestField(StringView authorization, StringView name)
+bool ValidAuthPolicy(AuthMode mode, DigestAlgorithm algorithm)
 {
-    std::size_t pos = 0;
-    while (pos < authorization.size())
-    {
-        const std::size_t found = authorization.find(name, pos);
-        if (found == StringView::npos)
-        {
-            return {};
-        }
-
-        /* 命中位置必须是独立参数名：左侧为串首或分隔符（空格/逗号/分号），
-         * 且名字后紧跟 '='；两个条件缺一不可，否则 "uri" 会误匹配
-         * "cnonce" 之类含相同子串的名字。不满足则继续向后找。 */
-        const bool at_boundary = (found == 0) || (authorization[found - 1] == ' ') || (authorization[found - 1] == ',') ||
-                                 (authorization[found - 1] == ';');
-        const std::size_t after = found + name.size();
-        if (!at_boundary || after >= authorization.size() || authorization[after] != '=')
-        {
-            pos = found + 1;
-            continue;
-        }
-
-        /* 跳过 '=' 后的空格，定位值起点。 */
-        std::size_t value_begin = after + 1;
-        while (value_begin < authorization.size() && authorization[value_begin] == ' ')
-        {
-            ++value_begin;
-        }
-
-        /* 带引号值（realm/uri/cnonce 等通常带引号）：取两引号之间内容；
-         * 引号未闭合视为缺失，返回空。 */
-        if (value_begin < authorization.size() && authorization[value_begin] == '"')
-        {
-            const std::size_t value_end = authorization.find('"', value_begin + 1);
-            if (value_end == StringView::npos)
-            {
-                return {};
-            }
-            return authorization.substr(value_begin + 1, value_end - value_begin - 1);
-        }
-
-        /* 裸值：到首个分隔符（逗号/空格）为止。 */
-        const std::size_t value_end = authorization.find_first_of(", ", value_begin);
-        return authorization.substr(value_begin, (value_end == StringView::npos ? authorization.size() : value_end) - value_begin);
-    }
-    return {};
+    return (mode == AuthMode::None || mode == AuthMode::Digest || mode == AuthMode::DigestBasic) &&
+           (algorithm == DigestAlgorithm::Md5 || algorithm == DigestAlgorithm::Sha256 || algorithm == DigestAlgorithm::Md5Sha256);
 }
 
-AuthResult VerifyDigest(const AuthConfig &config,
-                        StringView method,
-                        StringView uri,
-                        StringView authorization,
-                        StringView expected_nonce)
+StringView DigestField(StringView authorization, StringView name, bool *valid)
+{
+    if (valid != nullptr)
+        *valid = true;
+    const auto invalid = [valid]() -> StringView
+    {
+        if (valid != nullptr)
+            *valid = false;
+        return {};
+    };
+    // 从参数边界解析，不能将引号内的 algorithm/nonce 当成另一个字段。
+    std::size_t pos = 0;
+    if (authorization.size() >= 7 && EqualsIgnoreCase(authorization.substr(0, 7), "Digest "))
+    {
+        pos = 7;
+    }
+    StringView result;
+    bool matched = false;
+    while (pos < authorization.size())
+    {
+        while (pos < authorization.size() && (authorization[pos] == ' ' || authorization[pos] == '\t' || authorization[pos] == ','))
+            ++pos;
+        const std::size_t begin = pos;
+        while (pos < authorization.size() && authorization[pos] != '=' && authorization[pos] != ' ' && authorization[pos] != '\t')
+            ++pos;
+        const StringView key = authorization.substr(begin, pos - begin);
+        while (pos < authorization.size() && (authorization[pos] == ' ' || authorization[pos] == '\t'))
+            ++pos;
+        if (pos == authorization.size() || authorization[pos++] != '=')
+            return invalid();
+        while (pos < authorization.size() && (authorization[pos] == ' ' || authorization[pos] == '\t'))
+            ++pos;
+        StringView value;
+        if (pos < authorization.size() && authorization[pos] == '"')
+        {
+            const std::size_t start = ++pos;
+            while (pos < authorization.size() && authorization[pos] != '"')
+            {
+                if (authorization[pos] == '\\' && pos + 1 < authorization.size())
+                    ++pos;
+                ++pos;
+            }
+            if (pos == authorization.size())
+                return invalid();
+            value = authorization.substr(start, pos - start);
+            ++pos;
+        }
+        else
+        {
+            const std::size_t start = pos;
+            while (pos < authorization.size() && authorization[pos] != ',' && authorization[pos] != ' ' && authorization[pos] != '\t')
+                ++pos;
+            value = authorization.substr(start, pos - start);
+        }
+        if (EqualsIgnoreCase(key, name))
+        {
+            if (matched)
+                return invalid();
+            matched = true;
+            result = value;
+        }
+        while (pos < authorization.size() && (authorization[pos] == ' ' || authorization[pos] == '\t'))
+            ++pos;
+        if (pos < authorization.size() && authorization[pos] != ',')
+            return invalid();
+    }
+    return result;
+}
+
+AuthResult VerifyDigest(const AuthConfig &config, StringView method, StringView uri, StringView authorization, StringView expected_nonce)
 {
     if (authorization.empty())
     {
@@ -121,9 +150,22 @@ AuthResult VerifyDigest(const AuthConfig &config,
     {
         return AuthResult::Malformed;
     }
-    if (!EqualsIgnoreCase(authorization.substr(0, scheme_end), "Digest"))
+    if (!ValidAuthPolicy(config.mode, config.algorithm))
     {
-        /* v1 只支持 Digest；Basic 属于后续兼容项。 */
+        return AuthResult::Malformed;
+    }
+    if (EqualsIgnoreCase(authorization.substr(0, scheme_end), "Basic"))
+    {
+        if (config.mode != AuthMode::DigestBasic)
+        {
+            return AuthResult::Malformed;
+        }
+        const std::string credentials = config.user + ":" + config.password;
+        const std::string expected = Base64Encode(reinterpret_cast<const std::uint8_t *>(credentials.data()), credentials.size());
+        return ConstantTimeEquals(authorization.substr(scheme_end + 1), expected) ? AuthResult::Ok : AuthResult::BadCredentials;
+    }
+    if (!EqualsIgnoreCase(authorization.substr(0, scheme_end), "Digest") || config.mode == AuthMode::None)
+    {
         return AuthResult::Malformed;
     }
 
@@ -133,9 +175,36 @@ AuthResult VerifyDigest(const AuthConfig &config,
     const StringView nonce = DigestField(params, "nonce");
     const StringView uri_field = DigestField(params, "uri");
     const StringView response = DigestField(params, "response");
-    const StringView qop = DigestField(params, "qop");
+    bool qop_valid = true;
+    const StringView qop = DigestField(params, "qop", &qop_valid);
     const StringView nc = DigestField(params, "nc");
     const StringView cnonce = DigestField(params, "cnonce");
+    bool algorithm_valid = true;
+    const StringView algorithm = DigestField(params, "algorithm", &algorithm_valid);
+    if (!qop_valid || !algorithm_valid)
+        return AuthResult::Malformed;
+    const bool sha256 = EqualsIgnoreCase(algorithm, "SHA-256");
+    const bool md5 = algorithm.empty() || EqualsIgnoreCase(algorithm, "MD5");
+    if ((!sha256 && !md5) || (sha256 && config.algorithm == DigestAlgorithm::Md5) || (md5 && config.algorithm == DigestAlgorithm::Sha256))
+    {
+        return AuthResult::BadCredentials;
+    }
+    if (!qop.empty())
+    {
+        if (qop != "auth" || nc.size() != 8 || cnonce.empty())
+            return AuthResult::Malformed;
+        for (std::size_t i = 0; i < nc.size(); ++i)
+        {
+            if (!((nc[i] >= '0' && nc[i] <= '9') || (nc[i] >= 'a' && nc[i] <= 'f') || (nc[i] >= 'A' && nc[i] <= 'F')))
+                return AuthResult::Malformed;
+        }
+    }
+    // live555 2016 用聚合 URL 计算 SETUP 摘要，请求行则带 trackID；沿用客户端摘要 URI。
+    const StringView effective_uri = uri_field.empty() ? uri : uri_field;
+    const auto hash = [sha256](const std::string &text)
+    {
+        return sha256 ? Sha256Hex(text) : Md5Hex(text);
+    };
 
     if (user.empty() || nonce.empty() || response.empty())
     {
@@ -154,25 +223,19 @@ AuthResult VerifyDigest(const AuthConfig &config,
         return AuthResult::BadCredentials;
     }
 
-    /* uri 字段非空时直接采用客户端值参与 HA2 计算，实现不校验其与请求行 URI
-     * 一致；缺失时退回请求行 URI。 */
-    /* review: 未校验 uri 字段与请求行一致，防重放依赖 nonce 单值。 */
-    const StringView effective_uri = uri_field.empty() ? uri : uri_field;
-
-    const std::string ha1 = Md5Hex(config.user + ":" + config.realm + ":" + config.password);
-    const std::string ha2 = Md5Hex(std::string(method.data(), method.size()) + ":" + std::string(effective_uri.data(), effective_uri.size()));
+    const std::string ha1 = hash(config.user + ":" + config.realm + ":" + config.password);
+    const std::string ha2 = hash(std::string(method.data(), method.size()) + ":" + std::string(effective_uri.data(), effective_uri.size()));
 
     std::string expected;
     if (!qop.empty())
     {
-        /* 客户端带任意非空 qop（含 auth-int）时一律按 qop=auth 公式：
-         * response = MD5(HA1:nonce:nc:cnonce:qop:HA2)。 */
-        expected = Md5Hex(ha1 + ":" + std::string(nonce.data(), nonce.size()) + ":" + std::string(nc.data(), nc.size()) + ":" +
-                              std::string(cnonce.data(), cnonce.size()) + ":" + std::string(qop.data(), qop.size()) + ":" + ha2);
+        /* auth-int 需要请求正文摘要，此实现明确拒绝，不能按 auth 误验。 */
+        expected = hash(ha1 + ":" + std::string(nonce.data(), nonce.size()) + ":" + std::string(nc.data(), nc.size()) + ":" +
+                        std::string(cnonce.data(), cnonce.size()) + ":" + std::string(qop.data(), qop.size()) + ":" + ha2);
     }
     else
     {
-        expected = Md5Hex(ha1 + ":" + std::string(nonce.data(), nonce.size()) + ":" + ha2);
+        expected = hash(ha1 + ":" + std::string(nonce.data(), nonce.size()) + ":" + ha2);
     }
 
     return ConstantTimeEquals(expected, response) ? AuthResult::Ok : AuthResult::BadCredentials;
@@ -182,7 +245,9 @@ const std::string &NonceStore::Current(std::int64_t now_ms, std::uint32_t ttl_s)
 {
     if (nonce_.empty() || (now_ms - created_ms_) > static_cast<std::int64_t>(ttl_s) * 1000)
     {
+        const std::string expired = nonce_;
         Rotate();
+        expired_nonce_ = expired;
         created_ms_ = now_ms;
     }
     return nonce_;
@@ -193,8 +258,14 @@ bool NonceStore::Matches(StringView nonce) const
     return !nonce_.empty() && ConstantTimeEquals(nonce_, nonce);
 }
 
+bool NonceStore::MatchesExpired(StringView nonce) const
+{
+    return !expired_nonce_.empty() && ConstantTimeEquals(expired_nonce_, nonce);
+}
+
 void NonceStore::Rotate()
 {
+    expired_nonce_.clear();
     /* 单次随机数只有 64 位熵，取两次拼成 128 位随机字节再转 32 字符十六进制。 */
     const std::uint64_t random = RandomU64();
     std::uint8_t bytes[16];

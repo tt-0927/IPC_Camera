@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-10-31 9:38:25
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-06-05 17:09:29
+ * @LastEditTime : 2026-11-18 17:55:38
  * @Description  : 事件异常检测使用的系统状态监控接口，负责采集存储、网络、IP冲突和非法访问状态
  */
 
@@ -25,7 +25,7 @@ public:
         /* 磁盘使用率，单位为百分比。 */
         double diskUsage = 0.0;
 
-        /* 磁盘错误标志位，包含未挂载、只读挂载和空间异常等状态。 */
+        /* 磁盘错误标志位，包含未挂载和只读挂载状态；盘满由 diskUsage 单独判断。 */
         bool diskErrorFlag = false;
 
         /* 网络链路连接状态。 */
@@ -46,12 +46,12 @@ public:
 
 private:
     /**
-     * @brief   : 检测指定路径所在文件系统的磁盘使用率是否超过阈值
+     * @brief   : 采集指定路径所在文件系统的磁盘使用率
      * @param   {const std::string&} path：待检测的挂载路径
-     * @param   {double&} usage：输出磁盘使用率，单位为百分比
-     * @return  {bool} true：磁盘使用率超过阈值，false：磁盘使用率正常或状态读取失败
+     * @param   {double&} usage：输出磁盘使用率，单位为百分比；读取失败时保持不变
+     * @note    : 只负责采集数值，是否“硬盘满”由事件检测侧按阈值判断
      */
-    bool check_disk_usage(const std::string &path, double &usage);
+    void check_disk_usage(const std::string &path, double &usage);
 
     /**
      * @brief   : 检查SD卡设备是否存在

@@ -136,6 +136,36 @@ NetTVSDKServer-static/fast:
 	$(MAKE) -f CMakeFiles/NetTVSDKServer-static.dir/build.make CMakeFiles/NetTVSDKServer-static.dir/build
 .PHONY : NetTVSDKServer-static/fast
 
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.o: home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-shared.dir/build.make CMakeFiles/NetTVSDKServer-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-static.dir/build.make CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.i: home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-shared.dir/build.make CMakeFiles/NetTVSDKServer-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-static.dir/build.make CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.s: home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-shared.dir/build.make CMakeFiles/NetTVSDKServer-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDKServer-static.dir/build.make CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s
+
 home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.o: home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o
 
 .PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.o
@@ -1616,6 +1646,9 @@ help:
 	@echo "... edit_cache"
 	@echo "... NetTVSDKServer-shared"
 	@echo "... NetTVSDKServer-static"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.s"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.o"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.i"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.s"

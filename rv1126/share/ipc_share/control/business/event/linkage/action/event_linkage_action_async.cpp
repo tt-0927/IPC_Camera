@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-04-15 16:29:58
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-14 16:47:08
+ * @LastEditTime : 2026-11-09 17:58:11
  * @Description  : 事件联动异步动作执行器实现
  */
 
@@ -24,6 +24,7 @@
 /* 本地 SD 存储链路：抓图参数与首图状态，能力关闭时整体退出编译 */
 #include "capture_ctrl.h"
 #endif
+#include "email_event_formatter.h"
 #include "email_manage.h"
 #include "event_configure.h"
 #include "event_linkage_dict.h"
@@ -32,6 +33,7 @@
 #include "isp_runtime_intent.h"
 #include "onvif_SubscriptionManager.hpp"
 #include "preview_manage.h"
+#include "system_manage.h"
 #include "time_utils.h"
 
 /* 音频块大小，每次读取的长度（音频输出裁剪后无播放路径，一并门控） */
@@ -44,6 +46,27 @@
 
 /* 总淡入淡出步数 */
 #define TOTAL_FADE_STEPS (2)
+
+/*
+ * 内置语音按设备当前语言选目录：英文优先 audio/en/ 下同名文件，
+ * 文件缺失或设备非英文时回退默认目录，避免事件触发后无声。
+ */
+static std::string get_localized_audio_path(const char *pFileName)
+{
+    System::DeviceConfig_S stDeviceConfig;
+    if (SystemManage::instance()->get_device_config(stDeviceConfig) == 0 && System::Language_E::ENGLISH == stDeviceConfig.enLanguage)
+    {
+        std::string strEnPath = AUDIO_CONFIG_PATH "en/";
+        strEnPath += pFileName;
+        if (access(strEnPath.c_str(), F_OK) == 0)
+        {
+            return strEnPath;
+        }
+        dlog_warn("英文语音文件不存在，回退播放中文语音: %s", pFileName);
+    }
+
+    return std::string(AUDIO_CONFIG_PATH) + pFileName;
+}
 #endif
 
 void EventLinkageAsyncAction::execute(const LinkageTask_S &stTask, std::atomic<bool> &bRunningFlag)
@@ -389,10 +412,10 @@ void EventLinkageAsyncAction::execute_email(const LinkageTask_S &stTask, std::at
 
     /* 邮件正文使用当前事件快照，避免异步执行时再访问外部共享状态 */
     ::Network::EmailEventInfo_S stEventInfo;
-    stEventInfo.strSubject = EventLinkageDict::get_event_name(stTask.stContext.enEventType);
-    stEventInfo.strMessage = std::string("事件类型: ") + stEventInfo.strSubject + "\n" +
-                             "日期: " + stTask.stEventInfo.strDate + "\n" +
-                             "时间: " + stTask.stEventInfo.strTime;
+    System::DeviceConfig_S stDeviceConfig;
+    SystemManage::instance()->get_device_config(stDeviceConfig);
+    const std::string strEventName = EventLinkageDict::get_email_event_name(stDeviceConfig.enLanguage, stTask.stContext.enEventType);
+    ::Network::CEmailEventFormatter::fill_event(stEventInfo, stDeviceConfig.enLanguage, strEventName, stTask.stEventInfo.lTimestamp);
 
 #if CAP_LOCAL_STORAGE
     Capture_NS::CaptureParam_S stCaptureParams;
@@ -453,7 +476,7 @@ void EventLinkageAsyncAction::execute_audio(const LinkageTask_S &stTask, std::at
     }
     if(stTask.stContext.enEventType == Event::Type_E::FACE_COMPARE_SUCCESS)
     {
-        strAudioPath = AUDIO_CONFIG_PATH "face_compare_success.wav";
+        strAudioPath = get_localized_audio_path("face_compare_success.wav");
         dlog_error("音频文件人脸比对成功");
     }
     if (access(strAudioPath.c_str(), F_OK) != 0)
@@ -677,36 +700,38 @@ int EventLinkageAsyncAction::select_audio_file(std::string &strAudioPath, int &n
         switch (stSoundInfo.enAlertSound)
         {
         case Alarm::AlertSoundType_E::WARNING_ZONE_LEAVE_IMMEDIATELY:
-            strAudioPath = AUDIO_CONFIG_PATH "warning_zone_leave_immediately.wav";
+            strAudioPath = get_localized_audio_path("warning_zone_leave_immediately.wav");
             break;
         case Alarm::AlertSoundType_E::DANGER_ZONE_DO_NOT_APPROACH:
-            strAudioPath = AUDIO_CONFIG_PATH "danger_zone_do_not_approach.wav";
+            strAudioPath = get_localized_audio_path("danger_zone_do_not_approach.wav");
             break;
         case Alarm::AlertSoundType_E::NO_PARKING_ZONE:
-            strAudioPath = AUDIO_CONFIG_PATH "no_parking_zone.wav";
+            strAudioPath = get_localized_audio_path("no_parking_zone.wav");
             break;
         case Alarm::AlertSoundType_E::ENTERING_SURVEILLANCE_ZONE:
-            strAudioPath = AUDIO_CONFIG_PATH "entering_surveillance_zone.wav";
+            strAudioPath = get_localized_audio_path("entering_surveillance_zone.wav");
             break;
         case Alarm::AlertSoundType_E::WELCOME_GREETING:
-            strAudioPath = AUDIO_CONFIG_PATH "welcome_greeting.wav";
+            strAudioPath = get_localized_audio_path("welcome_greeting.wav");
             break;
         case Alarm::AlertSoundType_E::DO_NOT_TOUCH_VALUABLES:
-            strAudioPath = AUDIO_CONFIG_PATH "do_not_touch_valuables.wav";
+            strAudioPath = get_localized_audio_path("do_not_touch_valuables.wav");
             break;
         case Alarm::AlertSoundType_E::PRIVATE_PROPERTY_NO_ENTRY:
-            strAudioPath = AUDIO_CONFIG_PATH "private_property_no_entry.wav";
+            strAudioPath = get_localized_audio_path("private_property_no_entry.wav");
             break;
         case Alarm::AlertSoundType_E::DEEP_WATER_WARNING:
-            strAudioPath = AUDIO_CONFIG_PATH "deep_water_warning.wav";
+            strAudioPath = get_localized_audio_path("deep_water_warning.wav");
             break;
         case Alarm::AlertSoundType_E::HIGH_PLACE_DANGER:
-            strAudioPath = AUDIO_CONFIG_PATH "high_place_danger.wav";
+            strAudioPath = get_localized_audio_path("high_place_danger.wav");
             break;
         case Alarm::AlertSoundType_E::SHRIEK_ALARM:
+            /* 尖啸报警是不分语言的音效，始终使用根目录文件 */
             strAudioPath = AUDIO_CONFIG_PATH "shriek_alarm.wav";
             break;
         case Alarm::AlertSoundType_E::GENERAL_WARNING_TONE:
+            /* 通用警示音是不分语言的音效，始终使用根目录文件 */
             strAudioPath = AUDIO_CONFIG_PATH "general_warning_tone.wav";
             break;
         default:
@@ -715,6 +740,7 @@ int EventLinkageAsyncAction::select_audio_file(std::string &strAudioPath, int &n
         }
         break;
     case Alarm::SoundType_E::ALERT:
+        /* 提示音是不分语言的音效，始终使用根目录文件 */
         strAudioPath = AUDIO_CONFIG_PATH "tip.wav";
         break;
     case Alarm::SoundType_E::CUSTOM:

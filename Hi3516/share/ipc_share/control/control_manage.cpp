@@ -3,8 +3,8 @@
  * @Author       : huangjunda
  * @Date         : 2025-03-27 19:38:25
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-26 09:49:18
- * @Description  : 控制事务任务管理
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 控制层入口：把命令码绑定到任务，按顺序初始化业务模块与网络服务
  */
 
 #include "control_manage.h"
@@ -16,6 +16,10 @@
 #include <utility>
 
 #include "network_task.h"
+#if CAP_ALGO_MODEL
+#include "algo_model_task.h"
+#include "model_task_manager.h"
+#endif
 #include "time_manage.h"
 #include "user_manage.h"
 #include "system_manage.h"
@@ -43,6 +47,11 @@
 #include "upgrade_client.h"
 #include "gb28181.hpp"
 #include "onvif_server.h"
+
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+#include "classroom_task.h"
+#endif
+
 #if CAP_LOCAL_STORAGE
 #include "record_server.h"
 #endif
@@ -101,7 +110,7 @@ IpcRet_E ControlManage::init()
     if (nRet < OK)
     {
         dlog_error("事务初始化失败：%d", nRet);
-        /* 初始化失败，进行去初始化 */ 
+        /* 初始化失败，进行去初始化 */
         deinit_business();
         return ERR;
     }
@@ -170,6 +179,8 @@ int ControlManage::init_business()
                 return CPeripheralManage::instance()->refresh_fill_light_gate_after_time_change("ONVIF校时");
             case SystemTimeChangeSource_E::TIMEZONE:
                 return CPeripheralManage::instance()->refresh_fill_light_gate_after_time_change("时区变化");
+            case SystemTimeChangeSource_E::FACTORY_RESET:
+                return CPeripheralManage::instance()->refresh_fill_light_gate_after_time_change("恢复出厂");
             default:
                 return ERR_PARAM;
             }
@@ -227,7 +238,7 @@ int ControlManage::init_business()
         dlog_info("热点已根据持久化配置自动恢复：%s", hotspotConfig.ssid.c_str());
     }
     else
-    {        /* 热点未启用时，按原逻辑启动 WiFi STA。 */
+    { /* 热点未启用时，按原逻辑启动 WiFi STA。 */
         nRet = CWifiManager::instance()->init();
         if (nRet < OK)
         {
@@ -391,7 +402,7 @@ void ControlManage::deinit_business()
     if (nRet < OK)
     {
         dlog_error("图像模块去初始化失败：%d", nRet);
-    } 
+    }
     /* 预览去初始化 */
     nRet = CPreviewManage::instance()->deinit();
     if (nRet < OK)
@@ -565,10 +576,10 @@ int ControlManage::init_server(std::shared_ptr<CTaskManage> &pTaskManage)
         return nRet;
     }
 
+#if CAP_LOCAL_STORAGE
     /* 送数据至录制的服务端初始化 */
     CStreamServer::instance()->init();
 
-#if CAP_LOCAL_STORAGE
     /* 录制控制服务端初始化 */
     CRecordServer::instance()->set_taskManage(pTaskManage);
     // CRecordServer::instance()->set_statusObserver(std::bind(&SystemManage::notify_programStatus, SystemManage::instance(),
@@ -786,6 +797,26 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::System::SetPeripheralConfig>(AC_SET_PERIPHERAL_INFO);
     pTaskManage->bind<Task::System::GetSmartEventEnableStatus>(AC_GET_SMART_EVENT_ENABLE_STATUS);
     pTaskManage->bind<Task::System::SetSmartEventEnableStatus>(AC_SET_SMART_EVENT_ENABLE_STATUS);
+
+#if CAP_ALGO_MODEL
+    /* 算法模型管理：查询、创建/取消下载、删除、导入全部绑定；
+     * 7111 只建任务，实际下载由 operation 进程按任务下发消息推进。 */
+    pTaskManage->bind<Task::AlgoModelTask::GetStatus>(AC_GET_ALGO_MODEL_STATUS);
+    pTaskManage->bind<Task::AlgoModelTask::GetTask>(AC_GET_ALGO_MODEL_TASK);
+    pTaskManage->bind<Task::AlgoModelTask::CreateDownload>(AC_CREATE_ALGO_MODEL_DOWNLOAD);
+    pTaskManage->bind<Task::AlgoModelTask::CancelTask>(AC_CANCEL_ALGO_MODEL_TASK);
+    pTaskManage->bind<Task::AlgoModelTask::DeleteModel>(AC_DELETE_ALGO_MODEL);
+    pTaskManage->bind<Task::AlgoModelTask::ImportModel>(AC_IMPORT_ALGO_MODEL);
+    pTaskManage->bind<Task::AlgoModelTask::NotifyStatus>(AC_NOTIFY_ALGO_MODEL_STATUS);
+
+    /* 7116：模型任务阶段变化时由任务管理器推送，Data 与 7112 一致；
+     * 回调持有任务表裸指针，任务表必须比模型任务管理器活得久。 */
+    CTaskManage *pTaskManageRaw = pTaskManage.get();
+    AlgoModel::CModelTaskManager::instance().setStatusNotifier(
+        [pTaskManageRaw](const std::string &data) {
+            pTaskManageRaw->publish(AC_NOTIFY_ALGO_MODEL_STATUS, data);
+        });
+#endif
     pTaskManage->bind<Task::System::GetMetadataConfig>(AC_GET_METADATA_CONFIG);
     pTaskManage->bind<Task::System::SetMetadataConfig>(AC_SET_METADATA_CONFIG);
 
@@ -814,7 +845,7 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::System::AddIpFilterAddress>(AC_ADD_IP_FILTER_ADDRESS);
     pTaskManage->bind<Task::System::RemoveIpFilterAddress>(AC_REMOVE_IP_FILTER_ADDRESS);
     pTaskManage->bind<Task::System::ModifyIpFilterAddress>(AC_MODIFY_IP_FILTER_ADDRESS);
-    
+
     /* 产测相关 */
     pTaskManage->bind<Task::ProductionTest::GetItems>(AC_GET_PRODUCTION_TEST_ITEMS);
     pTaskManage->bind<Task::ProductionTest::GetResult>(AC_GET_PRODUCTION_TEST_RESULT);
@@ -843,10 +874,10 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::Network::SetSnmpInfo>(AC_SET_SNMP_INFO);
     pTaskManage->bind<Task::Network::GetEamilInfo>(AC_GET_EAMIL_INFO);
     pTaskManage->bind<Task::Network::SetEamilInfo>(AC_SET_EAMIL_INFO);
-#if !LANG_OVERSEAS_EN /* 外贸英文通用版屏蔽平台接入 */
+    /* GB28181 命令常驻绑定：语言切英文时仅网页隐藏入口（FeatureConfig 控制），
+       命令仍可用，切回中文无需重编固件（原编译期 LANG_OVERSEAS_EN 门控已移除） */
     pTaskManage->bind<Task::Network::GetGb28181Info>(AC_GET_GB28181_INFO);
     pTaskManage->bind<Task::Network::SetGb28181Info>(AC_SET_GB28181_INFO);
-#endif
     // pTaskManage->bind<Task::Network::GetOhterSeniorInfo>(AC_GET_OHTER_SENIOR_INFO);
     pTaskManage->bind<Task::Network::SetOhterSeniorInfo>(AC_SET_OHTER_SENIOR_INFO);
     pTaskManage->bind<Task::Network::GetIntegrationProtoInfo>(AC_GET_INTEGRATION_PROTO_INFO);
@@ -877,8 +908,9 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::Network::GetBonjourInfo>(AC_GET_BONJOUR_INFO);
     pTaskManage->bind<Task::Network::SetBonjourInfo>(AC_SET_BONJOUR_INFO);
 
-    /* 国标证书管理 */
-#if CAP_GB35114 && !LANG_OVERSEAS_EN /* 外贸英文通用版屏蔽国标证书 */
+    /* 国标证书管理（语言切英文时仅网页隐藏入口，命令常驻可用，
+       原编译期 LANG_OVERSEAS_EN 门控已移除） */
+#if CAP_GB35114
     pTaskManage->bind<Task::Network::GmCreateCertRequestFile>(AC_GM_CREATE_CERT_REQUEST_FILE);
     pTaskManage->bind<Task::Network::GmUploadCaCert>(AC_GM_UPLOAD_CA_CERT);
     pTaskManage->bind<Task::Network::GmUploadPlatformCert>(AC_GM_UPLOAD_PLATFORM_CERT);
@@ -891,7 +923,7 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::Network::SetNetworkService>(AC_SET_NETWORK_SERVICE);
     pTaskManage->bind<Task::Network::GetNetworkService>(AC_GET_NETWORK_SERVICE);
 
-    #if CAP_NETWORK_WIFI
+#if CAP_NETWORK_WIFI
     /*WIFI */
     pTaskManage->bind<Task::Network::SetWifiStaInfo>(AC_SET_CONFIG_WIFI_STA);
     pTaskManage->bind<Task::Network::GetWifiStaInfo>(AC_GET_CONFIG_WIFI_STA);
@@ -900,31 +932,35 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::Network::SetConfigWifiIpv4>(AC_SET_CONFIG_WIFI_IPV4);
     pTaskManage->bind<Task::Network::GetConfigWifiIpv4>(AC_GET_CONFIG_WIFI_IPV4);
     pTaskManage->bind<Task::Network::ScanWifiSta>(AC_SCAN_WIFI_STA);
-    #endif
+    pTaskManage->bind<Task::Network::GetBleWifiCurrentInfo>(AC_GET_BLE_WIFI_CURRENT_INFO);
+#endif
 
-    #if CAP_NETWORK_4G
+#if CAP_NETWORK_4G
     /*4G */
     pTaskManage->bind<Task::Network::Get4GInfo>(AC_GET_4G_INFO);
     pTaskManage->bind<Task::Network::Set4GInfo>(AC_SET_4G_INFO);
-    #endif
+#endif
 
-    #if CAP_NETWORK_WIFI
+#if CAP_NETWORK_WIFI
     /*热点 */
     pTaskManage->bind<Task::Network::SetHotspot>(AC_SET_HOTSPOT_INFO);
     pTaskManage->bind<Task::Network::GetHotspotConn>(AC_GET_HOTSPOT_CONN);
     pTaskManage->bind<Task::Network::GetHotspot>(AC_GET_HOTSPOT_INFO);
-    #endif
-    #if CAP_BLUETOOTH
+#endif
+#if CAP_BLUETOOTH
     pTaskManage->bind<Task::Network::ReleaseBleProvisioning>(AC_RELEASE_BLE_PROVISIONING);
-    #endif
-    #if CAP_GARBAGE_STATION_PLATFORM
+    pTaskManage->bind<Task::Network::CancelBleProvisioning>(AC_CANCEL_BLE_PROVISIONING);
+    pTaskManage->bind<Task::Network::CommitBleProvisioning>(AC_COMMIT_BLE_PROVISIONING);
+    pTaskManage->bind<Task::Network::GetBleConnectionInfo>(AC_GET_BLE_CONNECTION_INFO);
+#endif
+#if CAP_GARBAGE_STATION_PLATFORM
     /* 平台管理 */
     pTaskManage->bind<Task::Network::ConnPlatform>(AC_PLATFORM_CONN);
     pTaskManage->bind<Task::Network::storePlatformDevices>(AC_PLATFORM_STOREDEVICE);
     pTaskManage->bind<Task::Network::GetConnPlatformInfo>(AC_PLATFORM_GETINFO);
-    #endif
+#endif
 
-    #ifdef ENABLE_GAT1400_SRC
+#ifdef ENABLE_GAT1400_SRC
     /* GAT1400相关 */
     pTaskManage->bind<Task::Network::GetGat1400Info>(AC_GET_GAT1400_INFO);
     pTaskManage->bind<Task::Network::SetGat1400Info>(AC_SET_GAT1400_INFO);
@@ -974,7 +1010,7 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     /**
      * @brief   : 普通事件
      */
-      /*普通事件启用状态*/
+    /*普通事件启用状态*/
     pTaskManage->bind<Task::Event::GetOrdinaryEventEnableStatus>(AC_GET_ORDINARY_EVENT_ENABLE_STATUS);
     /*移动侦测*/
     pTaskManage->bind<Task::Event::GetMotionDetectionInfo>(AC_GET_MOTION_DETECT_INFO);
@@ -1052,6 +1088,11 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     /* 宠物识别 */
     pTaskManage->bind<Task::Event::GetPetRecognitionInfo>(AC_GET_PET_RECOGNITION_INFO);
     pTaskManage->bind<Task::Event::SetPetRecognitionInfo>(AC_SET_PET_RECOGNITION_INFO);
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别 */
+    pTaskManage->bind<Task::Event::GetPetLeashInfo>(AC_GET_PET_LEASH_INFO);
+    pTaskManage->bind<Task::Event::SetPetLeashInfo>(AC_SET_PET_LEASH_INFO);
+#endif
 #endif /* CAP_TV3881TJY_EVENT_ALGO */
 
 #if CAP_AI_FACE_RECOGNITION
@@ -1073,7 +1114,7 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     /* 人脸抓拍叠加信息 */
     pTaskManage->bind<Task::Event::GetFaceCaptureOverlayInfo>(AC_GET_FACE_CAPTURE_OVERLAY_INFO_INFO);
     pTaskManage->bind<Task::Event::SetFaceCaptureOverlayInfo>(AC_SET_FACE_CAPTURE_OVERLAY_INFO_INFO);
-    
+
 #if CAP_AI_FACE_COMPARE
     pTaskManage->bind<Task::Event::AddTargetLib>(AC_ADD_TARGET_LIB);
     pTaskManage->bind<Task::Event::DelTargetLib>(AC_DEL_TARGET_LIB);
@@ -1088,8 +1129,8 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
 
 #ifdef SCENE_INTELLIGENT_ANALYSIS
     /**
-    * @brief   : 场景智能分析
-    */
+     * @brief   : 场景智能分析
+     */
     /* 画面分析 */
     pTaskManage->bind<Task::Event::GetImageAnalysisInfo>(AC_GET_IMAGE_ANALYSIS_INFO);
     pTaskManage->bind<Task::Event::SetImageAnalysisInfo>(AC_SET_IMAGE_ANALYSIS_INFO);
@@ -1188,10 +1229,10 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
 
     pTaskManage->bind<Task::Event::GetLicensePlateRecognitionInfo>(AC_GET_LICENSE_PLATE_RECOGNITION_CFG);
     pTaskManage->bind<Task::Event::SetLicensePlateRecognitionInfo>(AC_SET_LICENSE_PLATE_RECOGNITION_CFG);
-    
+
     pTaskManage->bind<Task::Event::GetHighAltitudeSeatbeltInfo>(AC_GET_HIGH_ALTITUDE_SEATBELT_CFG);
     pTaskManage->bind<Task::Event::SetHighAltitudeSeatbeltInfo>(AC_SET_HIGH_ALTITUDE_SEATBELT_CFG);
-    
+
     pTaskManage->bind<Task::Event::GetSafetyHelmetInfo>(AC_GET_SAFETY_HELMET_CFG);
     pTaskManage->bind<Task::Event::SetSafetyHelmetInfo>(AC_SET_SAFETY_HELMET_CFG);
 
@@ -1224,7 +1265,7 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
 #endif
 
 #if CAP_AI_SMOKE_FIRE_DETECT
-/* 平台手动抓图并送烟火识别 */
+    /* 平台手动抓图并送烟火识别 */
     pTaskManage->bind<Task::Event::SmokeFireSnapshotDetect>(AC_SMOKE_FIRE_SNAPSHOT_DETECT);
 #endif
 
@@ -1245,6 +1286,41 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     /* 人员密度检测 */
     pTaskManage->bind<Task::Event::GetPeopleDensityDetectionInfo>(AC_GET_PEOPLE_DENSITY_DETECTION_INFO);
     pTaskManage->bind<Task::Event::SetPeopleDensityDetectionInfo>(AC_SET_PEOPLE_DENSITY_DETECTION_INFO);
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    pTaskManage->bind<Task::Event::GetSopStepInfo>(AC_GET_SOP_STEP_CFG);
+    pTaskManage->bind<Task::Event::SetSopStepInfo>(AC_SET_SOP_STEP_CFG);
+    pTaskManage->bind<Task::Event::GetScaleReadingInfo>(AC_GET_SCALE_READING_CFG);
+    pTaskManage->bind<Task::Event::SetScaleReadingInfo>(AC_SET_SCALE_READING_CFG);
+    pTaskManage->bind<Task::Event::GetSurfaceDefectInfo>(AC_GET_SURFACE_DEFECT_CFG);
+    pTaskManage->bind<Task::Event::SetSurfaceDefectInfo>(AC_SET_SURFACE_DEFECT_CFG);
+    pTaskManage->bind<Task::Event::GetInstrumentDisplayInfo>(AC_GET_INSTRUMENT_DISPLAY_CFG);
+    pTaskManage->bind<Task::Event::SetInstrumentDisplayInfo>(AC_SET_INSTRUMENT_DISPLAY_CFG);
+    pTaskManage->bind<Task::Event::GetPackageZoneInfo>(AC_GET_PACKAGE_ZONE_CFG);
+    pTaskManage->bind<Task::Event::SetPackageZoneInfo>(AC_SET_PACKAGE_ZONE_CFG);
+    pTaskManage->bind<Task::Event::GetPetLeashInfo>(AC_GET_PET_LEASH_CFG);
+    pTaskManage->bind<Task::Event::SetPetLeashInfo>(AC_SET_PET_LEASH_CFG);
+    pTaskManage->bind<Task::Event::GetShelfPlacementInfo>(AC_GET_SHELF_PLACEMENT_CFG);
+    pTaskManage->bind<Task::Event::SetShelfPlacementInfo>(AC_SET_SHELF_PLACEMENT_CFG);
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    pTaskManage->bind<Task::Event::GetWorkUniformInfo>(AC_GET_WORK_UNIFORM_CFG);
+    pTaskManage->bind<Task::Event::SetWorkUniformInfo>(AC_SET_WORK_UNIFORM_CFG);
+    pTaskManage->bind<Task::Event::GetStorageSlotGoodsInfo>(AC_GET_STORAGE_SLOT_GOODS_CFG);
+    pTaskManage->bind<Task::Event::SetStorageSlotGoodsInfo>(AC_SET_STORAGE_SLOT_GOODS_CFG);
+    pTaskManage->bind<Task::Event::GetEmptyPalletInfo>(AC_GET_EMPTY_PALLET_CFG);
+    pTaskManage->bind<Task::Event::SetEmptyPalletInfo>(AC_SET_EMPTY_PALLET_CFG);
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    pTaskManage->bind<Task::Event::GetFlowHeatStatisticsInfo>(AC_GET_FLOW_HEAT_STATISTICS_CFG);
+    pTaskManage->bind<Task::Event::SetFlowHeatStatisticsInfo>(AC_SET_FLOW_HEAT_STATISTICS_CFG);
+    pTaskManage->bind<Task::Event::GetBarCounterHygieneInfo>(AC_GET_BAR_COUNTER_HYGIENE_CFG);
+    pTaskManage->bind<Task::Event::SetBarCounterHygieneInfo>(AC_SET_BAR_COUNTER_HYGIENE_CFG);
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    pTaskManage->bind<Task::Event::GetDamageDetectionInfo>(AC_GET_DAMAGE_DETECT_CFG);
+    pTaskManage->bind<Task::Event::SetDamageDetectionInfo>(AC_SET_DAMAGE_DETECT_CFG);
 #endif
 
 #if CAP_LOCAL_STORAGE
@@ -1308,6 +1384,9 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     pTaskManage->bind<Task::Preview::GetIntercomAndBroadcastStatus>(AC_GET_INTERCOM_AND_BROADCAST_STATUS);
 #endif
     pTaskManage->bind<Task::Preview::DeviceControl>(AC_DEVICE_CONTROL);
+    pTaskManage->bind<Task::Preview::ManualSnapshot>(AC_MANUAL_SNAPSHOT);
+    pTaskManage->bind<Task::Preview::ManualRecordStart>(AC_MANUAL_RECORD_START);
+    pTaskManage->bind<Task::Preview::ManualRecordStop>(AC_MANUAL_RECORD_STOP);
 
     /* 设备激活相关 */
     pTaskManage->bind<Task::Register::GetReisterInfo>(AC_GET_REGISTER_INFO);
@@ -1381,7 +1460,83 @@ void ControlManage::bind_task(std::shared_ptr<CTaskManage> &pTaskManage)
     /* 鼠患识别 */
     pTaskManage->bind<Task::Event::GetMouseDetectionInfo>(AC_GET_MOUSE_DETECTION_INFO);
     pTaskManage->bind<Task::Event::SetMouseDetectionInfo>(AC_SET_MOUSE_DETECTION_INFO);
-    #endif
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    /* 后厨清洗穿戴规范 */
+    pTaskManage->bind<Task::Event::GetKitchenCleaningClothingComplianceInfo>(AC_GET_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO);
+    pTaskManage->bind<Task::Event::SetKitchenCleaningClothingComplianceInfo>(AC_SET_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO);
+    /* 楼道拥挤 */
+    pTaskManage->bind<Task::Event::GetCorridorCrowdingInfo>(AC_GET_CORRIDOR_CROWDING_INFO);
+    pTaskManage->bind<Task::Event::SetCorridorCrowdingInfo>(AC_SET_CORRIDOR_CROWDING_INFO);
+#endif
+#endif
+
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    /* 课堂 AI 分析配置下发*/
+    /* 摄像机类型 */
+    pTaskManage->bind<Task::Classroom::GetDeviceRole>(AC_CLASSROOM_GET_DEVICE_ROLE);
+    pTaskManage->bind<Task::Classroom::SetDeviceRole>(AC_CLASSROOM_SET_DEVICE_ROLE);
+    /* 学生行为 */
+    pTaskManage->bind<Task::Classroom::GetStuStand>(AC_CLASSROOM_GET_STU_STAND);
+    pTaskManage->bind<Task::Classroom::SetStuStand>(AC_CLASSROOM_SET_STU_STAND);
+    pTaskManage->bind<Task::Classroom::GetStuRaiseHand>(AC_CLASSROOM_GET_STU_RAISE_HAND);
+    pTaskManage->bind<Task::Classroom::SetStuRaiseHand>(AC_CLASSROOM_SET_STU_RAISE_HAND);
+    pTaskManage->bind<Task::Classroom::GetStuHeadUp>(AC_CLASSROOM_GET_STU_HEAD_UP);
+    pTaskManage->bind<Task::Classroom::SetStuHeadUp>(AC_CLASSROOM_SET_STU_HEAD_UP);
+    pTaskManage->bind<Task::Classroom::GetStuHeadDown>(AC_CLASSROOM_GET_STU_HEAD_DOWN);
+    pTaskManage->bind<Task::Classroom::SetStuHeadDown>(AC_CLASSROOM_SET_STU_HEAD_DOWN);
+    pTaskManage->bind<Task::Classroom::GetStuTurnBack>(AC_CLASSROOM_GET_STU_TURN_BACK);
+    pTaskManage->bind<Task::Classroom::SetStuTurnBack>(AC_CLASSROOM_SET_STU_TURN_BACK);
+    pTaskManage->bind<Task::Classroom::GetStuPhone>(AC_CLASSROOM_GET_STU_PHONE);
+    pTaskManage->bind<Task::Classroom::SetStuPhone>(AC_CLASSROOM_SET_STU_PHONE);
+    pTaskManage->bind<Task::Classroom::GetStuListen>(AC_CLASSROOM_GET_STU_LISTEN);
+    pTaskManage->bind<Task::Classroom::SetStuListen>(AC_CLASSROOM_SET_STU_LISTEN);
+    pTaskManage->bind<Task::Classroom::GetStuReading>(AC_CLASSROOM_GET_STU_READING);
+    pTaskManage->bind<Task::Classroom::SetStuReading>(AC_CLASSROOM_SET_STU_READING);
+    pTaskManage->bind<Task::Classroom::GetStuDiscuss>(AC_CLASSROOM_GET_STU_DISCUSS);
+    pTaskManage->bind<Task::Classroom::SetStuDiscuss>(AC_CLASSROOM_SET_STU_DISCUSS);
+    pTaskManage->bind<Task::Classroom::GetStuExpression>(AC_CLASSROOM_GET_STU_EXPRESSION);
+    pTaskManage->bind<Task::Classroom::SetStuExpression>(AC_CLASSROOM_SET_STU_EXPRESSION);
+    /* 考勤/人脸 */
+    pTaskManage->bind<Task::Classroom::GetAttendance>(AC_CLASSROOM_GET_ATTENDANCE);
+    pTaskManage->bind<Task::Classroom::SetAttendance>(AC_CLASSROOM_SET_ATTENDANCE);
+    pTaskManage->bind<Task::Classroom::GetFaceDetect>(AC_CLASSROOM_GET_FACE_DETECT);
+    pTaskManage->bind<Task::Classroom::SetFaceDetect>(AC_CLASSROOM_SET_FACE_DETECT);
+    /* 教师行为 */
+    pTaskManage->bind<Task::Classroom::GetTeaGuiding>(AC_CLASSROOM_GET_TEA_GUIDING);
+    pTaskManage->bind<Task::Classroom::SetTeaGuiding>(AC_CLASSROOM_SET_TEA_GUIDING);
+    pTaskManage->bind<Task::Classroom::GetTeaInteract>(AC_CLASSROOM_GET_TEA_INTERACT);
+    pTaskManage->bind<Task::Classroom::SetTeaInteract>(AC_CLASSROOM_SET_TEA_INTERACT);
+    pTaskManage->bind<Task::Classroom::GetTeaPatrol>(AC_CLASSROOM_GET_TEA_PATROL);
+    pTaskManage->bind<Task::Classroom::SetTeaPatrol>(AC_CLASSROOM_SET_TEA_PATROL);
+    pTaskManage->bind<Task::Classroom::GetTeaStand>(AC_CLASSROOM_GET_TEA_STAND);
+    pTaskManage->bind<Task::Classroom::SetTeaStand>(AC_CLASSROOM_SET_TEA_STAND);
+    pTaskManage->bind<Task::Classroom::GetTeaHeadUp>(AC_CLASSROOM_GET_TEA_HEAD_UP);
+    pTaskManage->bind<Task::Classroom::SetTeaHeadUp>(AC_CLASSROOM_SET_TEA_HEAD_UP);
+    pTaskManage->bind<Task::Classroom::GetTeaHeadDown>(AC_CLASSROOM_GET_TEA_HEAD_DOWN);
+    pTaskManage->bind<Task::Classroom::SetTeaHeadDown>(AC_CLASSROOM_SET_TEA_HEAD_DOWN);
+    pTaskManage->bind<Task::Classroom::GetTeaPhone>(AC_CLASSROOM_GET_TEA_PHONE);
+    pTaskManage->bind<Task::Classroom::SetTeaPhone>(AC_CLASSROOM_SET_TEA_PHONE);
+    pTaskManage->bind<Task::Classroom::GetTeaTeaching>(AC_CLASSROOM_GET_TEA_TEACHING);
+    pTaskManage->bind<Task::Classroom::SetTeaTeaching>(AC_CLASSROOM_SET_TEA_TEACHING);
+    pTaskManage->bind<Task::Classroom::GetTeaBoardWrite>(AC_CLASSROOM_GET_TEA_BOARD_WRITE);
+    pTaskManage->bind<Task::Classroom::SetTeaBoardWrite>(AC_CLASSROOM_SET_TEA_BOARD_WRITE);
+    /* 讲台/板书/演示 */
+    pTaskManage->bind<Task::Classroom::GetEnterPodium>(AC_CLASSROOM_GET_ENTER_PODIUM);
+    pTaskManage->bind<Task::Classroom::SetEnterPodium>(AC_CLASSROOM_SET_ENTER_PODIUM);
+    pTaskManage->bind<Task::Classroom::GetBoardOcr>(AC_CLASSROOM_GET_BOARD_OCR);
+    pTaskManage->bind<Task::Classroom::SetBoardOcr>(AC_CLASSROOM_SET_BOARD_OCR);
+    pTaskManage->bind<Task::Classroom::GetStuPodium>(AC_CLASSROOM_GET_STU_PODIUM);
+    pTaskManage->bind<Task::Classroom::SetStuPodium>(AC_CLASSROOM_SET_STU_PODIUM);
+    pTaskManage->bind<Task::Classroom::GetStuPresent>(AC_CLASSROOM_GET_STU_PRESENT);
+    pTaskManage->bind<Task::Classroom::SetStuPresent>(AC_CLASSROOM_SET_STU_PRESENT);
+    /* 课程报告（只读） */
+    pTaskManage->bind<Task::Classroom::GetCourseReport>(AC_CLASSROOM_GET_COURSE_REPORT);
+    /* 讲台状态查询（平台经 TVSDK 下行查询） */
+    pTaskManage->bind<Task::Classroom::GetPodiumState>(AC_CLASSROOM_GET_PODIUM_STATE);
+    /* 课程/名单下发（平台课前经 TVSDK 下行 SET 633 / 读回 GET 634） */
+    pTaskManage->bind<Task::Classroom::SetCourseInfo>(AC_CLASSROOM_SET_COURSE_INFO);
+    pTaskManage->bind<Task::Classroom::GetCourseInfo>(AC_CLASSROOM_GET_COURSE_INFO);
+#endif
 
     TaskPublish::instance()->set_manage(pTaskManage);
 }

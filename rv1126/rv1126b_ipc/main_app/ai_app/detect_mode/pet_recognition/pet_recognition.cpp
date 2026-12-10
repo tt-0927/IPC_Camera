@@ -1,13 +1,14 @@
 /*
  * @Author: 梁浩尧 lianghaoyao@kfb.cn
  * @Date: 2025-11-24 14:39:18
- * @LastEditors: leiyy leiyy@kfb.cn
- * @LastEditTime: 2026-08-26 17:42:22
+ * @LastEditors: qinjt qinjt@kfb.cn
+ * @LastEditTime: 2026-12-01 09:15:18
  * @FilePath:/1126/rv1126b_ipc/main_app/ai_app/detect_mode/pet_recognition/pet_recognition.cpp
  * @Description: 宠物识别
  */
 
 #include "pet_recognition.hpp"
+#include "algorithm_define.hpp"
 #include "common_process.h"
 
 /* 数据队列 */
@@ -65,6 +66,11 @@ void CPetRecognition::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoConfig)
         CEventConfigure::instance()->get_configure(stInfo);
         setAlgoParamCfg(stInfo);
     }
+    else
+    {
+        /* 关闭后不再有媒体帧进入本检测器，状态机无法自行判定结束，需在此补发事件结束 */
+        m_petAlarmStateMachine.endAlarmImmediately(Event::Type_E::PET_RECOGNITION);
+    }
 }
 
 void CPetRecognition::setAlgoParamCfg(const Alarm::PetRecognition_S &stAlgoCfg)
@@ -89,7 +95,7 @@ bool CPetRecognition::init()
             if (m_pPetDetHandle->init())
             {
                 dlog_debug("ai_app:  宠物识别检测算法初始化成功, %s", stInParam.strModelPath.c_str());
-              
+
                 return true;
             }
             else
@@ -111,7 +117,7 @@ bool CPetRecognition::unInit()
         delete m_pPetDetHandle;
         m_pPetDetHandle = nullptr;
     }
-    
+
     return true;
 }
 
@@ -179,7 +185,7 @@ void CPetRecognition::run()
 
             PetRecognition_NS::InData_S stInData {};
             std::vector<PetRecognition_NS::Result_S>  stResults;
-            
+
              cv::Mat i420Mat(
                 stMediaData.stMediaParam.nVideoHeight * 3/2,
                 stMediaData.stMediaParam.nVideoWidth,
@@ -196,11 +202,11 @@ void CPetRecognition::run()
 
             /* 分辨率大小转换 */
             cv::resize(
-                rgbMat,          
-                stInData.inMat,              
-                cv::Size(m_nWidth, m_nHeight),  
-                0, 0,                    
-                cv::INTER_LINEAR 
+                rgbMat,
+                stInData.inMat,
+                cv::Size(m_nWidth, m_nHeight),
+                0, 0,
+                cv::INTER_LINEAR
             );
 
 			// cv::rotate(stInData.inMat, stInData.inMat, cv::ROTATE_180);
@@ -238,8 +244,21 @@ void CPetRecognition::run()
 // info /*----------------------- 算法后处理 -----------------------*/
 void CPetRecognition::processPetRecognition(std::vector<PetRecognition_NS::Result_S> &stResults)
 {
+    /* 是否报警 */
+    bool bIsAlarm = false;
+
     /* OSD 动态分析显示数组 */
     std::vector<Common::RectInfo_S> vstRectInfo;
+
+#ifdef ENABLE_TVSDK_SRC
+    /* 事件上下文每帧只构造一次：无目标时保持该上下文，状态机才能据此判定事件结束 */
+    EventTriggerContext_S stContext;
+    stContext.enEventType = Event::Type_E::PET_RECOGNITION;
+    stContext.nChnId = m_nChannelId;
+    stContext.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+                               std::chrono::system_clock::now().time_since_epoch())
+                               .count();
+#endif
 
     /* 遍历出检测到的目标个数 */
     for (size_t i = 0; i < stResults.size(); i++)
@@ -258,15 +277,9 @@ void CPetRecognition::processPetRecognition(std::vector<PetRecognition_NS::Resul
             {
                 vstRectInfo.emplace_back(stInfo);
             }
-            
-            /* 上报事件 */
+
+            /* 上报事件：多目标时后一个命中目标覆盖前一个，取最后命中的目标框图 */
 #ifdef ENABLE_TVSDK_SRC
-            EventTriggerContext_S stContext;
-            stContext.enEventType = Event::Type_E::PET_RECOGNITION;
-            stContext.nChnId = m_nChannelId;
-            stContext.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                       std::chrono::system_clock::now().time_since_epoch())
-                                       .count();
             if (!m_fullRgbMat.empty())
             {
                 auto pPayload = std::make_shared<EventTvSdkPayload_S>();
@@ -285,7 +298,7 @@ void CPetRecognition::processPetRecognition(std::vector<PetRecognition_NS::Resul
                 stContext.nTop = nY1;
                 stContext.nRight = nX2;
                 stContext.nBottom = nY2;
-                stContext.nObjectType = 3; // 3表示动物
+                stContext.nObjectType = OBJECT_TYPE_UNKNOWN; /* 动物不在目标类型字典内 */
                 if (nX1 >= 0 && nY1 >= 0 && nX2 > nX1 && nY2 > nY1
                     && nX2 <= m_fullRgbMat.cols && nY2 <= m_fullRgbMat.rows) {
                     cv::Rect roi(nX1, nY1, nX2 - nX1, nY2 - nY1);
@@ -296,12 +309,17 @@ void CPetRecognition::processPetRecognition(std::vector<PetRecognition_NS::Resul
                     }
                 }
             }
-            m_petAlarmStateMachine.handleAlarmState(true, stContext);
-#else
-            m_petAlarmStateMachine.handleAlarmState(true, Event::Type_E::PET_RECOGNITION);
+            bIsAlarm = true;
 #endif
         }
     }
+
+    /* 每帧都必须喂状态机：有目标维持报警，连续无目标超过阈值才能结束 */
+#ifdef ENABLE_TVSDK_SRC
+    m_petAlarmStateMachine.handleAlarmState(bIsAlarm, stContext);
+#else
+    m_petAlarmStateMachine.handleAlarmState(bIsAlarm, Event::Type_E::PET_RECOGNITION);
+#endif
 
     /* 宠物识别 动态分析 */
     if (!vstRectInfo.empty() && m_stPetDetCfg.bDynamicAnalysisEnable)

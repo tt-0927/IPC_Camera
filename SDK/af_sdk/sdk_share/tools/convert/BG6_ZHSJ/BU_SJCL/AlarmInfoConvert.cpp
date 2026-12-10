@@ -2576,7 +2576,6 @@ void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmSchedule_S& stInfo, bool
         Json::add(pRootJson, "TimeSections", pTimeSections);
     }
 }
-
 /* ==================== 课堂 AI 分析统计报文（0x62xx 子段） ==================== */
 
 /**
@@ -2935,4 +2934,366 @@ void SDKConvert::deal(Json::Object *pRootJson, NET_ClassroomStatsAlerts_S &stInf
         }
         Json::add(pRootJson, "Items", pItems);
     }
+}
+
+/**
+ * @brief 在 JSON 与多区域触发告警的区域明细结构之间转换。
+ * @details 区域顶点按 PointX/PointY 两个浮点数组传输，顶点数由 PointCount 给出。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmRegionItem_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "RuleID", (int&)stInfo.uRuleID);
+    convert.field(pRootJson, "PeopleCount", (int&)stInfo.uPeopleCount);
+    convert.field(pRootJson, "PointCount", (int&)stInfo.uPointCount);
+
+    if (bOutStruct)
+    {
+        JsonToFloatArray(pRootJson, "PointX", stInfo.afPointX, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        JsonToFloatArray(pRootJson, "PointY", stInfo.afPointY, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+    else
+    {
+        FloatArrayToJson(pRootJson, "PointX", stInfo.afPointX, (int)stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        FloatArrayToJson(pRootJson, "PointY", stInfo.afPointY, (int)stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+}
+
+/**
+ * @brief 在 JSON 与多区域触发告警结构之间转换。
+ * @details 只上报本次触发的区域，Regions 数组元素与 stRegions 一一对应；
+ *          图片通过 Base64 传输，客户端输入方向会分配图片内存，调用方必须在回调结束后释放。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmRegionTriggerInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "RegionCount", (int&)stInfo.uRegionCount);
+    convert.field(pRootJson, "ObjectType", (int&)stInfo.uObjectType);
+    convert.field(pRootJson, "Confidence", stInfo.fConfidence);
+    convert.field(pRootJson, "Left", (int&)stInfo.nLeft);
+    convert.field(pRootJson, "Top", (int&)stInfo.nTop);
+    convert.field(pRootJson, "Right", (int&)stInfo.nRight);
+    convert.field(pRootJson, "Bottom", (int&)stInfo.nBottom);
+    CharArrayField(pRootJson, "ObjectID", stInfo.strObjectID, bOutStruct);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
+    convert.field(pRootJson, "ImgLen", (int&)stInfo.uImgLen);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+
+    if (bOutStruct)
+    {
+        Json::Object* pArray = Json::get(pRootJson, "Regions");
+        int nSize = Json::Array::size(pArray);
+        UINT32 uCount = stInfo.uRegionCount;
+        if (uCount == 0 || uCount > (UINT32)nSize)
+        {
+            uCount = (UINT32)nSize;
+        }
+        if (uCount > NET_ALARM_REGION_MAX_NUM)
+        {
+            uCount = NET_ALARM_REGION_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uCount; ++i)
+        {
+            Json::Object* pItem = Json::Array::get(pArray, (int)i);
+            SDKConvert::deal(pItem, stInfo.stRegions[i], true);
+        }
+        stInfo.uRegionCount = uCount;
+    }
+    else
+    {
+        Json::Object* pArray = Json::Array::init();
+        UINT32 uCount = stInfo.uRegionCount;
+        if (uCount > NET_ALARM_REGION_MAX_NUM)
+        {
+            uCount = NET_ALARM_REGION_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uCount; ++i)
+        {
+            Json::Object* pItem = Json::init();
+            SDKConvert::deal(pItem, stInfo.stRegions[i], false);
+            Json::Array::add(pArray, pItem);
+        }
+        Json::add(pRootJson, "Regions", pArray);
+    }
+
+    ImageBase64Field(pRootJson, "ImgDataBase64", stInfo.byImgData, stInfo.uImgLen, bOutStruct);
+}
+
+/**
+ * @brief 智慧零售目标明细数组在 JSON 与结构体数组之间双向转换
+ * @details 数量按 JSON 实际元素数与结构体名额收敛，超出 NET_ALARM_RETAIL_TARGET_MAX_NUM
+ *          的部分双向都截断，避免越界写。
+ * @param [in,out] pRootJson 目标 JSON 对象
+ * @param [in] strKey 数组在 JSON 中的键名
+ * @param [in,out] pstTargets 目标明细数组
+ * @param [in,out] uCount 明细数量
+ * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+ * @return 无
+ */
+static void DealRetailTargetArray(Json::Object* pRootJson, const std::string& strKey,
+                                  NET_AlarmRetailTarget_S* pstTargets, UINT32& uCount, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    if (bOutStruct)
+    {
+        Json::Object* pArray = Json::get(pRootJson, strKey);
+        int nSize = Json::Array::size(pArray);
+        UINT32 uTake = uCount;
+        if (uTake == 0 || uTake > (UINT32)nSize)
+        {
+            uTake = (UINT32)nSize;
+        }
+        if (uTake > NET_ALARM_RETAIL_TARGET_MAX_NUM)
+        {
+            uTake = NET_ALARM_RETAIL_TARGET_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uTake; ++i)
+        {
+            Json::Object* pItem = Json::Array::get(pArray, (int)i);
+            SDKConvert::deal(pItem, pstTargets[i], true);
+        }
+        uCount = uTake;
+    }
+    else
+    {
+        Json::Object* pArray = Json::Array::init();
+        UINT32 uTake = uCount;
+        if (uTake > NET_ALARM_RETAIL_TARGET_MAX_NUM)
+        {
+            uTake = NET_ALARM_RETAIL_TARGET_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uTake; ++i)
+        {
+            Json::Object* pItem = Json::init();
+            SDKConvert::deal(pItem, pstTargets[i], false);
+            Json::Array::add(pArray, pItem);
+        }
+        Json::add(pRootJson, strKey, pArray);
+    }
+}
+
+/**
+ * @brief 智慧零售区域明细数组在 JSON 与结构体数组之间双向转换
+ * @details 与目标明细数组同构，数量上限为 NET_ALARM_REGION_MAX_NUM。
+ * @param [in,out] pRootJson 目标 JSON 对象
+ * @param [in] strKey 数组在 JSON 中的键名
+ * @param [in,out] pstRegions 区域明细数组
+ * @param [in,out] uCount 明细数量
+ * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+ * @return 无
+ */
+static void DealRetailRegionArray(Json::Object* pRootJson, const std::string& strKey,
+                                  NET_AlarmRetailRegion_S* pstRegions, UINT32& uCount, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    if (bOutStruct)
+    {
+        Json::Object* pArray = Json::get(pRootJson, strKey);
+        int nSize = Json::Array::size(pArray);
+        UINT32 uTake = uCount;
+        if (uTake == 0 || uTake > (UINT32)nSize)
+        {
+            uTake = (UINT32)nSize;
+        }
+        if (uTake > NET_ALARM_REGION_MAX_NUM)
+        {
+            uTake = NET_ALARM_REGION_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uTake; ++i)
+        {
+            Json::Object* pItem = Json::Array::get(pArray, (int)i);
+            SDKConvert::deal(pItem, pstRegions[i], true);
+        }
+        uCount = uTake;
+    }
+    else
+    {
+        Json::Object* pArray = Json::Array::init();
+        UINT32 uTake = uCount;
+        if (uTake > NET_ALARM_REGION_MAX_NUM)
+        {
+            uTake = NET_ALARM_REGION_MAX_NUM;
+        }
+
+        for (UINT32 i = 0; i < uTake; ++i)
+        {
+            Json::Object* pItem = Json::init();
+            SDKConvert::deal(pItem, pstRegions[i], false);
+            Json::Array::add(pArray, pItem);
+        }
+        Json::add(pRootJson, strKey, pArray);
+    }
+}
+
+/**
+ * @brief 智慧零售场景单个目标明细（类别、置信度、识别框）转 JSON
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmRetailTarget_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "ObjectType", (int&)stInfo.uObjectType);
+    convert.field(pRootJson, "Confidence", stInfo.fConfidence);
+    convert.field(pRootJson, "Left", stInfo.nLeft);
+    convert.field(pRootJson, "Top", stInfo.nTop);
+    convert.field(pRootJson, "Right", stInfo.nRight);
+    convert.field(pRootJson, "Bottom", stInfo.nBottom);
+    convert.field(pRootJson, "TrackId", stInfo.nTrackId);
+}
+
+/**
+ * @brief 智慧零售场景单个区域明细（区域 id、区域坐标、文字类目）转 JSON
+ * @details 区域顶点按 PointX/PointY 两个浮点数组传输，顶点数由 PointCount 给出。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmRetailRegion_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "RuleID", (int&)stInfo.uRuleID);
+    convert.field(pRootJson, "PointCount", (int&)stInfo.uPointCount);
+    CharArrayField(pRootJson, "Category", stInfo.strCategory, bOutStruct);
+
+    if (bOutStruct)
+    {
+        JsonToFloatArray(pRootJson, "PointX", stInfo.afPointX, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        JsonToFloatArray(pRootJson, "PointY", stInfo.afPointY, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+    else
+    {
+        FloatArrayToJson(pRootJson, "PointX", stInfo.afPointX, (int)stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        FloatArrayToJson(pRootJson, "PointY", stInfo.afPointY, (int)stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+}
+
+/**
+ * @brief 人员计数告警报文（0x3047）转 JSON
+ * @details 目标明细走 Targets 数组，全景图走 Base64；TargetCount 为本次携带的明细数量，
+ *          PeopleCount 为画面内人员总数。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmPeopleCountingInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "TargetCount", (int&)stInfo.uTargetCount);
+    convert.field(pRootJson, "PeopleCount", (int&)stInfo.uPeopleCount);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+
+    DealRetailTargetArray(pRootJson, "Targets", stInfo.stTargets, stInfo.uTargetCount, bOutStruct);
+
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
+}
+
+/**
+ * @brief 区域停留识别告警报文（0x3048）转 JSON
+ * @details 在人员计数载荷基础上多出 StayDurationSec 与目标特写 TargetImgBase64。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmRegionStayInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "StayDurationSec", (int&)stInfo.uStayDurationSec);
+    convert.field(pRootJson, "TargetCount", (int&)stInfo.uTargetCount);
+    convert.field(pRootJson, "PeopleCount", (int&)stInfo.uPeopleCount);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+    convert.field(pRootJson, "TargetImgLen", (int&)stInfo.uTargetImgLen);
+
+    DealRetailTargetArray(pRootJson, "Targets", stInfo.stTargets, stInfo.uTargetCount, bOutStruct);
+
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
+    ImageBase64Field(pRootJson, "TargetImgBase64", stInfo.byTargetImg, stInfo.uTargetImgLen, bOutStruct);
+}
+
+/**
+ * @brief 货架摆放识别告警报文（0x3049）转 JSON
+ * @details 缺货清单 OutOfStock 与摆放错误清单 Misplaced 分别成表，区域明细带缺货/错误类别。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmShelfPlacementInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "OutOfStockCount", (int&)stInfo.uOutOfStockCount);
+    convert.field(pRootJson, "MisplacedCount", (int&)stInfo.uMisplacedCount);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+
+    DealRetailRegionArray(pRootJson, "OutOfStock", stInfo.stOutOfStock, stInfo.uOutOfStockCount, bOutStruct);
+    DealRetailRegionArray(pRootJson, "Misplaced", stInfo.stMisplaced, stInfo.uMisplacedCount, bOutStruct);
+
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
+}
+
+/**
+ * @brief 客流热力统计告警报文（0x3045）转 JSON
+ * @details 字段与人员计数一致，差别在统计口径；命令码沿用 0x3045，载荷已改为专用体。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmFlowHeatInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "TargetCount", (int&)stInfo.uTargetCount);
+    convert.field(pRootJson, "PeopleCount", (int&)stInfo.uPeopleCount);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+
+    DealRetailTargetArray(pRootJson, "Targets", stInfo.stTargets, stInfo.uTargetCount, bOutStruct);
+
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
+}
+
+/**
+ * @brief 吧台卫生情况检查告警报文（0x3046）转 JSON
+ * @details 不合格区域 Regions 与不合格目标 Targets 分别成表；命令码沿用 0x3046，载荷已改为专用体。
+ */
+void SDKConvert::deal(Json::Object* pRootJson, NET_AlarmBarCounterInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson) return;
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "AlarmType", (int&)stInfo.uAlarmType);
+    convert.field(pRootJson, "Channel", (int&)stInfo.uChannel);
+    convert.field(pRootJson, "RegionCount", (int&)stInfo.uRegionCount);
+    convert.field(pRootJson, "TargetCount", (int&)stInfo.uTargetCount);
+    convert.field(pRootJson, "TimestampMs", stInfo.llTimestampMs);
+    convert.field(pRootJson, "PanoramaImgLen", (int&)stInfo.uPanoramaImgLen);
+
+    DealRetailRegionArray(pRootJson, "Regions", stInfo.stRegions, stInfo.uRegionCount, bOutStruct);
+    DealRetailTargetArray(pRootJson, "Targets", stInfo.stTargets, stInfo.uTargetCount, bOutStruct);
+
+    ImageBase64Field(pRootJson, "PanoramaImgBase64", stInfo.byPanoramaImg, stInfo.uPanoramaImgLen, bOutStruct);
 }

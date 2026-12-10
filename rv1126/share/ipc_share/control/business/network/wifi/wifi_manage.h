@@ -41,7 +41,26 @@ struct WifiInfo
     bool is_current;   // 当前连接状态
 
     std::string security_type; // 安全类型
+    std::string recommended_mode;     // 建议连接模式：OPEN/WEP/WPA/WPA2/WPA3
+    std::string recommended_pairwise; // Personal网络统一建议AUTO协商
+    bool mixed_security;              // 同一AP是否同时支持WPA和WPA2
+
     std::string band;          // 频段名称
+};
+
+/** 当前实际关联的Wi-Fi与wlan0运行参数；不包含密码、EAP身份或证书路径。 */
+struct WifiCurrentInfo
+{
+    bool connected{false};
+    bool network_available{false};
+    std::string ssid;
+    std::string bssid;
+    std::string security;
+    int frequency{0};
+    std::string ip_address;
+    std::string subnet_mask;
+    std::string gateway;
+    std::string dns;
 };
 
 // 安全模式枚举
@@ -226,6 +245,9 @@ public:
 
     // 2. 扫描 WiFi
     std::vector<WifiInfo> scanWifi();
+
+    /** 读取当前关联Wi-Fi和wlan0实时地址信息，不返回保存的认证凭据。 */
+    bool getCurrentWifiInfo(WifiCurrentInfo &info);
 
     // 3. 连接指定 WiFi (带同步结果检查)
     // bool connectToWifi(const std::string& ssid, const std::string& psk);

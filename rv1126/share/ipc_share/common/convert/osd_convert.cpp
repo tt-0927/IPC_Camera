@@ -200,6 +200,13 @@ void Convert::deal(Json::Object *pRootJson, Osd::OsdConfig_S &stInfo, bool bOutS
     {
         return;
     }
+
+    /* json -> struct 为追加语义，解析前先清零，防止重复解析导致Osd条数翻倍 */
+    if (bOutStruct)
+    {
+        stInfo.vecOsdInfo.clear();
+    }
+
     Convert::CConvert convert(bOutStruct);
     convert.field(pRootJson, "Align", (int &)stInfo.enAlign);
     convert.structure(pRootJson, "Name", stInfo.stOsdNameInfo);

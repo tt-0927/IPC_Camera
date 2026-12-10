@@ -2,8 +2,8 @@
  * @FilePath     : sdk_new/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
  * @Author       : ITC
  * @Date         : 2026-08-21
- * @LastEditors  : ITC
- * @LastEditTime : 2026-08-21
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-12-08 09:33:30
  * @Description  : NVR 侧杂项转换
  *                 收口 抓拍/人脸/对讲/人流/AI 分析配置等 NVR 侧非纯报警结构体。
  */
@@ -1033,6 +1033,299 @@ void deal(Json::Object* pRootJson, NET_PetRecognitionInfo_S& stInfo, bool bOutSt
     convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
 }
 
+void deal(Json::Object* pRootJson, NET_FlowHeatStatisticsCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_BarCounterHygieneRegion_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Name", stInfo.strName);
+    convert.field(pRootJson, "PointCount", stInfo.uPointCount);
+    if (bOutStruct)
+    {
+        JsonToFloatArray(pRootJson, "PointX", stInfo.afPointX, 32);
+        JsonToFloatArray(pRootJson, "PointY", stInfo.afPointY, 32);
+    }
+    else
+    {
+        FloatArrayToJson(pRootJson, "PointX", stInfo.afPointX, stInfo.uPointCount, 32);
+        FloatArrayToJson(pRootJson, "PointY", stInfo.afPointY, stInfo.uPointCount, 32);
+    }
+}
+
+void deal(Json::Object* pRootJson, NET_BarCounterHygieneCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.field(pRootJson, "RuleCount", stInfo.nRuleCount);
+    if (bOutStruct)
+    {
+        Json::Object* pRules = Json::get(pRootJson, "Rules");
+        if (pRules)
+        {
+            INT32 nCount = stInfo.nRuleCount;
+            if (nCount > NET_BAR_COUNTER_HYGIENE_RULE_MAX)
+            {
+                nCount = NET_BAR_COUNTER_HYGIENE_RULE_MAX;
+            }
+            for (INT32 i = 0; i < nCount; i++)
+            {
+                std::string strKey = std::to_string(i);
+                Json::Object* pRule = Json::get(pRules, strKey);
+                if (pRule)
+                {
+                    deal(pRule, stInfo.stRule[i], bOutStruct);
+                }
+            }
+        }
+    }
+    else
+    {
+        Json::Object* pRules = Json::init();
+        INT32 nCount = stInfo.nRuleCount;
+        if (nCount > NET_BAR_COUNTER_HYGIENE_RULE_MAX)
+        {
+            nCount = NET_BAR_COUNTER_HYGIENE_RULE_MAX;
+        }
+        for (INT32 i = 0; i < nCount; i++)
+        {
+            Json::Object* pRule = Json::init();
+            deal(pRule, stInfo.stRule[i], bOutStruct);
+            std::string strKey = std::to_string(i);
+            Json::add(pRules, strKey.c_str(), pRule);
+        }
+        Json::add(pRootJson, "Rules", pRules);
+    }
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_PeopleCountingCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_RegionStayCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_DamageDetectCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_PackageZoneCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_ShelfPlacementRule_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Name", stInfo.strName);
+    convert.field(pRootJson, "PointCount", stInfo.uPointCount);
+    if (bOutStruct)
+    {
+        JsonToFloatArray(pRootJson, "PointX", stInfo.afPointX, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        JsonToFloatArray(pRootJson, "PointY", stInfo.afPointY, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+    else
+    {
+        FloatArrayToJson(pRootJson, "PointX", stInfo.afPointX, stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+        FloatArrayToJson(pRootJson, "PointY", stInfo.afPointY, stInfo.uPointCount, NET_AI_SIMPLE_REGION_POINT_MAX_NUM);
+    }
+}
+
+void deal(Json::Object* pRootJson, NET_ShelfPlacementCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.field(pRootJson, "RuleCount", stInfo.nRuleCount);
+    if (bOutStruct)
+    {
+        Json::Object* pRules = Json::get(pRootJson, "Rules");
+        if (pRules)
+        {
+            INT32 nCount = stInfo.nRuleCount;
+            if (nCount > NET_SHELF_PLACEMENT_RULE_MAX)
+            {
+                nCount = NET_SHELF_PLACEMENT_RULE_MAX;
+            }
+            for (INT32 i = 0; i < nCount; i++)
+            {
+                std::string strKey = std::to_string(i);
+                Json::Object* pRule = Json::get(pRules, strKey);
+                if (pRule)
+                {
+                    deal(pRule, stInfo.stRule[i], bOutStruct);
+                }
+            }
+        }
+    }
+    else
+    {
+        Json::Object* pRules = Json::init();
+        INT32 nCount = stInfo.nRuleCount;
+        if (nCount > NET_SHELF_PLACEMENT_RULE_MAX)
+        {
+            nCount = NET_SHELF_PLACEMENT_RULE_MAX;
+        }
+        for (INT32 i = 0; i < nCount; i++)
+        {
+            Json::Object* pRule = Json::init();
+            deal(pRule, stInfo.stRule[i], bOutStruct);
+            std::string strKey = std::to_string(i);
+            Json::add(pRules, strKey.c_str(), pRule);
+        }
+        Json::add(pRootJson, "Rules", pRules);
+    }
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_StorageSlotGoodsCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_EmptyPalletCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+void deal(Json::Object* pRootJson, NET_WorkUniformCfg_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "Enable", stInfo.bEnable);
+    convert.field(pRootJson, "Mode", stInfo.nMode);
+    convert.field(pRootJson, "DynamicAnalysisEnable", stInfo.bDynamicAnalysisEnable);
+    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
+    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
+    convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
+}
+
+
 
 void deal(Json::Object* pRootJson, NET_ClimbFenceInfo_S& stInfo, bool bOutStruct)
 {
@@ -1686,8 +1979,9 @@ void deal(Json::Object* pRootJson, NET_ChannelOccupationInfo_S& stInfo, bool bOu
  * @brief 排队拥挤配置的 JSON 双向序列化。
  * @param [in,out] pRootJson JSON 根对象。
  * @param [in,out] stInfo 排队拥挤配置。
- * @param [in] bOutStruct true 表示结构体转 JSON，false 表示 JSON 转结构体。
+ * @param [in] bOutStruct true 表示 JSON 转结构体，false 表示结构体转 JSON。
  * @return 无。
+ * @note 多区域事件：条数在 RuleCount，各条规则按下标放在 Rules 对象内。
  */
 void deal(Json::Object* pRootJson, NET_QueueCrowdingInfo_S& stInfo, bool bOutStruct)
 {
@@ -1699,8 +1993,38 @@ void deal(Json::Object* pRootJson, NET_QueueCrowdingInfo_S& stInfo, bool bOutStr
     SDKConvert::CSDKConvert convert(bOutStruct);
     convert.field(pRootJson, "Channel", stInfo.uChannel);
     convert.field(pRootJson, "Enable", stInfo.bEnable);
-    convert.field(pRootJson, "Sensitivity", stInfo.nSensitivity);
-    convert.structure(pRootJson, "Region", stInfo.stRegion);
+    convert.field(pRootJson, "RuleCount", stInfo.uRuleCount);
+    if (bOutStruct)
+    {
+        Json::Object* pRules = Json::get(pRootJson, "Rules");
+        if (pRules)
+        {
+            int nCount = stInfo.uRuleCount;
+            if (nCount > 4) nCount = 4;
+            for (int i = 0; i < nCount; i++)
+            {
+                std::string strKey = std::to_string(i);
+                Json::Object* pRule = Json::get(pRules, strKey);
+                if (pRule)
+                {
+                    deal(pRule, stInfo.stRule[i], bOutStruct);
+                }
+            }
+        }
+    }
+    else
+    {
+        Json::Object* pRules = Json::init();
+        int nCount = stInfo.uRuleCount;
+        if (nCount > 4) nCount = 4;
+        for (int i = 0; i < nCount; i++)
+        {
+            Json::Object* pRule = Json::init();
+            deal(pRule, stInfo.stRule[i], bOutStruct);
+            Json::add(pRules, std::to_string(i).c_str(), pRule);
+        }
+        Json::add(pRootJson, "Rules", pRules);
+    }
     convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
     convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
 }
@@ -2096,7 +2420,15 @@ void deal(Json::Object* pRootJson, NET_KeyAreaAbnormalStayInfo_S& stInfo, bool b
     convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
 }
 
-/* ---- 平安校园：单区域规则事件 ---- */
+/* ---- 平安校园：区域规则事件（含单区域与多区域） ---- */
+/**
+ * @brief 明火离人配置的 JSON 双向序列化。
+ * @param [in,out] pRootJson JSON 根对象。
+ * @param [in,out] stInfo 明火离人配置。
+ * @param [in] bOutStruct true 表示 JSON 转结构体，false 表示结构体转 JSON。
+ * @return 无。
+ * @note 多区域事件：条数在 RuleCount，各条规则按下标放在 Rules 对象内，不再使用单对象 Rule。
+ */
 void deal(Json::Object* pRootJson, NET_OpenFlameLeaveInfo_S& stInfo, bool bOutStruct)
 {
     if (!pRootJson)
@@ -2107,7 +2439,38 @@ void deal(Json::Object* pRootJson, NET_OpenFlameLeaveInfo_S& stInfo, bool bOutSt
     SDKConvert::CSDKConvert convert(bOutStruct);
     convert.field(pRootJson, "Channel", stInfo.uChannel);
     convert.field(pRootJson, "Enable", stInfo.bEnable);
-    convert.structure(pRootJson, "Rule", stInfo.stRule);
+    convert.field(pRootJson, "RuleCount", stInfo.uRuleCount);
+    if (bOutStruct)
+    {
+        Json::Object* pRules = Json::get(pRootJson, "Rules");
+        if (pRules)
+        {
+            int nCount = stInfo.uRuleCount;
+            if (nCount > 4) nCount = 4;
+            for (int i = 0; i < nCount; i++)
+            {
+                std::string strKey = std::to_string(i);
+                Json::Object* pRule = Json::get(pRules, strKey);
+                if (pRule)
+                {
+                    deal(pRule, stInfo.stRule[i], bOutStruct);
+                }
+            }
+        }
+    }
+    else
+    {
+        Json::Object* pRules = Json::init();
+        int nCount = stInfo.uRuleCount;
+        if (nCount > 4) nCount = 4;
+        for (int i = 0; i < nCount; i++)
+        {
+            Json::Object* pRule = Json::init();
+            deal(pRule, stInfo.stRule[i], bOutStruct);
+            Json::add(pRules, std::to_string(i).c_str(), pRule);
+        }
+        Json::add(pRootJson, "Rules", pRules);
+    }
     convert.structure(pRootJson, "AlarmSchedule", stInfo.stAlarmSchedule);
     convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
 }
@@ -2127,4 +2490,32 @@ void deal(Json::Object* pRootJson, NET_RooftopStayInfo_S& stInfo, bool bOutStruc
     convert.structure(pRootJson, "LinkageList", stInfo.stLinkageList);
 }
 
+void deal(Json::Object* pRootJson, NET_ClassroomPodiumState_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "State", stInfo.nState);
+    long long llAgeMs = static_cast<long long>(stInfo.llAgeMs);
+    convert.field(pRootJson, "AgeMs", llAgeMs);
+    stInfo.llAgeMs = static_cast<INT64>(llAgeMs);
+    convert.field(pRootJson, "Reason", stInfo.strReason);
+}
+
+void deal(Json::Object* pRootJson, NET_ClassroomCourseInfo_S& stInfo, bool bOutStruct)
+{
+    if (!pRootJson)
+    {
+        return;
+    }
+
+    SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
+    convert.field(pRootJson, "DeviceRole", stInfo.nDeviceRole);
+    convert.field(pRootJson, "CourseJson", stInfo.strCourseJson);
+}
 }

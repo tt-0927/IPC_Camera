@@ -18,8 +18,11 @@
 #include "stream_video.h"
 #include "push_stream.h"
 #include "RtpServer.h"
+#if CAP_LOCAL_STORAGE
 #include "record_ctrl.h"
+
 #include "capture_ctrl.h"
+#endif
 #include "stream_server.h"
 #include "time_utils.h"
 #include "dlog.h"
@@ -196,7 +199,7 @@ void CSubChannelHandler::handleFrame(const VencFrameView_S &stFrame, CStreamVide
     {
         CPushStream::instance()->sendVideoData(stFrame.pData, stFrame.nDataLen, stFrame.enVideoCodec, stFrame.eType, false, true);
     }
-
+#if CAP_LOCAL_STORAGE
 #if !CAP_RECORD_USE_MAIN_STREAM
     /* 检查是否在录制状态 */
     if (CRecordCtrl::instance()->get_record_status() == Record_NS::Status_E::RECORD_OPERATION)
@@ -214,6 +217,7 @@ void CSubChannelHandler::handleFrame(const VencFrameView_S &stFrame, CStreamVide
         /* 检查是否需要请求IDR帧 */
         checkAndRequestIdr(configManager, nChannel);
     }
+#endif
 #endif
 }
 
@@ -424,11 +428,11 @@ int CJpegChannelHandler::sendFrameData(const uint8_t *pData, int nDataLen)
             /* 清理状态 */
             m_prevFrame.clear();
             m_nFrameCount = 0;
-
+            #if CAP_LOCAL_STORAGE
             /* 发送到抓图模块 */
             CCaptureCtrl::instance()->send_frameData(combined.data(), static_cast<int>(combined.size()));
             trimPrevFrameCapacity();
-
+            #endif 
             return OK;
         }
         catch (const std::bad_alloc &)

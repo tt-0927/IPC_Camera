@@ -40,16 +40,14 @@ static void pushFaceBatchToTvSdk(const DetectContext_S &stDetectContext,
 {
     /* 大图整帧仅编码一次 局部容器存活至推送返回（SDK 返回前完成序列化） */
     EventTvSdkImage_S stPanoramaImage{};
-    if (!encode_mat_to_tvsdk_image(rgbMat, stPanoramaImage, JPEG_QUALITY_PANORAMA) ||
-        stPanoramaImage.vecJpeg.empty() ||
-        stPanoramaImage.vecJpeg.size() > NET_PIC_DATA_MAX_LEN)
+    if (!encode_mat_to_tvsdk_image(rgbMat, stPanoramaImage, JPEG_QUALITY_PANORAMA))
     {
-        dlog_warn("TVSDK批量人脸推送大图编码失败或超上限");
+        dlog_warn("TVSDK批量人脸推送大图编码失败");
         return;
     }
 
     NET_AlarmCaptureInfo_S stInfo{};
-    stInfo.uAlarmType = NET_ALARM_SOCIAL_RELATIONSHIP;
+    stInfo.uAlarmType = NET_ALARM_CAPTURE_SOCIAL;
     stInfo.uCaptureType = NET_CAPTURE_TYPE_FACE;
     stInfo.uChannel = static_cast<UINT32>(std::max(0, stDetectContext.stFrame.nChannelId));
     stInfo.llTimestampMs = stDetectContext.stFrame.llTimestamp;
@@ -65,10 +63,7 @@ static void pushFaceBatchToTvSdk(const DetectContext_S &stDetectContext,
     /* 预筛有效人脸框 候选超过上限时取置信度最高的前 NET_CAPTURE_CROP_MAX_NUM 个 */
     struct FaceCandidate_S
     {
-        int nX1;
-        int nY1;
-        int nX2;
-        int nY2;
+        cv::Rect2f stFaceRect;
         float fConfidence;
     };
     std::vector<FaceCandidate_S> vstCandidates;
@@ -77,15 +72,25 @@ static void pushFaceBatchToTvSdk(const DetectContext_S &stDetectContext,
     {
         const FaceDetectedTarget_S &stFace =
             stDetectContext.vstDetectResult[nIndex].stDetectResult;
-        const int nX1 = std::max(0, static_cast<int>(stFace.fX1));
-        const int nY1 = std::max(0, static_cast<int>(stFace.fY1));
-        const int nX2 = std::min(rgbMat.cols, static_cast<int>(stFace.fX2));
-        const int nY2 = std::min(rgbMat.rows, static_cast<int>(stFace.fY2));
-        if (nX2 <= nX1 || nY2 <= nY1)
+        const cv::Rect2f stFaceRect(
+            stFace.fX1,
+            stFace.fY1,
+            stFace.fX2 - stFace.fX1,
+            stFace.fY2 - stFace.fY1);
+        const double dLeft = std::max(0.0, static_cast<double>(stFace.fX1));
+        const double dTop = std::max(0.0, static_cast<double>(stFace.fY1));
+        const double dRight = std::min(
+            static_cast<double>(rgbMat.cols), static_cast<double>(stFace.fX2));
+        const double dBottom = std::min(
+            static_cast<double>(rgbMat.rows), static_cast<double>(stFace.fY2));
+        if (!std::isfinite(stFaceRect.x) || !std::isfinite(stFaceRect.y) ||
+            !std::isfinite(stFaceRect.width) || !std::isfinite(stFaceRect.height) ||
+            stFaceRect.width <= 0.0F || stFaceRect.height <= 0.0F ||
+            dRight <= dLeft || dBottom <= dTop)
         {
             continue;
         }
-        vstCandidates.push_back({nX1, nY1, nX2, nY2, stFace.fConfidence});
+        vstCandidates.push_back({stFaceRect, stFace.fConfidence});
     }
     if (vstCandidates.size() > NET_CAPTURE_CROP_MAX_NUM)
     {
@@ -102,23 +107,32 @@ static void pushFaceBatchToTvSdk(const DetectContext_S &stDetectContext,
     vstTargetImages.reserve(vstCandidates.size());
     for (const FaceCandidate_S &stCandidate : vstCandidates)
     {
-        cv::Mat targetMat = rgbMat(cv::Rect(stCandidate.nX1, stCandidate.nY1,
-                                            stCandidate.nX2 - stCandidate.nX1,
-                                            stCandidate.nY2 - stCandidate.nY1)).clone();
+        cv::Mat targetMat;
+        cv::Rect stCropRect;
+        if (!cropTargetImageFace(
+                rgbMat,
+                stCandidate.stFaceRect,
+                rgbMat.size(),
+                targetMat,
+                stCropRect,
+                96,
+                640))
+        {
+            continue;
+        }
+
         EventTvSdkImage_S &stTargetImage = vstTargetImages.emplace_back();
-        if (!encode_mat_to_tvsdk_image(targetMat, stTargetImage, JPEG_QUALITY_TARGET) ||
-            stTargetImage.vecJpeg.empty() ||
-            stTargetImage.vecJpeg.size() > NET_PIC_DATA_MAX_LEN)
+        if (!encode_mat_to_tvsdk_image(targetMat, stTargetImage, JPEG_QUALITY_TARGET))
         {
             vstTargetImages.pop_back();
             continue;
         }
 
         NET_CropImage_S &stCropImage = stInfo.stCropImages[stInfo.uCropCount++];
-        stCropImage.uCropX = static_cast<UINT32>(stCandidate.nX1);
-        stCropImage.uCropY = static_cast<UINT32>(stCandidate.nY1);
-        stCropImage.uCropWidth = static_cast<UINT32>(stCandidate.nX2 - stCandidate.nX1);
-        stCropImage.uCropHeight = static_cast<UINT32>(stCandidate.nY2 - stCandidate.nY1);
+        stCropImage.uCropX = static_cast<UINT32>(stCropRect.x);
+        stCropImage.uCropY = static_cast<UINT32>(stCropRect.y);
+        stCropImage.uCropWidth = static_cast<UINT32>(stCropRect.width);
+        stCropImage.uCropHeight = static_cast<UINT32>(stCropRect.height);
         stCropImage.uTargetType = NET_CAPTURE_TYPE_FACE;
         stCropImage.fConfidence = std::isfinite(stCandidate.fConfidence)
                                       ? std::clamp(stCandidate.fConfidence, 0.0F, 1.0F)

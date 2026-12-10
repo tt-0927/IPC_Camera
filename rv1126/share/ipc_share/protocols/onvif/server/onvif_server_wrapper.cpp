@@ -3,8 +3,8 @@
  * @Author       : tianl (tianl@kfb.cn)
  * @Date         : 2025-04-02 09:59:36
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-20 17:13:15
- * @Description  : onvif服务端调用接口封装
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : ONVIF 服务端适配层：把 ONVIF 请求转换成本机配置、媒体和事件接口调用
  */
 
 #include "onvif_server_wrapper.h"
@@ -29,6 +29,9 @@
 #include "onvif_SubscriptionManager.hpp"
 #include "event_resource.h"
 #include "event_manage.h"
+#if CAP_ALGO_MODEL
+#include "algo_model.h"
+#endif
 
     // Helper to convert AlgorithmConfig to SmartEventEnableStatus for Resource Check
     static void helper_convert_to_status(const Event::AlgorithmConfig_S& algo, Event::SmartEventEnableStatus_S& status) {
@@ -113,10 +116,28 @@
         std::vector<Event::Type_E> aCanEnableEvent;
         CEventResource::instance()->get_canEventResource_rules(status, aCanEnableEvent);
         
+        bool canEnable = false;
         for (const auto& ev : aCanEnableEvent) {
-            if (ev == enable_type) return 0;
+            if (ev == enable_type) {
+                canEnable = true;
+                break;
+            }
         }
-        
+#if CAP_ALGO_MODEL
+        /* 与网页入口同一套预检；ONVIF 侧沿用资源冲突错误码，日志区分原因 */
+        if (canEnable && bEnable) {
+            Event::SmartEventEnableStatus_S newStatus = status;
+            if (AlgoModel_NS::setEventEnabled(newStatus, (int)enable_type, true)) {
+                AlgoModel_NS::MissingList_S missing;
+                if (AlgoModel_NS::precheck(status, newStatus, missing) != OK) {
+                    dlog_error("ONVIF 事件 %d 缺少模型依赖，不能开启", (int)enable_type);
+                    return ONVIF_ERR_EVENT_RESOURCE_CONFLICT;
+                }
+            }
+        }
+#endif
+        if (canEnable) return 0;
+
         dlog_error("check_analytics_resource failed for type: %d. Resource conflict.", (int)enable_type);
         return ONVIF_ERR_EVENT_RESOURCE_CONFLICT;
     }

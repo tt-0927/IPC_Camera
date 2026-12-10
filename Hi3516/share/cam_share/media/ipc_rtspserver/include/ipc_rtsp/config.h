@@ -25,15 +25,17 @@ namespace ipc_rtsp
 /** 鉴权模式。 */
 enum class AuthMode
 {
-    None = 0, /**< 允许匿名访问 */
-    Digest,   /**< RTSP Digest 认证（MD5） */
+    None = 0,    /**< 允许匿名访问 */
+    Digest,      /**< RTSP Digest 认证 */
+    DigestBasic, /**< 同时接受 Digest 与 Basic */
 };
 
 /** Digest 摘要算法。 */
 enum class DigestAlgorithm
 {
-    Md5 = 0, /* RTSP Digest 认证当前唯一实现的算法 */
-    Sha256,  /* 预留：v1 只实现 MD5，配置为 SHA256 时降级并告警 */
+    Md5 = 0,
+    Sha256,
+    Md5Sha256, /**< 同时接受两种算法，由客户端选择 */
 };
 
 /** 鉴权配置。 */
@@ -41,7 +43,7 @@ struct AuthConfig
 {
     /* 鉴权模式。 */
     AuthMode mode = AuthMode::None;
-    /* Digest 摘要算法（SHA256 当前降级为 MD5 并告警）。 */
+    /* Digest 摘要算法；不接受配置范围之外的算法。 */
     DigestAlgorithm algorithm = DigestAlgorithm::Md5;
     /* Digest realm，出现在 WWW-Authenticate 响应头中。 */
     std::string realm = "Itc Streaming Server";
@@ -55,6 +57,14 @@ struct AuthConfig
     std::uint32_t max_failures_per_connection = 8;
     /** 是否允许 OPTIONS 匿名（多数客户端与 ONVIF 探测依赖）。 */
     bool allow_anonymous_options = true;
+    /**
+     * 凭据实际变化时是否断开所有已认证连接。
+     *
+     * 对齐 NIST SP 800-63B §5.2：密码变更应使既有会话失效并要求重新认证，
+     * 旧凭据认证成功的连接不应在改密后继续存活。相同凭据重复调用
+     * UpdateCredential 不触发断开（产品层"修改用户"不改密码时也会调用）。
+     */
+    bool disconnect_on_credential_change = true;
 };
 
 /**
@@ -98,7 +108,7 @@ struct BackpressureConfig
 /**
  * GOP cache 配置（25 号文档 25.4.2）。
  *
- * 三项全 0 表示关闭 cache（起播回退 WaitStart + IDR，与关闭前行为一致）；
+ * 容量三项全 0 表示关闭 cache（起播回退 WaitStart + IDR，与关闭前行为一致）；
  * 部分为 0 属非法配置，Server::Create 与 Server::UpdateStreamConfig 校验失败时
  * 返回 InvalidArgument。
  * 实现硬上限：max_duration_ms ≤ 5000，max_frames ≤ 300。
@@ -111,6 +121,8 @@ struct GopCacheConfig
     std::size_t max_frames = 0;
     /** 当前 GOP 的最大时长（毫秒，无真实 PTS 时按单调钟估算）。 */
     std::uint32_t max_duration_ms = 0;
+    /** 起播允许的 GOP 驻留时间（毫秒，从库创建 GOP 起算，与媒体 PTS 无关）；0 不限制。 */
+    std::uint32_t max_replay_age_ms = 0;
 };
 
 /** 单路码流配置。 */

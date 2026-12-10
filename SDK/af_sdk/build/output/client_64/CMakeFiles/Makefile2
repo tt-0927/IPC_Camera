@@ -76,12 +76,12 @@ clean: CMakeFiles/NetTVSDK-static.dir/clean
 CMakeFiles/NetTVSDK-shared.dir/all:
 	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/depend
 	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 "Built target NetTVSDK-shared"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 "Built target NetTVSDK-shared"
 .PHONY : CMakeFiles/NetTVSDK-shared.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/NetTVSDK-shared.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 16
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 23
 	$(MAKE) -f CMakeFiles/Makefile2 CMakeFiles/NetTVSDK-shared.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 0
 .PHONY : CMakeFiles/NetTVSDK-shared.dir/rule
@@ -103,12 +103,12 @@ CMakeFiles/NetTVSDK-shared.dir/clean:
 CMakeFiles/NetTVSDK-static.dir/all:
 	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/depend
 	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 "Built target NetTVSDK-static"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles --progress-num=24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46 "Built target NetTVSDK-static"
 .PHONY : CMakeFiles/NetTVSDK-static.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/NetTVSDK-static.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 16
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 23
 	$(MAKE) -f CMakeFiles/Makefile2 CMakeFiles/NetTVSDK-static.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/qinjt/workdir/sdk/af_sdk/build/output/client_64/CMakeFiles 0
 .PHONY : CMakeFiles/NetTVSDK-static.dir/rule

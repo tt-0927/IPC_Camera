@@ -48,6 +48,8 @@ enum CommandCode : uint16_t
     CMD_WIFI_GET_STATUS = 0x0103,
     CMD_WIFI_CANCEL = 0x0104,
     CMD_WIFI_SCAN = 0x0105,
+    /* 获取当前实际关联的Wi-Fi及wlan0网络参数，不返回任何认证凭据。 */
+    CMD_WIFI_GET_CURRENT_INFO = 0x0106,
 
     /* 平台接入：Wi-Fi 可用后再连接平台，同样要求安全会话。 */
     CMD_PLATFORM_CONNECT = 0x0201,

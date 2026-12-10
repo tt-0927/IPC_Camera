@@ -71,6 +71,7 @@ static bool IsDeviceLevelCommand(INT32 nCommand)
 
         /* ===== 通道信息 ===== */
         case NET_GET_CHANNEL_INFO:
+        case NET_GET_CHANNEL_LIST:      /* 301 同 300，允许 channel<0 */
 
         /* ===== RTSP流地址 ===== */
         case NET_GET_RTSPURLCFG:

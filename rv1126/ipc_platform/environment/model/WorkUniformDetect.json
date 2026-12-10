@@ -1,0 +1,27 @@
+{
+    "version": "v2.0",
+    "model": "Yolov8n",
+    "notes": "工服识别（阶段1临时复用反光衣检测模型，后续替换为专用模型）",
+    "model_path": "/opt/cam/model/RV1126B_ReflectiveDetect_yolov8n_640x384_V1_0.rknn",
+    "pre_process": {
+        "size": [
+            640,
+            384
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [0,0,0],
+        "std": [255,255,255],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+        "confidence": 0.25,
+        "nms": 0.25,
+        "label_name": [
+            "Reflective"
+        ]
+    }
+}

@@ -1,3 +1,12 @@
+/**
+ * @FilePath     : task.cpp
+ * @Author       : zhouzr@kfb.cn
+ * @Date         : 2026-09-20 11:12:27
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 命令基类实现：解析请求报文、回发结果、按订阅者推送通知
+ */
+
 #include "share_define.h"
 #include "task.h"
 #include "dlog.h"
@@ -5,7 +14,7 @@
 /* 命令相关 */
 using namespace Task;
 
-/*屏蔽相关action的日志打印*/
+/* 高频轮询类结果不打印，避免日志被状态查询刷满。 */
 static bool shouldSkipResultLog(int code)
 {
     switch (code)
@@ -71,6 +80,7 @@ void CTask::deal_result(std::string data)
 
     if (fnDealResult)
     {
+        /* 处理函数在锁外执行，避免回调里再次登记结果造成锁递归。 */
         fnDealResult(data);
         fnDealResult = nullptr;
 
@@ -131,6 +141,7 @@ void CTask::publish(std::string message)
 
 void CTask::publish(const void *pData, int nLen)
 {
+    /* 订阅者在服务初始化阶段注册完，运行期只遍历不增删，因此不加锁。 */
     for (auto &callback : m_subscribe)
     {
         callback(pData, nLen, m_nActionCode, nullptr);
@@ -148,8 +159,12 @@ void CTask::set_info(int nActionCode, Info_S stInfo)
     m_nActionCode = nActionCode;
     m_data = stInfo.data;
     m_taskData = get_data(stInfo.data);
+    m_nOnlineUserId = stInfo.nOnlineUserId;
     Json::get(stInfo.data.c_str(), "UserName", stInfo.user);
+    /* 操作者写入成员，供各任务日志和响应头使用 */
+    m_user = stInfo.user;
     Json::get(stInfo.data.c_str(), "UniqueId", stInfo.nUniqueId);
+    /* 同一来源的请求只保留一条，多个入口分别回包。 */
     m_infos.insert(stInfo);
 
     if (!shouldSkipResultLog(m_nActionCode))

@@ -50,7 +50,6 @@
 #define UPNP_RTSP_PORT   554
 #define UPNP_HTTPS_PORT  443
 #define UPNP_SERVER_PORT 8000
-#define UPNP_WEB_SERVER_PORT 9000
 /* 空ip */
 #define UPNP_EMTPY_IP    "0.0.0.0"
 
@@ -59,14 +58,12 @@ using upnp_ip_callBack = std::function<void(const std::string &)>;
 /* upnp 端口状态回调 */
 using port_check_callback = std::function<void(bool)>;
 /* 端口类型描述列表 */
-const std::map<int, std::string> PORT_TYPE_DESCRIPTION =
+const std::map<Network::PortType_E, std::string> PORT_TYPE_DESCRIPTION =
 {
-    {0, "HTTP Service"},
-    {1, "RTSP Stream"},
-    {2, "HTTPS Service"},
-    {3, "Server Connection"},
-    {4, "Platform Command"},
-    {5, "Platform Data"}
+    { Network::PortType_E::HTTP_PORT_TYPE,          "HTTP Service" },
+    { Network::PortType_E::RTSP_PORT_TYPE,          "RTSP Stream" },
+    { Network::PortType_E::HTTPS_PORT_TYPE,         "HTTPS Service" },
+    { Network::PortType_E::SERVER_PORT_TYPE,        "Server Connection" }
 };
 class CUpnpManage : public CSingleton<CUpnpManage>
 {
@@ -130,6 +127,23 @@ public:
 private:
     void deinit_thread();
     bool file_exists(const std::string &strFilename);
+    /**
+     * @brief 按端口类型套用默认外部端口（自动映射模式使用）
+     * @param vecPortMap 端口映射列表
+     */
+    void set_auto_extern_port(std::vector<Network::PortMap_S> &vecPortMap);
+    /**
+     * @brief 判断设备侧是否为该端口类型准备了内部端口，即这条映射会不会真的下发到网关
+     * @param enPortType 端口类型
+     * @return bool true 有对应内部端口
+     */
+    bool is_supported_port_type(Network::PortType_E enPortType) const;
+    /**
+     * @brief 校验端口映射配置：外部端口必须在 1-65535 内且互不重复
+     * @param stPortMapConfig 待校验的端口映射配置
+     * @return int OK 校验通过；ERR_WEB_PORT_MAP_REPEAT 外部端口重复；ERR_PARAM 端口超出范围
+     */
+    int check_port_map(const Network::PortMapConfig_S &stPortMapConfig);
     /**
      * @brief 添加端口映射
      * @param stPortMap 映射信息

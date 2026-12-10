@@ -76,6 +76,7 @@ info "项目根路径: $PROJECT_ROOT_PATH"
 FIRMWARE_BASE_PATH=""
 FIRMWARE_3881T_BASE_PATH="${PROJECT_ROOT_PATH}/rv1126b_1t_firmware"
 FIRMWARE_3882TI_BASE_PATH="${PROJECT_ROOT_PATH}/rv1126b_2ti_firmware"
+FIRMWARE_3882H_BASE_PATH="${PROJECT_ROOT_PATH}/rv1126b_firmware"
 
 # === 根据设备类型设置 PROJECT_MK ===
 case "$DEVICE_TYPE" in
@@ -85,11 +86,14 @@ case "$DEVICE_TYPE" in
     TV-3881T)
         FIRMWARE_BASE_PATH="$FIRMWARE_3881T_BASE_PATH"
         ;;
+    TV-3882H)
+        FIRMWARE_BASE_PATH="$FIRMWARE_3882H_BASE_PATH"
+        ;;
     TV-3881TJY)
         FIRMWARE_BASE_PATH="$FIRMWARE_3881T_BASE_PATH"
         ;;
     *)
-        error "不支持的设备类型: $DEVICE_TYPE（仅支持 TV-3882TI / TV-3881T / TV-3881TJY）"
+        error "不支持的设备类型: $DEVICE_TYPE（支持 TV-3882TI / TV-3881T / TV-3881TJY / TV-3882H）"
         ;;
 esac
 

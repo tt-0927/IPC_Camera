@@ -84,6 +84,12 @@ public:
 
     void getGat1400Config(Network::Gat1400Client_S &config);
 
+    /**
+     * @description  : 当前是否已注册连接（事件图门控与上报判活共用）
+     * @return        bool
+     */
+    bool isConnected() const { return m_enState == State_EN::CONNECTED; }
+
 private:
     /**
      * @description  : 保活线程

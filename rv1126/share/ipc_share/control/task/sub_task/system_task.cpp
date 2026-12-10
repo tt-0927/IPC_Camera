@@ -3,8 +3,8 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-04-23 17:04:24
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-22 11:11:43
- * @Description  : 系统相关任务
+ * @LastEditTime : 2026-12-02 09:35:04
+ * @Description  : 系统任务：设备信息、时间、维护升级、日志和智能事件启用状态
  */
 
 #include "system_task.h"
@@ -27,6 +27,9 @@
 #include "base_define.h"
 #include "peripheral_manage.h"
 #include "time_utils.h"
+#if CAP_ALGO_MODEL
+#include "algo_model.h"
+#endif
 
 #include <cerrno>
 #include <cstring>
@@ -281,13 +284,14 @@ void Task::System::GetDeviceConfig::handle()
     result(Convert::to_string(stDeviceConfig));
 }
 
-/* 设置基本配置 */
+    /* 设置基本配置 */
 void Task::System::SetDeviceConfig::handle()
 {
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_CONFIG;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_DEVICE;
+    stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
 
     ::System::DeviceConfig_S stDeviceConfig;
@@ -321,6 +325,16 @@ void Task::System::SetDeviceInfo::handle()
         goto exit;
     }
 exit:
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置设备基本信息 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_DEVICE_INFO;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -329,7 +343,7 @@ void Task::System::GetSecurityServicesInfo::handle()
 {
     ::System::SecurityServices_S stInfo;
     SystemManage::instance()->get_security_services_info(stInfo);
-    result(Convert::to_string(stInfo));   
+    result(Convert::to_string(stInfo));
 }
 
 /* 设置安全服务配置 */
@@ -337,7 +351,18 @@ void Task::System::SetSecurityServicesInfo::handle()
 {
     ::System::SecurityServices_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
-    result(SystemManage::instance()->set_security_services_info(stInfo));  
+    int nRet = SystemManage::instance()->set_security_services_info(stInfo);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置安全服务 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_SECURITY_SERVICE;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 获取ssh剩余运行时长 */
@@ -345,7 +370,7 @@ void Task::System::GetSshCountdown::handle()
 {
     ::System::SshCountdown_S stInfo;
     SystemManage::instance()->get_countdown(stInfo.strCountdown);
-    result(Convert::to_string(stInfo));  
+    result(Convert::to_string(stInfo));
 }
 
 
@@ -371,11 +396,22 @@ void Task::System::SetTimeInfo::handle()
     int nRet = CTimeManage::instance()->set_time_info(stTimeInfo);
     if(stTimeInfo.bManualSync)
     {
-        /* 操作日志-手动校时 */
+        /* 操作日志-远程手动校时 */
         Log::Info_S stLogInfo;
         stLogInfo.nType = Log::OPERATION;
         stLogInfo.user = m_user;
-        stLogInfo.nAction = Log::LOCAL_MANUAL_TIME_SYNC;
+        stLogInfo.nAction = Log::REMOTE_MANUAL_TIME_SYNC;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    else if (nRet == 0)
+    {
+        /* 操作日志-远程配置时间参数（NTP 等自动同步配置） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_TIME;
+        stLogInfo.host = m_strUserIp;
         LogHandler::instance()->write(stLogInfo);
     }
     result(nRet);
@@ -407,10 +443,11 @@ void Task::System::Reboot::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_REBOOT;
+    stLogInfo.nAction = Log::REMOTE_REBOOT;
+    stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
 
-    std::function<void(int)> func = 
+    std::function<void(int)> func =
     std::bind(static_cast<void(CTask::*)(int)>(&CTask::result), this, std::placeholders::_1);
     SystemManage::instance()->system_reboot(func);
 
@@ -421,10 +458,11 @@ void Task::System::ResetSimple::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_SIMPLE_RESET;
+    stLogInfo.nAction = Log::REMOTE_SIMPLE_RESET;
+    stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
 
-    std::function<void(int)> func = 
+    std::function<void(int)> func =
     std::bind(static_cast<void(CTask::*)(int)>(&CTask::result), this, std::placeholders::_1);
     SystemManage::instance()->system_reset_simple(func);
 }
@@ -434,10 +472,11 @@ void Task::System::ResetCompletely::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_FACTORY_RESET;
+    stLogInfo.nAction = Log::REMOTE_FACTORY_RESET;
+    stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
 
-    std::function<void(int)> func = 
+    std::function<void(int)> func =
     std::bind(static_cast<void(CTask::*)(int)>(&CTask::result), this, std::placeholders::_1);
     SystemManage::instance()->system_reset_complete(func);
 }
@@ -447,7 +486,8 @@ void Task::System::ExportDeviceParam::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_EXPORT_CONFIG;
+    stLogInfo.nAction = Log::REMOTE_EXPORT_CONFIG;
+    stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
 
     Password password;
@@ -600,7 +640,7 @@ void Task::System::ImportDeviceParam::handle()
         Log::Info_S stLogInfo;
         stLogInfo.nType = Log::OPERATION;
         stLogInfo.user = m_user;
-        stLogInfo.nAction = Log::LOCAL_IMPORT_CONFIG;
+        stLogInfo.nAction = Log::REMOTE_IMPORT_CONFIG;
         stLogInfo.host = CWebServer::instance()->get_userclient_ip();
         LogHandler::instance()->write(stLogInfo);
     }
@@ -641,10 +681,10 @@ void Task::System::DoUpgrade::handle()
     // {
     //     stUpgradeInfo.strUpgradePath = "/root/test/" + stUpgradeInfo.strUpgradePath;
     // }
-    /* 操作日志：记录用户已发起本地升级，不代表升级包已校验或安装成功。 */
+    /* 操作日志：记录用户已发起远程升级，不代表升级包已校验或安装成功。 */
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
-    stLogInfo.nAction = Log::LOCAL_UPGRADE;
+    stLogInfo.nAction = Log::REMOTE_MAINTENANCE;
     Json::get(m_data.c_str(), "UserName", stLogInfo.user);
     stLogInfo.host = m_strUserIp;
     LogHandler::instance()->write(stLogInfo);
@@ -690,7 +730,7 @@ void Task::System::FindLog::handle()
     std::vector<Log::Info_S> logInfos;
     int nRet = LogHandler::instance()->find(stRetrievalCond, stPageInfo, logInfos);
     if (nRet < 0)
-    { 
+    {
         dlog_error("获取日志失败:%d", nRet);
         result(std::string(), nRet);
         return;
@@ -705,9 +745,12 @@ void Task::System::ExportLog::handle()
     static std::atomic<time_t> s_lastExportTime{0};
     time_t now = time(NULL);
     time_t last = s_lastExportTime.load();
-    if (now - last < EXPORT_DEBOUNCE_SEC)
+    /* now < last 说明系统时间被回拨（如手动校时），此时不算重复请求，放行导出，
+     * 否则回拨后 now-last 恒为负数，导出会被永久拒绝 */
+    if (last > 0 && now >= last && now - last < EXPORT_DEBOUNCE_SEC)
     {
-        dlog_warn("导出日志请求过于频繁，已忽略 (距上次导出%lds)", (long)(now - last));
+        dlog_warn("导出日志请求过于频繁，距上次导出%lds，已拒绝并回复错误码", (long)(now - last));
+        result(IpcRet_E::ERR_WEB_OPERATE_FREQUENT);
         return;
     }
     s_lastExportTime.store(now);
@@ -718,7 +761,7 @@ void Task::System::ExportLog::handle()
     std::vector<Log::Info_S> logInfos;
     int nRet = LogHandler::instance()->find(stRetrievalCond, stPageInfo, logInfos);
     if (nRet < 0)
-    { 
+    {
         dlog_error("获取日志失败:%d", nRet);
         result(std::string(), nRet);
         return;
@@ -743,12 +786,12 @@ void Task::System::TestLogServer::handle()
         deal_result([this](std::string data)
         {
             int nRet;
-            size_t pos = data.find("\"Return\""); 
-            pos = data.find(":", pos);           
-            std::istringstream(data.substr(pos + 1)) >> nRet; 
+            size_t pos = data.find("\"Return\"");
+            pos = data.find(":", pos);
+            std::istringstream(data.substr(pos + 1)) >> nRet;
             result(nRet);
         });
-        
+
     }
 }
 /* 设置日志服务器 */
@@ -781,21 +824,46 @@ void Task::System::GetIpFilterInfo::handle()
 {
     ::System::IpFilterConfigInfo_S stInfo;
     CIpFilterManage::instance()->get_ip_filter_info(stInfo);
-    result(Convert::to_string(stInfo));   
+    result(Convert::to_string(stInfo));
 }
 /* 设置IP地址过滤 */
 void Task::System::SetIpFilterInfo::handle()
 {
     ::System::IpFilterConfigInfo_S stInfo;
+    /* 先读存量再解析覆盖：请求缺少 VecIps 等字段时保留板端已有配置，
+       避免"只切模式/只开关过滤"的请求把IP列表清空 */
+    Convert::read_file(IP_FILTER_CONFIG_FILE, stInfo);
     Convert::to_struct(m_taskData, stInfo);
-    result(CIpFilterManage::instance()->set_ip_filter_info(stInfo));  
+    int nRet = CIpFilterManage::instance()->set_ip_filter_info(stInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置地址过滤 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_ADDR_FILTER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 /* 添加IP过滤地址 */
 void Task::System::AddIpFilterAddress::handle()
 {
     std::string strIp;
     Convert::to_struct(m_taskData, strIp);
-    result(CIpFilterManage::instance()->add_ip(strIp));  
+    int nRet = CIpFilterManage::instance()->add_ip(strIp);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置地址过滤 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_ADDR_FILTER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 /* 删除IP过滤地址 */
 void Task::System::RemoveIpFilterAddress::handle()
@@ -804,17 +872,31 @@ void Task::System::RemoveIpFilterAddress::handle()
     Convert::to_struct(m_taskData, IpList);
 
     int failCount = 0;
+    /* 透传最后一条失败错误码：单条删除时前端要区分"白名单不能删空"和普通失败 */
+    int nLastRet = OK;
     for (const auto& ip : IpList)
     {
         int ret = CIpFilterManage::instance()->remove_ip(ip);
         if (ret != OK)
         {
             ++failCount;
+            nLastRet = ret;
             //dlog_error("删除IP过滤地址失败: %s", ip.c_str());
         }
     }
 
-    result(failCount == 0 ? OK : ERR);
+    if (failCount == 0)
+    {
+        /* 操作日志-远程配置地址过滤 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_ADDR_FILTER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+
+    result(failCount == 0 ? OK : nLastRet);
 }
 
 /* 修改IP过滤地址 */
@@ -822,7 +904,18 @@ void Task::System::ModifyIpFilterAddress::handle()
 {
     ::System::IpFilterModify_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
-    result(CIpFilterManage::instance()->modify_ip(stInfo));  
+    int nRet = CIpFilterManage::instance()->modify_ip(stInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置地址过滤 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_ADDR_FILTER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 获取外设配置 */
@@ -842,7 +935,18 @@ void Task::System::SetPeripheralConfig::handle()
 {
     ::System::Peripheral_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
-    result(CPeripheralManage::instance()->set_fill_light_config(stInfo));
+    int nRet = CPeripheralManage::instance()->set_fill_light_config(stInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置外设 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_PERIPHERAL;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 获取智能资源分配-智能事件启用情况 */
@@ -850,6 +954,7 @@ void Task::System::GetSmartEventEnableStatus::handle()
 {
     ::Event::SmartResourceAlloc_S stInfo;
     CEventConfigure::instance()->get_configure(stInfo.stSmartEventEnableStatus);
+    CEventResource::instance()->get_support_event_types(stInfo.aSupportEventTypeArray);
     CEventResource::instance()->get_canEventResource_rules(stInfo.stSmartEventEnableStatus, stInfo.aCanEventTypeArray);
     CEventResource::instance()->enableStatus_convertArray(stInfo.stSmartEventEnableStatus, stInfo.aSmartEventEnableStatusArray);
     result(Convert::to_string(stInfo));
@@ -908,9 +1013,43 @@ void Task::System::SetSmartEventEnableStatus::handle()
     /* 获取设置前的旧状态，用于后续比较 */
     ::Event::SmartEventEnableStatus_S stOldInfo;
     CEventConfigure::instance()->get_configure(stOldInfo);
-    
+
+#if CAP_ALGO_MODEL
+    /* 新开启的事件缺模型时整包拒绝，不写配置 */
+    {
+        AlgoModel_NS::MissingList_S stMissing;
+        const int nPreRet = AlgoModel_NS::precheck(stOldInfo, stNewInfo, stMissing);
+        if (nPreRet != OK)
+        {
+            Json::Object *pData = Json::init();
+            Json::Object *pArr = Json::Array::init();
+            for (size_t i = 0; i < stMissing.models.size(); ++i)
+            {
+                Json::Object *pItem = Json::init();
+                Json::add(pItem, "model_id", stMissing.models[i].modelId);
+                Json::add(pItem, "display_name", stMissing.models[i].displayName);
+                Json::Array::add(pArr, pItem);
+            }
+            Json::add(pData, "missing_models", pArr);
+            const std::string strData = Json::to_string(pData);
+            Json::deinit(pData);
+            dlog_error("智能事件设置被拒绝：缺少模型依赖（%d）", nPreRet);
+            result(strData, nPreRet);
+            return;
+        }
+    }
+#endif
+
     /* 保存新的智能事件启用状态配置 */
     CEventConfigure::instance()->set_configure(stNewInfo);
+
+    /* 操作日志-远程智能分析配置 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_ANALYTICS;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
 
     /* 检查是否有事件被禁用，并更新其具体配置 */
     CEventResource::instance()->update_event_configurations_on_disable(stOldInfo, stNewInfo);
@@ -921,7 +1060,7 @@ void Task::System::SetSmartEventEnableStatus::handle()
     /* 根据当前启用的智能事件，获取还可以启用的事件列表 */
     std::vector<::Event::Type_E> vCanEnableEvent;
     CEventResource::instance()->get_canEventResource_rules(stNewInfo, vCanEnableEvent);
-    result(Convert::to_string(vCanEnableEvent)); 
+    result(Convert::to_string(vCanEnableEvent));
 }
 
 /* 获取Metadata配置 */
@@ -938,5 +1077,15 @@ void Task::System::SetMetadataConfig::handle()
     ::Event::MetadataConfig_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
     int nRet = CEventConfigure::instance()->set_configure(stInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置智能协议（网页"智能协议"页调 AC_SET_METADATA_CONFIG） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_SMART_PROTOCOL;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }

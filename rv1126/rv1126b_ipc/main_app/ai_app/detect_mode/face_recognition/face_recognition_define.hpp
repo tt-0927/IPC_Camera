@@ -9,11 +9,10 @@
 #pragma once
 
 #include <algorithm>
-#include <cstddef>
-#include <memory>
 #include <utility>
 #include <vector>
 
+#include "algorithm_define.hpp"     /* FrameContext_S, CloseupSource_S */
 #include "common_process.h"          /* pointScaleUp, fillRGBToCenter */
 #include "face_detect_model.hpp"    /* FaceDetectedTarget_S, cv::Mat */
 
@@ -58,40 +57,6 @@ inline bool cropFaceForModel(const cv::Mat &stRgbImage,
     stFaceImage = cv::Mat(nHeight, nWidth, CV_8UC3, cv::Scalar(0, 0, 0));
     return fillRGBToCenter(stRgbImage, stFaceRoi, stFaceImage);
 }
-
-/**
- * @brief 当前检测帧对应的高分辨率特写源
- */
-struct CloseupSource_S
-{
-    bool isValid() const
-    {
-        return pNv12 &&
-               nDataSize > 0 &&
-               nWidth > 0 &&
-               nHeight > 0 &&
-               nVirWidth > 0 &&
-               nVirHeight > 0;
-    }
-
-    std::shared_ptr<char[]> pNv12;    /* NV12帧数据 */
-    std::size_t nDataSize = 0;        /* 数据长度 */
-    int nWidth = 0;                   /* 可见宽 */
-    int nHeight = 0;                  /* 可见高 */
-    int nVirWidth = 0;                /* 虚拟宽 */
-    int nVirHeight = 0;               /* 虚拟高 */
-};
-
-/**
- * @brief 单帧人脸识别上下文，封装通道、时间戳与算法输入图像
- */
-struct FrameContext_S
-{
-    int nChannelId = 0;               /* 通道号 */
-    long long llTimestamp = 0;        /* 毫秒时间戳 */
-    cv::Mat matPanoramaImage;         /* RGB全景大图，算法输入 */
-    CloseupSource_S stCloseupSource;  /* 同步高分辨率特写源 */
-};
 
 /**
  * @brief 单帧检测上下文：帧源信息与基础管线结果（检测+质量），

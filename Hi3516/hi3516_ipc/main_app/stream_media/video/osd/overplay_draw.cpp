@@ -2,8 +2,8 @@
  * @FilePath     : overplay_draw.cpp
  * @Author       : huangjunda
  * @Date         : 2025-05-27 14:12:40
- * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-30 15:14:08
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-11-23 10:40:34
  * @Description  : OSD覆盖
  */
 
@@ -226,6 +226,8 @@ constexpr int EXHIBITION_PANEL_BASE_HEIGHT = 620;
 constexpr int EXHIBITION_PANEL_FONT_SIZE = 24;
 /* 多行文本额外行间距 */
 constexpr int MULTI_LINE_SPACING = 8;
+/* 文本画布在实测文本尺寸基础上预留的边界像素，避免字形边缘被裁 */
+constexpr int OSD_TEXT_RGN_PADDING_PX = 4;
 
 /**
  * @brief   : 判断句柄是否属于展会面板专用 RGN
@@ -1011,6 +1013,61 @@ bool get_text_render_size(const char *pText, int nFontSize, int &nTextWidth, int
 
     return true;
 }
+
+/**
+ * @brief   : OSD 自适应画布尺寸
+ * @note    : 画布以字库实测文本尺寸贴合，宽度 16 字节对齐、高度 2 字节对齐
+ */
+typedef struct TextFitSize
+{
+    uint32_t unWidth;  /* 画布宽度（16 字节对齐） */
+    uint32_t unHeight; /* 画布高度（2 字节对齐） */
+} TextFitSize_S;
+
+/**
+ * @brief   : 按字库实测文本尺寸计算 RGN 画布宽高
+ * @param    {std::string} strText：文本内容，可含换行符
+ * @param    {int} nFontSize：实际字号，已按码流分辨率自适应缩放
+ * @param    {int} nActualWidth：画面实际宽度
+ * @param    {int} nActualHeight：画面实际高度
+ * @param    {TextFitSize_S &} stFitSize：输出画布宽高
+ * @return   {bool} true：测量成功；false：测量失败，调用方须回退估算公式
+ * @note    : 字符数乘以字号的估算宽度约为实测文本宽度的两倍，画布偏大时贴边
+ *            OSD 会在文字与画面边缘之间残留整块无文字的空白，故自适应画布改为
+ *            以实测文本尺寸贴合；画布宽度必须 16 字节对齐，否则贴图可能出现
+ *            斜向拉伸/错行
+ * @note    : 文字非空时 get_text_block_render_size 恒返回 true，字库未就绪的情况下
+ *            该函数返回的实测宽度为 0；此时贴合结果会退化成 16px 最小画布，故这里
+ *            额外要求宽度有效，测量不到宽度的场景一律判为失败
+ */
+static bool get_text_fit_rgn_size(const std::string &strText,
+                                  int nFontSize,
+                                  int nActualWidth,
+                                  int nActualHeight,
+                                  TextFitSize_S &stFitSize)
+{
+    stFitSize.unWidth = 0;
+    stFitSize.unHeight = 0;
+    if (strText.empty() || nFontSize <= 0 || nActualWidth <= 0 || nActualHeight <= 0)
+    {
+        return false;
+    }
+
+    int nTextWidth = 0;
+    int nTextHeight = 0;
+    if (!get_text_block_render_size(strText.c_str(), nFontSize, nTextWidth, nTextHeight) || (nTextWidth <= 0))
+    {
+        return false;
+    }
+
+    int nFitWidth = ALIGN_UP(nTextWidth + OSD_TEXT_RGN_PADDING_PX, 16);
+    int nFitHeight = ALIGN_UP(nTextHeight + OSD_TEXT_RGN_PADDING_PX, OT_RGN_ALIGN);
+
+    stFitSize.unWidth = static_cast<uint32_t>(clamp_rgn_size(nFitWidth, nActualWidth, 16));
+    stFitSize.unHeight = static_cast<uint32_t>(clamp_rgn_size(nFitHeight, nActualHeight, OT_RGN_ALIGN));
+
+    return (stFitSize.unWidth > 0 && stFitSize.unHeight > 0);
+}
 }
 
 COverplayDraw::COverplayDraw()
@@ -1040,6 +1097,34 @@ IpcRet_E COverplayDraw::init()
     {
         return ERR_PARAM_NULL;
     }
+
+    /* 字库/SDL必须在创建RGN之前就绪：自适应画布尺寸取自实测文本宽度，后端未就绪时
+     * 测量失败，区域会先按最小画布建出来，首帧绘制时才改宽高；在线VENC通道上改尺寸
+     * 走 detach→set_attr→attach，失败时本地尺寸已更新而驱动画布仍是旧的小尺寸，
+     * 随后的整幅贴图即越界写（详见 mppRgn_loadPicture 的无校验 memcpy） */
+#if defined(IPC_OSD_FONT_BACKEND_DOTFONT)
+    /* 打开OSD点阵字库（mmap映射，进程内只读共享）：16px 必选，32px 可选（缺失降级单档） */
+    if (NULL == g_pstOsdDotFont16 && dotfont_open_mmap(&g_pstOsdDotFont16, ITC_DOTFONT_FILE) != 0)
+    {
+        dlog_error("OSD点阵字库打开失败: %s", ITC_DOTFONT_FILE);
+        return ERR;
+    }
+    if (NULL == g_pstOsdDotFont32)
+    {
+        if (dotfont_open_mmap(&g_pstOsdDotFont32, ITC_DOTFONT_LARGE_FILE) != 0)
+        {
+            dlog_warn("大字号点阵字库不可用, 降级16px展开: %s", ITC_DOTFONT_LARGE_FILE);
+            g_pstOsdDotFont32 = NULL;
+        }
+    }
+#else
+    /* 初始化SDL工具类 */
+    if (CSDLUtils::instance()->init() != 0)
+    {
+        dlog_error("SDL工具类初始化失败");
+        return ERR;
+    }
+#endif
 
     /* 一个osd模板需要根据venc通道数 主码流、子码流 创建对应数量的rgn */
     for (size_t i = 0; i < vecOverplayInfo.size() * VENC_CHN_JPEG; i++)
@@ -1100,30 +1185,6 @@ IpcRet_E COverplayDraw::init()
 
     /* 初始化抓拍叠加信息RGN */
     init_capture_overplay();
-
-#if defined(IPC_OSD_FONT_BACKEND_DOTFONT)
-    /* 打开OSD点阵字库（mmap映射，进程内只读共享）：16px 必选，32px 可选（缺失降级单档） */
-    if (NULL == g_pstOsdDotFont16 && dotfont_open_mmap(&g_pstOsdDotFont16, ITC_DOTFONT_FILE) != 0)
-    {
-        dlog_error("OSD点阵字库打开失败: %s", ITC_DOTFONT_FILE);
-        return ERR;
-    }
-    if (NULL == g_pstOsdDotFont32)
-    {
-        if (dotfont_open_mmap(&g_pstOsdDotFont32, ITC_DOTFONT_LARGE_FILE) != 0)
-        {
-            dlog_warn("大字号点阵字库不可用, 降级16px展开: %s", ITC_DOTFONT_LARGE_FILE);
-            g_pstOsdDotFont32 = NULL;
-        }
-    }
-#else
-    /* 初始化SDL工具类 */
-    if (CSDLUtils::instance()->init() != 0)
-    {
-        dlog_error("SDL工具类初始化失败");
-        return ERR;
-    }
-#endif
 
     /* 开始rgn线程 */
     start();
@@ -1489,23 +1550,43 @@ HiRgnNeedParam_S COverplayDraw::set_rgn(Osd::OverplayInfo_S stuOverplayInfo,
         }
         else
         {
-            /* 模板尺寸需要根据模板内容等参数进行公式计算 */
-            if (unHandle >= OT_RGN_VENC_MAX_OVERLAY_NUM * VENC_CHN_JPEG || stuOverplayInfo.stuOverplay.nWidth <= 0)
+            /* 人脸抓拍叠加信息的画布宽高按字符数估算，与网页 OSD 的计算口径不同 */
+            const bool bIsCaptureHandle = (unHandle >= OT_RGN_VENC_MAX_OVERLAY_NUM * VENC_CHN_JPEG);
+
+            TextFitSize_S stFitSize = { 0, 0 };
+            bool bFitByText = false;
+            /* 网页/SDK 未指定画布宽(nWidth<=0)时按字库实测文本尺寸贴合画布 */
+            if (!bIsCaptureHandle && stuOverplayInfo.stuOverplay.nWidth <= 0)
             {
-                // note 人脸抓拍叠加信息与网页OSD功能计算宽度方式有区别，人脸抓拍使用此方式
-                stuRgnNeedParam.unWidth = calculate_template_width(static_cast<int>(strInfo.length()),
-                                                                   stuOverplayInfo.stuOverplay.nFontSize,
-                                                                   nActualWidth,
-                                                                   nReferenceWidth);
+                const int nActualFontSize =
+                    calculate_text_size(stuOverplayInfo.stuOverplay.nFontSize, nActualWidth, nReferenceWidth);
+                bFitByText = get_text_fit_rgn_size(strInfo, nActualFontSize, nActualWidth, nActualHeight, stFitSize);
+            }
+
+            if (bFitByText)
+            {
+                stuRgnNeedParam.unWidth = stFitSize.unWidth;
+                stuRgnNeedParam.unHeight = stFitSize.unHeight;
             }
             else
             {
-                stuRgnNeedParam.unWidth = calculate_template_width(stuOverplayInfo.stuOverplay.nWidth, nActualWidth, nReferenceWidth);
-            }
-            stuRgnNeedParam.unHeight = calculate_template_height(stuOverplayInfo.stuOverplay.nFontSize, nActualHeight, nReferenceHeight);
-            if (0 == stuRgnNeedParam.unWidth)
-            {
-                stuRgnNeedParam.unWidth = stuRgnNeedParam.unHeight;
+                /* 模板尺寸需要根据模板内容等参数进行公式计算 */
+                if (bIsCaptureHandle || stuOverplayInfo.stuOverplay.nWidth <= 0)
+                {
+                    stuRgnNeedParam.unWidth = calculate_template_width(static_cast<int>(strInfo.length()),
+                                                                       stuOverplayInfo.stuOverplay.nFontSize,
+                                                                       nActualWidth,
+                                                                       nReferenceWidth);
+                }
+                else
+                {
+                    stuRgnNeedParam.unWidth = calculate_template_width(stuOverplayInfo.stuOverplay.nWidth, nActualWidth, nReferenceWidth);
+                }
+                stuRgnNeedParam.unHeight = calculate_template_height(stuOverplayInfo.stuOverplay.nFontSize, nActualHeight, nReferenceHeight);
+                if (0 == stuRgnNeedParam.unWidth)
+                {
+                    stuRgnNeedParam.unWidth = stuRgnNeedParam.unHeight;
+                }
             }
         }
     }
@@ -1850,7 +1931,10 @@ void COverplayDraw::osd_flicker()
             {
                 continue;
             }
-            if (m_pVecRgns.at(i)->bIsShow && m_pVecRgns.at(i)->bIsFlicker)
+            /* 不能用 bIsShow 判断：showOrHide 会把实际显隐回写进 bIsShow，
+             * 偶数秒隐藏后该字段恒为 false，闪烁会被永久跳过。
+             * 按“已挂载 + 闪烁开关”判断，才能每秒持续翻转。 */
+            if (m_pVecRgns.at(i)->bIsAttached && m_pVecRgns.at(i)->bIsFlicker)
             {
                 /* 奇数显示, 偶数隐藏 */
                 if (m_pVecRgns.at(i)->mppRgn_showOrHide(m_pVecRgns.at(i), (td_bool) ((stuNowTime % 2) ? true : false)))
@@ -2478,27 +2562,63 @@ void COverplayDraw::draw_text(HiRgn_S *pHandle, Osd::OverplayInfo_S stuOverplayI
                                     static_cast<uint8_t>(pHandle->unBgColor & 0xFF),
                                     static_cast<uint8_t>(pHandle->unBgAlpha) };
 
-    int nTextWidth = 0;
-    int nTextHeight = 0;
-    /* 是否因为文本越界而触发了区域扩容 */
-    bool bNeedResize = false;
-    if (get_text_block_render_size(pText, pHandle->unFontSize, nTextWidth, nTextHeight))
+    /*
+     * 区域尺寸与起点需要与当前文本保持一致：
+     * 网页/SDK 自适应 OSD 的画布随文本内容双向贴合，画布比文字宽时右侧会残留
+     * 无文字的空白、比文字窄时会裁字；其余类型沿用"仅扩容"策略。
+     * 时间 OSD 的属性只在尺寸/起点确实变化时下发，避免秒级刷新反复重建
+     * overlay 属性引起闪动。
+     */
+    bool bUpdateRgn = false;
+    if (pHandle->unHandle < OT_RGN_VENC_MAX_OVERLAY_NUM * VENC_CHN_JPEG)
     {
-        /* 预留少量边界 */
-        const int nPadding = 4;
-        nTextWidth += nPadding;
-        nTextHeight += nPadding;
-
-        if (nTextWidth > static_cast<int>(pHandle->unWidth) || nTextHeight > static_cast<int>(pHandle->unHeight))
+        HiRgnNeedParam_S stuFitParam = set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle);
+        bUpdateRgn = (stuFitParam.unWidth != pHandle->unWidth || stuFitParam.unHeight != pHandle->unHeight ||
+                      stuFitParam.unStartX != pHandle->unStartX || stuFitParam.unStartY != pHandle->unStartY);
+        if (bUpdateRgn && pHandle->mppRgn_update(pHandle, stuFitParam))
         {
-            int nNeedWidth = std::max(nTextWidth, static_cast<int>(pHandle->unWidth));
-            int nNeedHeight = std::max(nTextHeight, static_cast<int>(pHandle->unHeight));
-            if (pHandle->mppRgn_update(pHandle, set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle, nNeedWidth, nNeedHeight)))
-            {
-                dlog_error("动态调整RGN宽高失败");
-            }
-            bNeedResize = true;
+            dlog_error("同步RGN宽高失败");
         }
+
+        /*
+         * 非时间元素（通道名称、自定义文本等）的位置/尺寸变更只由 osd_show_others
+         * 更新到本地句柄，驱动侧仍依赖这里下发，故沿用原有"每次都同步"的行为；
+         * 时间元素的属性由 osd_show_time 在配置变更轮次下发，这里仅在尺寸/起点确实
+         * 变化时补发。
+         */
+        bUpdateRgn = bUpdateRgn || (Osd::ElementType_E::ELEMENT_TYPE_TIME != stuOverplayInfo.stuOverplay.enElementType);
+    }
+    else
+    {
+        int nTextWidth = 0;
+        int nTextHeight = 0;
+        /* 是否因为文本越界而触发了区域扩容 */
+        bool bNeedResize = false;
+        if (get_text_block_render_size(pText, pHandle->unFontSize, nTextWidth, nTextHeight))
+        {
+            /* 预留少量边界 */
+            nTextWidth += OSD_TEXT_RGN_PADDING_PX;
+            nTextHeight += OSD_TEXT_RGN_PADDING_PX;
+
+            if (nTextWidth > static_cast<int>(pHandle->unWidth) || nTextHeight > static_cast<int>(pHandle->unHeight))
+            {
+                int nNeedWidth = std::max(nTextWidth, static_cast<int>(pHandle->unWidth));
+                int nNeedHeight = std::max(nTextHeight, static_cast<int>(pHandle->unHeight));
+                if (pHandle->mppRgn_update(pHandle, set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle, nNeedWidth, nNeedHeight)))
+                {
+                    dlog_error("动态调整RGN宽高失败");
+                }
+                bNeedResize = true;
+            }
+        }
+
+        /*
+         * 时间 OSD 每秒都会刷新文本。
+         * 未发生配置变更时，如果仍然在这里重复 changeRect，会触发底层 overlay 属性重建，
+         * 进而放大时间区域的偶发闪动。因此时间元素只在扩容时才同步尺寸与位置；
+         * 其他 overlay 保持原有行为，避免影响现有业务逻辑。
+         */
+        bUpdateRgn = bNeedResize || stuOverplayInfo.stuOverplay.enElementType != Osd::ElementType_E::ELEMENT_TYPE_TIME;
     }
 
     /* 创建画布（宽高 2 字节对齐，实心背景整块铺色，透明背景全 0） */
@@ -2535,13 +2655,7 @@ void COverplayDraw::draw_text(HiRgn_S *pHandle, Osd::OverplayInfo_S stuOverplayI
         }
     }
 
-    /*
-     * 时间 OSD 每秒都会刷新文本。
-     * 未发生配置变更时，如果仍然在这里重复 changeRect，会触发底层 overlay 属性重建，
-     * 进而放大时间区域的偶发闪动。因此时间元素只在扩容时才同步尺寸与位置；
-     * 其他 overlay 保持原有行为，避免影响现有业务逻辑。
-     */
-    if (bNeedResize || stuOverplayInfo.stuOverplay.enElementType != Osd::ElementType_E::ELEMENT_TYPE_TIME)
+    if (bUpdateRgn)
     {
         /* 改变rgn尺寸 */
         pHandle->mppRgn_changeRect(pHandle, pHandle->unWidth, pHandle->unHeight);
@@ -2585,27 +2699,63 @@ void COverplayDraw::draw_text(HiRgn_S *pHandle, Osd::OverplayInfo_S stuOverplayI
                                        static_cast<uint8_t>(pHandle->unBgColor & 0xFF),
                                        static_cast<uint8_t>(pHandle->unBgAlpha) };
 
-    int nTextWidth = 0;
-    int nTextHeight = 0;
-    /* 是否因为文本越界而触发了区域扩容 */
-    bool bNeedResize = false;
-    if (get_text_block_render_size(pText, pHandle->unFontSize, nTextWidth, nTextHeight))
+    /*
+     * 区域尺寸与起点需要与当前文本保持一致：
+     * 网页/SDK 自适应 OSD 的画布随文本内容双向贴合，画布比文字宽时右侧会残留
+     * 无文字的空白、比文字窄时会裁字；其余类型沿用"仅扩容"策略。
+     * 时间 OSD 的属性只在尺寸/起点确实变化时下发，避免秒级刷新反复重建
+     * overlay 属性引起闪动。
+     */
+    bool bUpdateRgn = false;
+    if (pHandle->unHandle < OT_RGN_VENC_MAX_OVERLAY_NUM * VENC_CHN_JPEG)
     {
-        /* 预留少量边界，避免抗锯齿边缘被裁掉 */
-        const int nPadding = 4;
-        nTextWidth += nPadding;
-        nTextHeight += nPadding;
-
-        if (nTextWidth > static_cast<int>(pHandle->unWidth) || nTextHeight > static_cast<int>(pHandle->unHeight))
+        HiRgnNeedParam_S stuFitParam = set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle);
+        bUpdateRgn = (stuFitParam.unWidth != pHandle->unWidth || stuFitParam.unHeight != pHandle->unHeight ||
+                      stuFitParam.unStartX != pHandle->unStartX || stuFitParam.unStartY != pHandle->unStartY);
+        if (bUpdateRgn && pHandle->mppRgn_update(pHandle, stuFitParam))
         {
-            int nNeedWidth = std::max(nTextWidth, static_cast<int>(pHandle->unWidth));
-            int nNeedHeight = std::max(nTextHeight, static_cast<int>(pHandle->unHeight));
-            if (pHandle->mppRgn_update(pHandle, set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle, nNeedWidth, nNeedHeight)))
-            {
-                dlog_error("动态调整RGN宽高失败");
-            }
-            bNeedResize = true;
+            dlog_error("同步RGN宽高失败");
         }
+
+        /*
+         * 非时间元素（通道名称、自定义文本等）的位置/尺寸变更只由 osd_show_others
+         * 更新到本地句柄，驱动侧仍依赖这里下发，故沿用原有"每次都同步"的行为；
+         * 时间元素的属性由 osd_show_time 在配置变更轮次下发，这里仅在尺寸/起点确实
+         * 变化时补发。
+         */
+        bUpdateRgn = bUpdateRgn || (Osd::ElementType_E::ELEMENT_TYPE_TIME != stuOverplayInfo.stuOverplay.enElementType);
+    }
+    else
+    {
+        int nTextWidth = 0;
+        int nTextHeight = 0;
+        /* 是否因为文本越界而触发了区域扩容 */
+        bool bNeedResize = false;
+        if (get_text_block_render_size(pText, pHandle->unFontSize, nTextWidth, nTextHeight))
+        {
+            /* 预留少量边界，避免抗锯齿边缘被裁掉 */
+            nTextWidth += OSD_TEXT_RGN_PADDING_PX;
+            nTextHeight += OSD_TEXT_RGN_PADDING_PX;
+
+            if (nTextWidth > static_cast<int>(pHandle->unWidth) || nTextHeight > static_cast<int>(pHandle->unHeight))
+            {
+                int nNeedWidth = std::max(nTextWidth, static_cast<int>(pHandle->unWidth));
+                int nNeedHeight = std::max(nTextHeight, static_cast<int>(pHandle->unHeight));
+                if (pHandle->mppRgn_update(pHandle, set_rgn(stuOverplayInfo, pHandle->unChnId, pHandle->unHandle, nNeedWidth, nNeedHeight)))
+                {
+                    dlog_error("动态调整RGN宽高失败");
+                }
+                bNeedResize = true;
+            }
+        }
+
+        /*
+         * 时间 OSD 每秒都会刷新文本。
+         * 未发生配置变更时，如果仍然在这里重复 changeRect，会触发底层 overlay 属性重建，
+         * 进而放大时间区域的偶发闪动。因此时间元素只在扩容时才同步尺寸与位置；
+         * 其他 overlay 保持原有行为，避免影响现有业务逻辑。
+         */
+        bUpdateRgn = bNeedResize || stuOverplayInfo.stuOverplay.enElementType != Osd::ElementType_E::ELEMENT_TYPE_TIME;
     }
 
     /* 创建表面 */
@@ -2634,13 +2784,7 @@ void COverplayDraw::draw_text(HiRgn_S *pHandle, Osd::OverplayInfo_S stuOverplayI
         return;
     }
 
-    /*
-     * 时间 OSD 每秒都会刷新文本。
-     * 未发生配置变更时，如果仍然在这里重复 changeRect，会触发底层 overlay 属性重建，
-     * 进而放大时间区域的偶发闪动。因此时间元素只在扩容时才同步尺寸与位置；
-     * 其他 overlay 保持原有行为，避免影响现有业务逻辑。
-     */
-    if (bNeedResize || stuOverplayInfo.stuOverplay.enElementType != Osd::ElementType_E::ELEMENT_TYPE_TIME)
+    if (bUpdateRgn)
     {
         /* 改变rgn尺寸 */
         pHandle->mppRgn_changeRect(pHandle, pHandle->unWidth, pHandle->unHeight);

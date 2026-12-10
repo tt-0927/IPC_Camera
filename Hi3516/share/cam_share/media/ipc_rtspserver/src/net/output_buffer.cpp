@@ -109,7 +109,10 @@ bool OutputBuffer::AppendWithinLimit(const void *data, std::size_t size, std::si
 
     if (now_ms != 0)
     {
-        PushMark(MediaMark{ appended_total_, now_ms });
+        MediaMark mark;
+        mark.at_total = appended_total_;
+        mark.time_ms = now_ms;
+        PushMark(mark);
     }
 
     if (used_ > high_water_)

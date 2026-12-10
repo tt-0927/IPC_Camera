@@ -13,3 +13,7 @@ core
 nohup.out
 output/*
 .vscode/*
+
+# makepackage 构建产物（mkpack 交付至 ipc_platform/build/pack/）
+makepackage/mkpack
+makepackage/*.o

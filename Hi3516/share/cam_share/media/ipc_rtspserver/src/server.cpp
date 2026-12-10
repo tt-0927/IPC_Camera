@@ -3,13 +3,14 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-09-10 18:49:34
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-16 11:35:00
+ * @LastEditTime : 2026-10-30 14:19:53
  * @Description  : 库内实现：ServerImpl 与对外 Server 门面
  */
 
 #include "ipc_rtsp/server.h"
 
 #include "ipc_rtsp_build_info.h"
+#include "auth/digest.h"
 #include "media/annexb_scanner.h"
 #include "net/connection.h"
 #include "server_impl.h"
@@ -155,6 +156,11 @@ FrameInfo AnalyzeFrame(Codec codec, const std::uint8_t *data, std::size_t size, 
                size,
                [&](const NalRange &nal)
                {
+                   if (info.nal_count < info.nals.size())
+                   {
+                       info.nals[info.nal_count] = nal;
+                   }
+                   ++info.nal_count;
                    if (IsKeyNal(nal.type))
                    {
                        info.has_key_nal = true;
@@ -169,6 +175,7 @@ FrameInfo AnalyzeFrame(Codec codec, const std::uint8_t *data, std::size_t size, 
                    }
                    return true;
                });
+    info.nals_complete = info.nal_count <= info.nals.size();
     return info;
 }
 
@@ -209,6 +216,12 @@ Result ServerImpl::Configure(const ServerConfig &config, const std::vector<Strea
     {
         IPC_RTSP_LOGE(kTag, "码流配置非法 status:%s", StatusToString(valid.code));
         return valid;
+    }
+    if (!ValidAuthPolicy(config.auth.mode, config.auth.algorithm) || config.auth.realm.empty() || config.auth.realm.size() > 256 ||
+        config.auth.realm.find_first_of("\r\n\"\\") != std::string::npos || config.auth.user.size() > 1024 ||
+        config.auth.password.size() > 1024)
+    {
+        return Result::Fail(Status::InvalidArgument);
     }
     /* 时长制背压的参数合法性：0 或倒挂会让所有客户端立即拥塞/断开。 */
     const BackpressureConfig &bp = config.backpressure;
@@ -956,7 +969,7 @@ Result ServerImpl::PushVideoShared(StreamId id, const SharedVideoFrame &frame, c
     }
 
     stream_hub->NotePushed(frame.size);
-    if (!mailbox_.PushVideo(SharedVideoFrame{ frame.data, frame.size }, meta, id))
+    if (!mailbox_.PushVideo(SharedVideoFrame(frame), meta, id))
     {
         /* 邮箱满：丢帧而不是阻塞生产者。 */
         counters_.ingest_dropped.fetch_add(1, std::memory_order_relaxed);
@@ -1018,7 +1031,10 @@ Result ServerImpl::PushVideoView(StreamId id, const VideoFrameView &frame)
     meta.has_pts = frame.has_pts;
     meta.key = frame.key;
 
-    if (!mailbox_.PushVideo(SharedVideoFrame{ std::move(buffer), frame.size }, meta, id))
+    SharedVideoFrame shared;
+    shared.data = std::move(buffer);
+    shared.size = frame.size;
+    if (!mailbox_.PushVideo(std::move(shared), meta, id))
     {
         counters_.ingest_dropped.fetch_add(1, std::memory_order_relaxed);
         stream_hub->NoteDropped(frame.key);
@@ -1113,22 +1129,47 @@ void ServerImpl::DrainMedia()
         stream_hub->OnAudioFrame(pending);
     }
 
-    /* 补发挂起的 DESCRIBE（参数集可能刚到达）。 */
-    for (auto &entry : connections_)
+    /* 补发挂起的 DESCRIBE（参数集可能刚到达）。fd 快照后逐个查找调用：
+     * 发送失败会同步 Close 并从 connections_ 摘除条目，直接遍历会在迭代器
+     * 自增时读到已释放的树节点（use-after-free）。 */
+    std::vector<int> fds;
+    fds.reserve(connections_.size());
+    for (const auto &entry : connections_)
     {
         if (entry.second && entry.second->has_pending_describe())
         {
-            (void) entry.second->TryServePendingDescribe();
+            fds.push_back(entry.first);
         }
     }
+    for (const int fd : fds)
+    {
+        const auto it = connections_.find(fd);
+        if (it == connections_.end() || it->second == nullptr)
+        {
+            continue;
+        }
+        (void) it->second->TryServePendingDescribe();
+    }
 
-    /* 推送媒体。 */
-    for (auto &entry : connections_)
+    /* 推送媒体。同样 fd 快照：FlushMedia 的拥塞超时和写失败路径会同步
+     * Close；本轮前面连接的处理也可能连带关闭后面的连接，find 不到即跳过。 */
+    fds.clear();
+    fds.reserve(connections_.size());
+    for (const auto &entry : connections_)
     {
         if (entry.second && !entry.second->closing())
         {
-            entry.second->FlushMedia();
+            fds.push_back(entry.first);
         }
+    }
+    for (const int fd : fds)
+    {
+        const auto it = connections_.find(fd);
+        if (it == connections_.end() || it->second == nullptr || it->second->closing())
+        {
+            continue;
+        }
+        it->second->FlushMedia();
     }
 }
 
@@ -1177,7 +1218,7 @@ Result ServerImpl::ExecuteControl(std::function<Result()> task)
 
     auto completion = std::make_shared<Completion>();
     loop_.Post(
-        [this, generation, task = std::move(task), completion]() mutable
+        [this, generation, task, completion]() mutable
         {
             bool allowed = false;
             {
@@ -1214,28 +1255,81 @@ Result ServerImpl::ExecuteControl(std::function<Result()> task)
 
 Result ServerImpl::UpdateCredential(const std::string &user, const std::string &password)
 {
+    if (user.size() > 1024 || password.size() > 1024)
+    {
+        return Result::Fail(Status::InvalidArgument);
+    }
     return ExecuteControl(
         [this, user, password]()
         {
-            std::lock_guard<std::mutex> lock(config_mutex_);
-            config_.auth.user = user;
-            config_.auth.password = password;
+            bool credential_changed = false;
+            {
+                std::lock_guard<std::mutex> lock(config_mutex_);
+                credential_changed = config_.auth.user != user || config_.auth.password != password;
+                config_.auth.user = user;
+                config_.auth.password = password;
+            }
+
+            /*
+             * 凭据变更后，旧凭据认证成功的连接立即失效（NIST SP 800-63B §5.2：
+             * 密码变更应使既有会话失效并要求重新认证）。未认证连接不断开——
+             * 其下一次认证自然按新凭据校验。相同凭据重复调用不触发断开。
+             */
+            if (!credential_changed || !config_.auth.disconnect_on_credential_change)
+            {
+                return Result::Ok();
+            }
+
+            /* fd 快照后逐个关闭，Close 会即时摘除连接，不能边遍历边改 connections_。 */
+            std::vector<int> fds;
+            fds.reserve(connections_.size());
+            for (const auto &entry : connections_)
+            {
+                if (entry.second && entry.second->authenticated())
+                {
+                    fds.push_back(entry.first);
+                }
+            }
+            for (const int fd : fds)
+            {
+                const auto it = connections_.find(fd);
+                if (it != connections_.end() && it->second)
+                {
+                    it->second->Close(DisconnectReason::CredentialChanged);
+                }
+            }
+
+            IPC_RTSP_LOGI(kTag, "凭据变更断开已认证连接 数量:%zu", fds.size());
             return Result::Ok();
         });
 }
 
 Result ServerImpl::UpdateDigestAlgorithm(DigestAlgorithm algorithm)
 {
-    if (algorithm != DigestAlgorithm::Md5)
+    if (!ValidAuthPolicy(AuthMode::Digest, algorithm))
     {
-        /* SHA-256 属后续兼容项：这里显式降级并告警，不静默改变行为。 */
-        IPC_RTSP_LOGW(kTag, "Digest 算法暂只支持 MD5，配置被降级");
+        return Result::Fail(Status::InvalidArgument);
     }
     return ExecuteControl(
-        [this]()
+        [this, algorithm]()
         {
-            std::lock_guard<std::mutex> lock(config_mutex_);
-            config_.auth.algorithm = DigestAlgorithm::Md5;
+            {
+                std::lock_guard<std::mutex> lock(config_mutex_);
+                if (config_.auth.algorithm == algorithm)
+                    return Result::Ok();
+                config_.auth.algorithm = algorithm;
+            }
+            // 算法收紧后旧会话必须失效；Close 会删除 connections_ 中的元素。
+            std::vector<int> fds;
+            fds.reserve(connections_.size());
+            for (const auto &entry : connections_)
+                fds.push_back(entry.first);
+            for (const int fd : fds)
+            {
+                const auto it = connections_.find(fd);
+                if (it != connections_.end() && it->second)
+                    it->second->Close(DisconnectReason::AuthPolicyChanged);
+            }
             return Result::Ok();
         });
 }
@@ -1286,7 +1380,7 @@ Result ServerImpl::UpdateStreamConfig(const std::vector<StreamConfig> &streams)
 void ServerImpl::SetIdrRequestCallback(std::function<void(StreamId)> callback)
 {
     const Result result = ExecuteControl(
-        [this, callback = std::move(callback)]() mutable
+        [this, callback]() mutable
         {
             idr_callback_ = std::move(callback);
             return Result::Ok();

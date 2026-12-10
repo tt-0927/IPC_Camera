@@ -272,7 +272,7 @@ static int svpLd_sendFrame(HiLd_S *pHandle, ot_video_frame_info *pFrameInfo)
     if (pFrameInfo->video_frame.width != pHandle->stNeedParam.u32Width ||
         pFrameInfo->video_frame.height != pHandle->stNeedParam.u32Height)
     {
-        mpi_ld_log("帧大小不匹配：期望 %dx%d,实际 %dx%d\n",
+        mpi_ld_log("帧大小不匹配：期望 %dx%d,实际 %dx%d",
                    pHandle->stNeedParam.u32Width,
                    pHandle->stNeedParam.u32Height,
                    pFrameInfo->video_frame.width,
@@ -426,7 +426,6 @@ static void svpLd_printResult(HiLd_S *pHandle)
                        pHandle->stResults[i].u64S1);
         }
     }
-    printf("\n");
 }
 
 HiLd_S *svpLd_alloc(HiLdNeedParam_S stNeedParam)

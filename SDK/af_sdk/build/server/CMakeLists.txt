@@ -33,6 +33,40 @@ file(GLOB_RECURSE LIB_SRC
     "${SDK_SHARE_PATH}/*.cpp"
 )
 
+# ===================== 群/部门裁剪控制（不传参数 = 全量编译，零影响） =====================
+# 用法：
+#   默认全量：     ./build.sh all_64
+#   只编指定群：   ./build.sh all_64 -DSDK_BG_GROUPS=BG6_ZHSJ
+#   群内选部门：   ./build.sh all_64 -DSDK_BG_GROUPS=BG6_ZHSJ -DSDK_BG_BUSTYPES=BU_SJCL,BU_SJGZ
+# 说明：SDK_CUT_DEFS 为空时（默认）完全不改变编译行为
+#       目录排除仅作用于 sdk_server/sdk_client 的 src 业务树；
+#       sdk_share 公共转换层（含各部门 Convert）永不裁剪，Common 业务依赖它
+set(SDK_CUT_DEFS "")
+if(DEFINED SDK_BG_GROUPS)
+    string(REPLACE "," ";" SDK_BG_GROUPS_LIST "${SDK_BG_GROUPS}")
+    if(NOT "BG6_ZHSJ" IN_LIST SDK_BG_GROUPS_LIST)
+        # 群级排除：仅剔除 src 业务目录（sdk_share 不裁）；同时下发群宏 + 全部部门宏
+        # （Common 代码守卫按部门宏生效，防止被裁域的实现被引用导致链接缺符号）
+        list(FILTER LIB_SRC EXCLUDE REGEX "/src/.*BG6_ZHSJ/")
+        list(APPEND SDK_CUT_DEFS BG6_ZHSJ_EXCLUDE BU_SJGZ_EXCLUDE BU_SJCL_EXCLUDE BU_SJLB_EXCLUDE BU_SJPT_EXCLUDE)
+        message(STATUS "[裁剪] 排除群 BG6_ZHSJ（src 目录 + 群/部门宏）")
+    elseif(DEFINED SDK_BG_BUSTYPES)
+        # 群内部门级排除：未列出部门的 src 目录不进编译列表 + 下发部门宏（sdk_share 不裁）
+        string(REPLACE "," ";" SDK_BG_BUSTYPES_LIST "${SDK_BG_BUSTYPES}")
+        foreach(BU_NAME SJGZ SJCL SJLB SJPT)
+            if(NOT "BU_${BU_NAME}" IN_LIST SDK_BG_BUSTYPES_LIST)
+                list(FILTER LIB_SRC EXCLUDE REGEX "/src/.*BG6_ZHSJ/BU_${BU_NAME}/")
+                list(APPEND SDK_CUT_DEFS BU_${BU_NAME}_EXCLUDE)
+                message(STATUS "[裁剪] 排除部门 BU_${BU_NAME}（src 目录+宏）")
+            endif()
+        endforeach()
+    endif()
+    if(SDK_CUT_DEFS)
+        message(STATUS "[裁剪] 编译宏: ${SDK_CUT_DEFS}")
+    endif()
+endif()
+# ===================== 裁剪控制结束 =====================
+
 file(GLOB_RECURSE LIB_INCLUDE_TMP
     LIST_DIRECTORIES true  
     "${SDK_SERVER_PATH}/*" 
@@ -70,6 +104,11 @@ target_compile_definitions(${LIB_NAME}-shared
     PUBLIC LINUX
     PUBLIC NET_SDK_SERVER_API
 )
+# 裁剪宏（默认空；不传参数时本块不执行，零影响）
+if(SDK_CUT_DEFS)
+    target_compile_definitions(${LIB_NAME}-static PRIVATE ${SDK_CUT_DEFS})
+    target_compile_definitions(${LIB_NAME}-shared PRIVATE ${SDK_CUT_DEFS})
+endif()
 # 添加头文件目录
 target_include_directories(${LIB_NAME}-static PUBLIC 
     ${SDK_BUILD_PATH}/include

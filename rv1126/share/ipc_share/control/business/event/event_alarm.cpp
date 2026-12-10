@@ -14,6 +14,7 @@
 
 #include "posix_fs.h"
 #include <vector>
+#include "audio_wav_check.h"
 #include "event_alarm.h"
 #include "event_configure.h"
 #include "system_manage.h"
@@ -31,6 +32,18 @@ static std::mutex g_playMutex;
 /* 自定义音频播放运行标志 */
 static std::atomic<bool> g_playRunning{ false };
 #endif
+
+/**
+ * @brief   : 上传文件名是否可以安全拼接到上传目录
+ * @param    {std::string &} strFileName 上传文件名
+ * @return   {bool} true:合法 false:非法
+ * @note     上传通道对含 '/' 的文件名不加目录前缀，直接拼接会读写到目标目录之外
+ */
+inline bool is_safe_upload_file_name(const std::string &strFileName)
+{
+    return !strFileName.empty() && strFileName.size() < 200 && strFileName.find('/') == std::string::npos &&
+           strFileName.find('\\') == std::string::npos && strFileName.find("..") == std::string::npos;
+}
 
 /**
  * @brief   : 是否支持警报IO
@@ -463,6 +476,13 @@ int CEventAlarm::set_audioAlarmCustom_info(const Alarm::CustomOperation_S &stCus
               stCustomOperation.strName.c_str(),
               stCustomOperation.strFileName.c_str());
 
+    /* 文件名会直接拼进上传目录，先拦掉路径分隔符和上跳，避免读到目标目录之外 */
+    if (!is_safe_upload_file_name(stCustomOperation.strFileName))
+    {
+        dlog_error("自定义音频文件名非法: %s", stCustomOperation.strFileName.c_str());
+        return ERR_PARAM;
+    }
+
     /* 先将文件从上传路径剪切到配置路径 */
     std::string strSourcePath = UPLOAD_PATH + stCustomOperation.strFileName;
     std::string strDestPath = CUSTOM_AUDIO_CONFIG_PATH + stCustomOperation.strFileName;
@@ -472,6 +492,31 @@ int CEventAlarm::set_audioAlarmCustom_info(const Alarm::CustomOperation_S &stCus
     {
         dlog_error("源文件不存在: %s", strSourcePath.c_str());
         return ERR;
+    }
+
+    /*
+     * 报警音频播放链路固定按 16KHz/16bit/单声道读取，格式不符的文件放进去
+     * 只会播成噪音或半截，这里直接删掉并回错误码。
+     */
+    WavCheck_NS::WavCheck_E enWavCheck = WavCheck_NS::check_pcm_wav(strSourcePath, 16000, 1, 16, 512 * 1024);
+    if (enWavCheck != WavCheck_NS::WAV_CHECK_OK)
+    {
+        struct stat stFile;
+        long long nFileSize = (stat(strSourcePath.c_str(), &stFile) == 0) ? static_cast<long long>(stFile.st_size) : -1;
+        dlog_error("自定义音频校验失败: 文件=%s, 大小=%lld字节, 原因=%s, 要求16KHz/16bit/单声道/小于512KB的WAV",
+                   stCustomOperation.strFileName.c_str(),
+                   nFileSize,
+                   WavCheck_NS::to_string(enWavCheck));
+        remove(strSourcePath.c_str());
+        return ERR_FILE_ERR;
+    }
+
+    /* 播放链路只认标准 44 字节头，带附加块的合规文件先规整成标准头再归档 */
+    if (!WavCheck_NS::normalize_pcm_wav(strSourcePath))
+    {
+        dlog_error("自定义音频头规整失败: 文件=%s", stCustomOperation.strFileName.c_str());
+        remove(strSourcePath.c_str());
+        return ERR_FILE_ERR;
     }
 
     /* 确保目标目录存在 */

@@ -116,36 +116,101 @@ static const char* GetAlarmBaseName(INT64 command) {
 static const char* GetAlarmTypeName(UINT32 alarmType)
 {
     switch (alarmType) {
+        /* 0x1000 基础/常规报警 */
         case NET_ALARM_MOTION_DETECT: return "MOTION_DETECT";
         case NET_ALARM_OCCLUSION: return "OCCLUSION";
+        case NET_ALARM_ANOMALY: return "ANOMALY";
+        case NET_ALARM_AUDIO: return "AUDIO";
+        case NET_ALARM_INPUT: return "INPUT";
+        case NET_ALARM_OUTPUT: return "OUTPUT";
+        case NET_ALARM_FLASH: return "FLASH";
+        case NET_ALARM_PIR: return "PIR";
+
+        /* 0x2000 区域/周界规则报警 */
         case NET_ALARM_LINE_CROSSING: return "LINE_CROSSING";
         case NET_ALARM_INTRUSION: return "INTRUSION";
         case NET_ALARM_ENTER_REGION: return "ENTER_REGION";
         case NET_ALARM_LEAVE_REGION: return "LEAVE_REGION";
+        case NET_ALARM_OBJECT_REMOVAL: return "OBJECT_REMOVAL";
+        case NET_ALARM_UNATTENDED_OBJECT: return "UNATTENDED_OBJECT";
+        case NET_ALARM_KEY_AREA_ABNORMAL_STAY: return "KEY_AREA_ABNORMAL_STAY";
+        case NET_ALARM_DANGER_ZONE_STAY: return "DANGER_ZONE_STAY";
+        case NET_ALARM_DANGER_ZONE_APPROACH: return "DANGER_ZONE_APPROACH";
+        case NET_ALARM_KITCHEN_UNRELATED_PERSON: return "KITCHEN_UNRELATED_PERSON";
+        case NET_ALARM_ACCESS_CONTROL_ABNORMAL: return "ACCESS_CONTROL_ABNORMAL";
+
+        /* 0x3000 AI 目标/行为报警 */
         case NET_ALARM_FACE_DETECT: return "FACE_DETECT";
         case NET_ALARM_FACE_CAPTURE: return "FACE_CAPTURE";
-        case NET_ALARM_FACE_COMPARE: return "FACE_COMPARE";
-        case NET_ALARM_LOITERING: return "LOITERING";
-        case NET_ALARM_PARKING_DETECT: return "PARKING_DETECT";
-        case NET_ALARM_UNATTENDED_OBJECT: return "UNATTENDED_OBJECT";
-        case NET_ALARM_OBJECT_REMOVAL: return "OBJECT_REMOVAL";
         case NET_ALARM_CROWD_GATHERING: return "CROWD_GATHERING";
-        case NET_ALARM_SLEEP_ON_DUTY: return "SLEEP_ON_DUTY";
-        case NET_ALARM_HELMET_MISSING: return "HELMET_MISSING";
+        case NET_ALARM_LOITERING: return "LOITERING";
         case NET_ALARM_PERSON_FALL: return "PERSON_FALL";
-        case NET_ALARM_PHONE_USAGE: return "PHONE_USAGE";
+        case NET_ALARM_RUNNING: return "RUNNING";
+        case NET_ALARM_FACE_COMPARE: return "FACE_COMPARE";
+        case NET_ALARM_PARKING_DETECT: return "PARKING_DETECT";
+        case NET_ALARM_SLEEP_ON_DUTY: return "SLEEP_ON_DUTY";
+        case NET_ALARM_LEAVE_POST: return "LEAVE_POST";
         case NET_ALARM_SMOKING: return "SMOKING";
-        case NET_ALARM_SMOKE_FIRE: return "SMOKE_FIRE";
+        case NET_ALARM_PHONE_USAGE: return "PHONE_USAGE";
+        case NET_ALARM_HELMET_MISSING: return "HELMET_MISSING";
         case NET_ALARM_NO_REFLECTIVE_VEST: return "NO_REFLECTIVE_VEST";
+        case NET_ALARM_SMOKE_FIRE: return "SMOKE_FIRE";
+        case NET_ALARM_PERSON_TRIP: return "PERSON_TRIP";
+        case NET_ALARM_ELECTRIC_VEHICLE_IN_ELEVATOR: return "ELECTRIC_VEHICLE_IN_ELEVATOR";
+        case NET_ALARM_GARBAGE_EXPOSURE: return "GARBAGE_EXPOSURE";
+        case NET_ALARM_GARBAGE_OVERFLOW: return "GARBAGE_OVERFLOW";
+        case NET_ALARM_MANHOLE_COVER_ABNORMAL: return "MANHOLE_COVER_ABNORMAL";
+        case NET_ALARM_FENCE_CLIMBING: return "FENCE_CLIMBING";
+        case NET_ALARM_BARE_SOIL: return "BARE_SOIL";
+        case NET_ALARM_HOLE_PROTECTION_BAR: return "HOLE_PROTECTION_BAR";
+        case NET_ALARM_PEDESTRIAN_INTRUSION: return "PEDESTRIAN_INTRUSION";
+        case NET_ALARM_HIGH_ALTITUDE_SEATBELT: return "HIGH_ALTITUDE_SEATBELT";
+        case NET_ALARM_CONSTRUCTION_OCCUPY_ROAD: return "CONSTRUCTION_OCCUPY_ROAD";
+        case NET_ALARM_EMERGENCY_LANE_OCCUPANCY: return "EMERGENCY_LANE_OCCUPANCY";
+        case NET_ALARM_REVERSE_DIRECTION: return "REVERSE_DIRECTION";
+        case NET_ALARM_NON_MOTOR_VEHICLE_INTRUSION: return "NON_MOTOR_VEHICLE_INTRUSION";
+        case NET_ALARM_ROAD_PONDING: return "ROAD_PONDING";
+        case NET_ALARM_CONGESTION: return "CONGESTION";
+        case NET_ALARM_ILLEGAL_LANE_CHANGE: return "ILLEGAL_LANE_CHANGE";
+        case NET_ALARM_SCENE_CHANGE: return "SCENE_CHANGE";
+        case NET_ALARM_OPEN_FLAME: return "OPEN_FLAME";
+        /* 平安校园第二批：行为监管 / 环境与设施异常（0x3A~0x43） */
+        case NET_ALARM_CLIMB_DETECTION: return "CLIMB_DETECTION";
+        case NET_ALARM_OPEN_FLAME_LEAVE: return "OPEN_FLAME_LEAVE";
+        case NET_ALARM_LONG_TIME_STAY: return "LONG_TIME_STAY";
+        case NET_ALARM_CHANNEL_OCCUPATION: return "CHANNEL_OCCUPATION";
+        case NET_ALARM_QUEUE_CROWDING: return "QUEUE_CROWDING";
+        case NET_ALARM_SOCIAL_RELATIONSHIP: return "SOCIAL_RELATIONSHIP";
+        case NET_ALARM_FIGHT_DETECTION: return "FIGHT_DETECTION";
+        case NET_ALARM_FIRE_EQUIPMENT_ABNORMAL: return "FIRE_EQUIPMENT_ABNORMAL";
+        case NET_ALARM_MOUSE_INFESTATION: return "MOUSE_INFESTATION";
+        case NET_ALARM_KITCHEN_CLOTHING: return "KITCHEN_CLOTHING";
+        case NET_ALARM_PET_RECOGNITION: return "PET_RECOGNITION";
+        /* AI 音频 */
+        case NET_ALARM_AUDIO_ANOMALY: return "AUDIO_ANOMALY";
+        case NET_ALARM_AUDIO_SUDDEN_RISE: return "AUDIO_SUDDEN_RISE";
+        case NET_ALARM_AUDIO_SUDDEN_DROP: return "AUDIO_SUDDEN_DROP";
+
+        /* 0x4000 交通/车辆 */
         case NET_ALARM_PLATE_RECOGNITION: return "PLATE_RECOGNITION";
+        case NET_ALARM_ILLEGAL_PARKING: return "ILLEGAL_PARKING";
         case NET_ALARM_TRAFFIC_CONGESTION: return "TRAFFIC_CONGESTION";
+
+        /* 0x5000 设备异常/状态 */
+        case NET_ALARM_DISK_FULL: return "DISK_FULL";
+        case NET_ALARM_DISK_ERROR: return "DISK_ERROR";
+        case NET_ALARM_NET_BROKEN: return "NET_BROKEN";
+        case NET_ALARM_IP_CONFLICT: return "IP_CONFLICT";
         case NET_ALARM_VIDEO_LOSS: return "VIDEO_LOSS";
+
+        /* 0x6000 / 0x6100 统计与抓拍 */
         case NET_ALARM_PEOPLE_FLOW_STATISTICS: return "PEOPLE_FLOW_STATISTICS";
         case NET_ALARM_PEOPLE_DENSITY_STATISTICS: return "PEOPLE_DENSITY_STATISTICS";
         case NET_ALARM_CAPTURE_PEOPLE: return "CAPTURE_PEOPLE";
         case NET_ALARM_CAPTURE_FACE: return "CAPTURE_FACE";
         case NET_ALARM_CAPTURE_VEHICLE: return "CAPTURE_VEHICLE";
         case NET_ALARM_CAPTURE_NON_MOTOR: return "CAPTURE_NON_MOTOR";
+
         default: return "UNKNOWN_ALARM_TYPE";
     }
 }
@@ -170,7 +235,7 @@ static const char* GetAlarmCommandName(INT64 command) {
         case NET_ALARM_CAPTURE_FACE: return "CAPTURE_FACE";
         case NET_ALARM_CAPTURE_VEHICLE: return "CAPTURE_VEHICLE";
         case NET_ALARM_CAPTURE_NON_MOTOR: return "CAPTURE_NON_MOTOR";
-        default: return "UNKNOWN";
+        default: return GetAlarmTypeName((UINT32)command);
     }
 }
 
@@ -238,7 +303,7 @@ void signal_handler(int signum) {
 void STDCALL AlarmCallBack(OUT INT64 lCommand,
                            OUT NET_Alarmer_S *pAlarmer,
                            OUT CHAR* pAlarmInfo,
-                           OUT INT32* dwBufLen,
+                           OUT INT32* pnBufLen,
                            OUT LPVOID lpUserData) {
 
     // 立即刷新stdout，确保日志及时输出
@@ -272,9 +337,9 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
     INT64 alarmBase = lCommand & 0xFF00;
 
 
-    if (pAlarmInfo && dwBufLen && *dwBufLen > 0) {
+    if (pAlarmInfo && pnBufLen && *pnBufLen > 0) {
         if (alarmBase == NET_ALARM_BASE_BASIC &&
-            *dwBufLen >= (INT32)sizeof(NET_AlarmBasicInfo_S)) {
+            *pnBufLen >= (INT32)sizeof(NET_AlarmBasicInfo_S)) {
             auto* info = (NET_AlarmBasicInfo_S*)pAlarmInfo;
             printf("  [BASIC/基本告警] AlarmType: 0x%x (%s), 告警输入 / AlarmInput: %u, 时间戳 / TimestampMs: %lld\n",
                    info->uAlarmType,
@@ -282,7 +347,7 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                    info->uAlarmInputNumber,
                    (long long)info->llTimestampMs);
         } else if (alarmBase == NET_ALARM_BASE_RULE &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmRuleInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmRuleInfo_S)) {
             auto* info = (NET_AlarmRuleInfo_S*)pAlarmInfo;
             printf("  [RULE/规则告警] AlarmType: 0x%x (%s), 通道 / Channel: %u, 规则ID / RuleID: %u, 规则类型 / RuleType: %u, 规则名 / RuleName: %s, 目标ID / TargetID: %u, 对象类型 / ObjectType: %u, 时间戳 / TimestampMs: %lld, 置信度 / Confidence: %.3f, 区域 / Rect: [%d,%d,%d,%d], 全景图 / PanoramaLen: %u, 特写图 / TargetLen: %u\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel, info->uRuleID, info->uRuleType,
@@ -302,7 +367,7 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                                info->byTargetImg, imgLen);
             }
         } else if (lCommand == NET_ALARM_FACE_COMPARE &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmFaceCompareInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmFaceCompareInfo_S)) {
             auto* info = (NET_AlarmFaceCompareInfo_S*)pAlarmInfo;
             printf("  [FACE_COMPARE/人脸比对] AlarmType: 0x%x (%s), 通道 / Channel: %u, 事件ID / EventId: %d, 比对结果 / Result: %d, 相似度 / Similarity: %d, 人脸ID / FaceId: %d, 时间戳 / TimestampMs: %lld\n",
                    info->uAlarmType,
@@ -335,7 +400,7 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                                info->byCapFaceImg, imgLen);
             }
         } else if (alarmBase == NET_ALARM_BASE_AI &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmAiObjectInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmAiObjectInfo_S)) {
             auto* info = (NET_AlarmAiObjectInfo_S*)pAlarmInfo;
             printf("  [AI/智能分析] AlarmType: 0x%x (%s), 通道 / Channel: %u, 对象类型 / ObjectType: %u, 时间戳 / TimestampMs: %lld, 置信度 / Confidence: %.3f, 区域 / Rect: [%d,%d,%d,%d], 对象ID / ObjectID: %s, 图片长度 / ImgLen: %u\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel, info->uObjectType, (long long)info->llTimestampMs, info->fConfidence,
@@ -382,7 +447,7 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                 }
             }
         } else if (alarmBase == NET_ALARM_BASE_TRAFFIC &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmPlateInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmPlateInfo_S)) {
             auto* info = (NET_AlarmPlateInfo_S*)pAlarmInfo;
             printf("  [TRAFFIC/交通管理] AlarmType: 0x%x (%s), 通道 / Channel: %u, 车牌 / Plate: %s, 车牌颜色 / PlateColor: %u, 车辆类型 / VehicleType: %u, 速度 / Speed: %u, 车道 / Lane: %u, 车牌图片长度 / PlateImgLen: %u\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel, info->strPlateNumber, info->uPlateColor, info->uVehicleType, info->uSpeed, info->uLaneNo, info->uPlateImgLen);
@@ -395,12 +460,12 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                                info->byPlateImg, imgLen);
             }
         } else if (alarmBase == NET_ALARM_BASE_EXCEPTION &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmExceptionInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmExceptionInfo_S)) {
             auto* info = (NET_AlarmExceptionInfo_S*)pAlarmInfo;
             printf("  [EXCEPTION/异常告警] AlarmType: 0x%x (%s), 通道 / Channel: %u, 硬盘号 / DiskNo: %u, 状态 / Status: %u\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel, info->uDiskNo, info->uStatus);
         } else if (alarmBase == NET_ALARM_BASE_CAPTURE &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmCaptureInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmCaptureInfo_S)) {
             auto* info = (NET_AlarmCaptureInfo_S*)pAlarmInfo;
             printf("  [CAPTURE/抓拍] AlarmType: 0x%x (%s), 通道 / Channel: %u, 抓拍类型 / CaptureType: %u (%s), 时间戳 / TimestampMs: %lld\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel,
@@ -445,7 +510,7 @@ void STDCALL AlarmCallBack(OUT INT64 lCommand,
                 }
             }
         } else if (alarmBase == NET_ALARM_BASE_STATISTICS &&
-                   *dwBufLen >= (INT32)sizeof(NET_AlarmStatisticsInfo_S)) {
+                   *pnBufLen >= (INT32)sizeof(NET_AlarmStatisticsInfo_S)) {
             auto* info = (NET_AlarmStatisticsInfo_S*)pAlarmInfo;
             printf("  [STATISTICS/统计告警] AlarmType: 0x%x (%s), 通道 / Channel: %u, 统计类型 / StatisticsType: %u (%s), 规则ID / RuleID: %u, 时间戳 / TimestampMs: %lld\n",
                    info->uAlarmType, GetAlarmTypeName(info->uAlarmType), info->uChannel, info->uStatisticsType, info->uRuleID,

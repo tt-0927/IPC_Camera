@@ -12,6 +12,7 @@
 #include "convert_interface.h"
 #include "av_configure.h"
 #include "action_code.h"
+#include "log_handler.h"
 
 /*获取视频配置*/
 void Task::AV::GetVideoConfig::handle()
@@ -28,6 +29,16 @@ void Task::AV::SetVideoConfig::handle()
     Video_NS::VideoConfig_S stVideoConfig;
     Convert::to_struct(m_taskData, stVideoConfig);
     int nRet = CAVConfigure::instance()->set_configure(stVideoConfig);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置视频参数 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_VIDEO;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -62,6 +73,16 @@ void Task::AV::SetAudioConfig::handle()
     Audio_NS::AudioConfig_S stAudioConfig;
     Convert::to_struct(m_taskData, stAudioConfig);
     int nRet = CAVConfigure::instance()->set_configure(stAudioConfig);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置音频参数 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_AUDIO;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -80,6 +101,16 @@ void Task::AV::SetVideoRoiConfig::handle()
     Video_NS::VideoRoiConfig_S stConfig;
     Convert::to_struct(m_taskData, stConfig);
     int nRet = CAVConfigure::instance()->set_configure(stConfig);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置 ROI */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_ROI;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -109,6 +140,16 @@ void Task::AV::SetAreaCropConfig::handle()
         return;
     }
     int nRet = CAVConfigure::instance()->set_configure(stConfig);
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置区域裁剪 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_AREA_CROP;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 

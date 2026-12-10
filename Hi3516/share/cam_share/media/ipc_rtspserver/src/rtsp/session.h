@@ -15,6 +15,7 @@
 
 #include "ipc_rtsp/config.h"
 #include "ipc_rtsp/types.h"
+#include "media/annexb_scanner.h"
 #include "media/frame_hub.h"
 #include "media/frame_reader.h"
 #include "rtp/rtcp_sender.h"
@@ -29,6 +30,19 @@ namespace ipc_rtsp
 {
 namespace detail
 {
+
+/** UDP 正在发送的一帧：只保存共享引用，大小受码流与客户端单帧预算限制。 */
+struct UdpPendingFrame
+{
+    PendingFrame pending;
+    NalRange nal;                   /**< 指向 pending 的当前 NAL，避免续发时重新扫描整帧。 */
+    std::size_t scan_offset = 0;    /**< 下一 NAL 的扫描起点。 */
+    std::size_t nal_offset = 0;     /**< 当前 NAL 已发送的字节数。 */
+    std::size_t nals_remaining = 0; /**< 含当前 NAL，用于只在最后一包设置 marker。 */
+    Codec codec = Codec::H264;
+    std::uint32_t timestamp = 0;
+    std::int64_t deadline_ms = 0; /**< 超时后丢弃残帧并等待新关键帧。 */
+};
 
 /** 一个 track 的运行时状态。 */
 struct TrackRuntime
@@ -76,6 +90,9 @@ struct TrackRuntime
     FrameReader reader;
     /** live 队列最近发送的 AU 序列号；0 表示尚未发送（用于空洞检测）。 */
     std::uint64_t last_live_sequence = 0;
+    UdpPendingFrame udp_pending;
+    std::int64_t udp_next_send_ms = 0; /**< 分批发送的最早续发时间，避免其他事件绕过间隔。 */
+    std::int64_t udp_last_warn_ms = 0; /**< UDP 丢帧日志限频。 */
 
     /** 本 track 实际使用的订阅者（属主返回自有实例，共享者返回兄弟引用）。 */
     Subscriber *subscriber_ptr() const
@@ -149,6 +166,18 @@ public:
      * @return 匹配且已 SETUP 的 TCP track 指针，无匹配返回 nullptr
      */
     TrackRuntime *FindByRtcpChannel(std::uint8_t channel);
+
+    /**
+     * @brief 按 UDP RTCP socket fd 查找 track（RTCP 保活读回调的归属校验）。
+     *
+     * EventLoop 以 fd 数值为键派发回调；fd 关闭后数值可能被新 socket 复用，
+     * 回调侧必须先经本函数确认 fd 仍归属本会话某个已 SETUP 的 UDP track，
+     * 才能把收到的字节当作会话保活。
+     *
+     * @param fd UDP track 的 RTCP socket fd
+     * @return 匹配且已 SETUP 的 UDP track 指针，无匹配返回 nullptr
+     */
+    TrackRuntime *FindByRtcpFd(int fd);
 
     /** 已建立的 track 列表（最多 video/audio 两条）。 */
     std::vector<TrackRuntime> &tracks()

@@ -852,6 +852,26 @@ openssl/cryptoerr_legacy.h
 NetTVSDKCommon.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/include/NetTVSDKCommon.h
 
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp
+AlarmIoBusiness.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.h
+memory
+-
+AlarmInfoConvert.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+NetSdkLog.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NetSdkLog.h
+NetTVConfigCbExecute.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NetTVConfigCbExecute.h
+SDKConvert.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SDKConvert.h
+
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.h
+string
+-
+NetTVSDKServerInterface.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NetTVSDKServerInterface.h
+
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp
 NvrBusiness.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.h
@@ -891,7 +911,15 @@ UrlParamUtils.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp
 PlaybackBusiness.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.h
+UrlParamUtils.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/UrlParamUtils.h
+HttpBasicCommand.hpp
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/HttpBasicCommand.hpp
 cstring
+-
+vector
+-
+algorithm
 -
 
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.h
@@ -935,6 +963,8 @@ NetSdkLog.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp
 SjclDomain.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.h
+AlarmIoBusiness.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.h
 NvrBusiness.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.h
 
@@ -943,6 +973,12 @@ ConfigDomainBase.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/ConfigDomainBase.h
 Singleton.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/Singleton.h
+UrlParamUtils.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/UrlParamUtils.h
+cstring
+-
+string
+-
 
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp
 IpcBusiness.h
@@ -1449,6 +1485,10 @@ HttpAuthHandler.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.h
 SessionManager.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SessionManager.h
+Json.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/Json.h
+SDKConvert.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SDKConvert.h
 
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp
 RouteRegistry.h
@@ -1504,6 +1544,8 @@ condition_variable
 thread
 -
 atomic
+-
+memory
 -
 iostream
 -
@@ -1591,6 +1633,8 @@ NetSdkLog.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.h
 NetTVSDKServerInterface.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/NetTVSDKServerInterface.h
+mutex
+-
 string
 -
 
@@ -1719,6 +1763,8 @@ NvrInfoConvert.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h
 AlarmInfoConvert.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h
+Base64Util.h
+/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/Base64Util.h
 SDKConvert.h
 /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/SDKConvert.h
 algorithm

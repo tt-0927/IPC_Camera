@@ -446,7 +446,7 @@ void CIpcMulticastServer::config_network_handle(void *pParam)
         addr.s_addr = htonl(stNetIpConfig.nSubmask);
         stNetInfo.stIp.ipv4Mask = inet_ntoa(addr);
     }
-    multicast_write_log(pRecvParam->stNetwork.ip, Log::Type_E::OPERATION, Log::Action_E::REMOTE_CONFIG);
+    multicast_write_log(pRecvParam->stNetwork.ip, Log::Type_E::OPERATION, Log::Action_E::REMOTE_CONFIG_TCPIP);
     message_response(pParam);
     CNetworkManage::instance()->set_system_networkInfo(stNetInfo);
 }

@@ -37,6 +37,13 @@ bool is_target_match(const std::vector<int> &aDetectTarget, const ot_aidetect_cl
 const ot_aidetect_object_of_one_class *find_object_class(const ot_aidetect_result_array &stResult, ot_aidetect_class enClassType);
 
 /**
+ * @brief   : 算法目标框转通用矩形
+ * @param    {const ot_aidetect_object &} stObject：算法目标
+ * @return   {Common::RectInfo_S} 目标框矩形
+ */
+Common::RectInfo_S build_object_rect(const ot_aidetect_object &stObject);
+
+/**
  * @brief   : 收集单个类别结果中的全部 track id
  * @param    {const ot_aidetect_object_of_one_class *} pstObjectClass：类别结果指针
  * @return   {std::set<int>} track id 集合

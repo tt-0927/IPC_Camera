@@ -30,7 +30,33 @@ CFireEquipmentDetect::~CFireEquipmentDetect()
     {
         m_thread.join();
     }
+    m_alarmStateMachine.endAlarmImmediately(Event::Type::FIRE_EQUIPMENT_ABNORMAL);
     unInit();
+}
+
+void CFireEquipmentDetect::resetAlarmRuntime()
+{
+    m_alarmActive = false;
+    m_alarmActiveStart = {};
+    m_hasAbnormalStableStart = false;
+    m_abnormalStableStart = {};
+    m_loggedStableSeconds = 0;
+    m_freezeBgUntil = {};
+}
+
+void CFireEquipmentDetect::invalidateBackground()
+{
+    m_backgroundFrame.release();
+    m_lastBgUpdateTime = std::chrono::steady_clock::now();
+    m_freezeBgUntil = {};
+}
+
+void CFireEquipmentDetect::rebuildBackgroundFromFrame(const cv::Mat& currentFrame,
+                                                     const std::chrono::steady_clock::time_point& now)
+{
+    m_backgroundFrame = currentFrame.clone();
+    m_lastBgUpdateTime = now;
+    m_freezeBgUntil = {};
 }
 
 static void FireEquipmentPrintArea(const std::vector<::Event::Point_S>& area)
@@ -45,12 +71,14 @@ static void FireEquipmentPrintArea(const std::vector<::Event::Point_S>& area)
 
 void CFireEquipmentDetect::recvMediaData(MediaData_S stMediaData)
 {
-    if (!m_stAlgoFireEquipmentCfg.bEnable)
     {
-        dlog_debug("ai_app: 消防设施异常检测-开关未启用");
-        return;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (!m_stAlgoFireEquipmentCfg.bEnable)
+        {
+            dlog_debug("ai_app: 消防设施异常检测-开关未启用");
+            return;
+        }
     }
-    m_nChannelId = stMediaData.stMediaParam.nChannel;
     if (m_RecvManager.handleEvent(stMediaData.stMediaParam.nChannel))
     {
         if (m_dateQueue.size() >= QUEUE_MAX)
@@ -63,23 +91,25 @@ void CFireEquipmentDetect::recvMediaData(MediaData_S stMediaData)
 
 void CFireEquipmentDetect::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoConfig)
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-
-    m_stAlgoFireEquipmentCfg.bEnable = stAlgoConfig.nEnFireEquipmentAbnormal;
-
-    if (m_stAlgoFireEquipmentCfg.bEnable)
+    const bool bEnableNew = stAlgoConfig.nEnFireEquipmentAbnormal != 0;
     {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stAlgoFireEquipmentCfg.bEnable = stAlgoConfig.nEnFireEquipmentAbnormal;
+
         m_bRuleValid = false;
         m_stRuleInfo = Event::RuleInfo();
-        m_bEventTriggered = false;
-        m_highS1Rate = 0.0f;
-        m_lastHighS1Time = {};
-        m_highSustainedStart = {};
-        m_freezeBgUntil = {};
-        m_lastEndTime = {};
-        m_eventTriggerStart = {};
-        m_lastLowTime = {};
+        m_alarmStateMachine.endAlarmImmediately(Event::Type::FIRE_EQUIPMENT_ABNORMAL);
+        if (bEnableNew)
+        {
+            m_alarmStateMachine.reset();
+        }
+        resetAlarmRuntime();
+        invalidateBackground();
+    }
 
+    /* setAlgoParamCfg 内部加锁，必须先释放 m_mutex，避免同线程重复加锁死锁 */
+    if (bEnableNew)
+    {
         Alarm::FireEquipmentAbnormalDetection_S stInfo;
         CEventConfigure::instance()->get_configure(stInfo);
         setAlgoParamCfg(stInfo);
@@ -89,13 +119,23 @@ void CFireEquipmentDetect::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoConf
 void CFireEquipmentDetect::setAlgoParamCfg(const Alarm::FireEquipmentAbnormalDetection_S &stAlgoCfg,
                                             Event::Type_E enType)
 {
+    std::lock_guard<std::mutex> lock(m_mutex);
+
     dlog_debug("ai_app: 设置消防设施异常检测参数");
     m_stAlgoFireEquipmentCfg = stAlgoCfg;
     m_lastBgUpdateTime -= std::chrono::seconds(10);
 
-    m_fSensiThrd = 13 - m_stAlgoFireEquipmentCfg.stRule.nSensitivity / 10;
+    /* 灵敏度[1,100] 反向线性映射到阈值系数：灵敏度越高门槛越低(对应旧版 3~12 量级) */
+    int nSensitivity = std::clamp(static_cast<int>(m_stAlgoFireEquipmentCfg.stRule.nSensitivity), 1, 100);
+    /* 灵敏度 1 -> 12.0，灵敏度 100 -> 3.0，中间线性插值(修复原先整数除法的档位跳变) */
+    m_fSensiThrd = 12.0f - (nSensitivity - 1) * (12.0f - 3.0f) / (100 - 1);
+    dlog_debug("ai_app: 消防设施异常检测 灵敏度[%d] -> m_fSensiThrd[%.3f]", nSensitivity, m_fSensiThrd);
 
     convertResolutionAndEnable(m_stAlgoFireEquipmentCfg, Event::Type::FIRE_EQUIPMENT_ABNORMAL);
+    /* 参数更新后必须清空旧报警周期；否则沿用旧基准会继续触发 */
+    m_alarmStateMachine.endAlarmImmediately(Event::Type::FIRE_EQUIPMENT_ABNORMAL);
+    resetAlarmRuntime();
+    invalidateBackground();
 }
 
 void CFireEquipmentDetect::drawRulesToImage(cv::Mat& inMat)
@@ -135,17 +175,21 @@ void CFireEquipmentDetect::run()
 {
     MediaData_S stMediaData;
 
-    std::chrono::steady_clock::time_point lastStayTime{};
-    bool hasLastStayTime = false;
+    constexpr auto maxAlarmDuration = std::chrono::milliseconds(2500);
 
     cv::Mat currentFrame;
     cv::Mat grayPrev, grayCurrent;
-    cv::Mat diff, mask, maskedDiff;
+    cv::Mat diff, mask;
     std::vector<cv::Point> polygon;
+    double lastS1Percent = 0.0;
+    double lastSTRate = 0.0;
+    double lastAreaRatio = 0.0;
+    bool lastRegionDominant = false;
 
     while (m_bRunning.load())
     {
         m_dateQueue.pop(stMediaData, -1);
+        std::unique_lock<std::mutex> lock(m_mutex);
         if (!m_bRuleValid || stMediaData.nSize == 0)
         {
             continue;
@@ -153,16 +197,14 @@ void CFireEquipmentDetect::run()
 
         CStatisticsTimer runTime("消防设施异常检测完整耗时");
 
-        cv::Mat i420Mat(
+        cv::Mat nv12Mat(
             stMediaData.stMediaParam.nVideoHeight * 3 / 2,
             stMediaData.stMediaParam.nVideoWidth,
             CV_8UC1,
             stMediaData.pData.get());
 
         cv::Mat rgbMat;
-        cv::cvtColor(i420Mat, rgbMat, cv::COLOR_YUV2BGR_I420);
-        m_lastRgbFrame = rgbMat.clone();
-
+        cv::cvtColor(nv12Mat, rgbMat, cv::COLOR_YUV2BGR_NV12);
         if (1)
         {
             frameRate("消防设施异常检测-分析数据", 5);
@@ -172,7 +214,6 @@ void CFireEquipmentDetect::run()
             if (!currentFrame.empty())
             {
                 {
-                    std::unique_lock<std::mutex> lock(m_mutex);
                     if (m_backgroundFrame.empty())
                     {
                         m_backgroundFrame = currentFrame.clone(); // 保存背景帧（第一次拍的画面）
@@ -204,7 +245,7 @@ void CFireEquipmentDetect::run()
                         }
                     }
 
-                    if (timeSinceLastUpdate > 10 && !freezeBg)
+                    if (timeSinceLastUpdate > 10 && !freezeBg && !m_alarmActive)
                     {
                         m_backgroundFrame = currentFrame.clone();
                         m_lastBgUpdateTime = now;
@@ -214,24 +255,21 @@ void CFireEquipmentDetect::run()
 
                     {
                         double stRate = ST / (diff.rows * diff.cols * 255 + 1e-5); //检查全局场景变化（摄像头晃动/光线突变）
-                        if (stRate > 0.30)
+                        /* 报警期间保持检测基准，避免补光变化提前结束事件 */
+                        if (stRate > 0.30 && !m_alarmActive)
                         {
                             m_backgroundFrame = currentFrame.clone();// 更新背景
                             m_lastBgUpdateTime = now;
-                            m_highSustainedStart = {};
-                            m_lastHighS1Time = {};
                             m_freezeBgUntil = {};
-                            m_highS1Rate = 0.0f;
-                            m_bEventTriggered = false;
-                            m_lastEndTime = {};
-                            m_eventTriggerStart = {};
-                            m_lastLowTime = {};
-                            hasLastStayTime = false;
+                            m_hasAbnormalStableStart = false;
+                            m_abnormalStableStart = {};
+                            m_loggedStableSeconds = 0;
                             if (access("/testPrint", F_OK) == 0) { dlog_debug("ai_app: 消防设施异常检测: 全局场景变化,更新背景"); }
                             continue;
                         }
                     }
 
+                    bool bFrameAbnormal = false;
                     for (const auto& area : m_stRuleInfo.areas)
                     {
                         if (access("/testPrint", F_OK) == 0)
@@ -255,169 +293,157 @@ void CFireEquipmentDetect::run()
                         mask.setTo(0);
                         cv::fillPoly(mask, polygon, cv::Scalar(255));
 
-                        cv::bitwise_and(diff, diff, maskedDiff, mask);
-
-                        double S1 = cv::sum(maskedDiff)[0];
+                        /* bitwise_and 不会清零 mask 外的旧数据，复用缓冲会把上一帧/旧区域的差异永久累加进 S1，导致重建背景后仍误判；mean(diff, mask) 只统计当前帧 ROI 内像素 */
+                        const double roiMean = cv::mean(diff, mask)[0];
 
                         double ST_rate = ST / (diff.rows * diff.cols * 255 + 1e-5);
-                        double S1_rate = S1 / (cv::countNonZero(mask) * 255 + 1e-5);
+                        double S1_rate = roiMean / 255.0;
 
                         float fObjDiffThrd = (ST_rate > 0.001) ? static_cast<float>((S1_rate / (ST_rate + 1e-5))) : 0.0f;
                         float areaRatio = cv::countNonZero(mask) / (float)(diff.rows * diff.cols);
 
                         if (m_stRuleInfo.enType == Event::Type::FIRE_EQUIPMENT_ABNORMAL && m_stAlgoFireEquipmentCfg.bEnable)
                         {
-                            bool bTrigger;
-                            if (areaRatio < 0.5f) {
-                                bTrigger = (S1_rate * 100 > 4) && (fObjDiffThrd >= 0.45f) && (S1_rate - ST_rate > 0.01);
-                            } else {
-                                bTrigger = (S1_rate * 100 > 4) && (fObjDiffThrd >= 0.45f) && (ST_rate < 0.25);
-                            }
+                            /* 区域内变化像素占比(%) */
+                            double s1Percent = S1_rate * 100.0;
+                            /* 灵敏度映射出的变化阈值(%)：灵敏度越高阈值越小，越容易触发(范围3~12) */
+                            float fChangeThrd = std::clamp(m_fSensiThrd, 3.0f, 12.0f);
 
-                            if (m_lastEndTime != std::chrono::steady_clock::time_point{})
+                            bool bRegionDominant = (ST_rate <= 0.001)
+                                ? (s1Percent > fChangeThrd)
+                                : (fObjDiffThrd >= 0.45f);
+
+                            bool bRegionAbnormal;
+                            if (areaRatio < 0.5f)
                             {
-                                auto elapsedSinceEnd = std::chrono::duration_cast<std::chrono::seconds>(now - m_lastEndTime).count();
-                                if (elapsedSinceEnd < 5)
-                                {
-                                    if (m_lastLowTime != std::chrono::steady_clock::time_point{} && bTrigger)
-                                    {
-                                        auto lowDuration = std::chrono::duration_cast<std::chrono::seconds>(now - m_lastLowTime).count();
-                                        if (lowDuration >= 5)
-                                        {
-                                            dlog_debug("冷却期内检测到新变化(低电平>5s), 提前结束冷却");
-                                            m_lastEndTime = {};
-                                            hasLastStayTime = false;
-                                            m_lastLowTime = {};
-                                        }
-                                        else
-                                        {
-                                            continue;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        continue;
-                                    }
-                                }
-                                else
-                                {
-                                    dlog_debug("冷却期结束");
-                                    hasLastStayTime = false;
-                                    m_lastEndTime = {};
-                                }
-                            }
-
-                            if (bTrigger)
-                            {
-                                m_lastBgUpdateTime = now;
-
-                                if (!hasLastStayTime)
-                                {
-                                    dlog_debug("消防设施异常首次检测到变化");
-                                    lastStayTime = now;
-                                    hasLastStayTime = true;
-                                    m_lastLowTime = {};
-                                }
-                                else if (!m_bEventTriggered)
-                                {
-                                    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastStayTime).count();
-                                    if (duration >= m_nLeaveTimeThrd)
-                                    {
-                                        m_bEventTriggered = true;
-                                        m_eventTriggerStart = now;
-                                        dlog_debug("=======ai_app: 消防设施异常事件触发==========");
-#ifdef ENABLE_TVSDK_SRC
-                                        {
-                                            EventTriggerContext_S stCtx;
-                                            stCtx.enEventType = Event::Type::FIRE_EQUIPMENT_ABNORMAL;
-                                            stCtx.nChnId = m_nChannelId;
-                                            stCtx.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                std::chrono::system_clock::now().time_since_epoch()).count();
-                                            /* 区域变化类无目标框 仅带整帧大图 */
-                                            if (!m_lastRgbFrame.empty()) {
-                                                encode_mat_to_tvsdk_image(m_lastRgbFrame, stCtx.stPanoramaImage, JPEG_QUALITY_PANORAMA, false);
-                                            }
-                                            stCtx.bEventEnded = false;
-                                            CEventLinkage::instance()->handleEvent(stCtx);
-                                        }
-#else
-                                        CEventLinkage::instance()->handleEvent(Event::Type::FIRE_EQUIPMENT_ABNORMAL, false);
-#endif
-                                    }
-                                }
+                                bRegionAbnormal = (s1Percent > fChangeThrd)
+                                               && bRegionDominant
+                                               && ((S1_rate - ST_rate) > 0.01);
                             }
                             else
                             {
-                                if (hasLastStayTime)
-                                {
-                                    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastStayTime).count();
-                                    if (duration >= 1800)
-                                    {
-                                        dlog_debug("消防设施异常检测 - 变化消失超过1.8秒, 重置检测");
-                                        m_lastLowTime = now;
-                                        hasLastStayTime = false;
-                                        if (m_bEventTriggered)
-                                        {
-                                            dlog_debug("=======ai_app: 消防设施异常事件结束==========");
-#ifdef ENABLE_TVSDK_SRC
-                                            {
-                                                EventTriggerContext_S stCtx;
-                                                stCtx.enEventType = Event::Type::FIRE_EQUIPMENT_ABNORMAL;
-                                                stCtx.nChnId = m_nChannelId;
-                                                stCtx.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                    std::chrono::system_clock::now().time_since_epoch()).count();
-                                                /* 区域变化类无目标框 仅带整帧大图 */
-                                                if (!m_lastRgbFrame.empty()) {
-                                                    encode_mat_to_tvsdk_image(m_lastRgbFrame, stCtx.stPanoramaImage, JPEG_QUALITY_PANORAMA, false);
-                                                }
-                                                stCtx.bEventEnded = true;
-                                                CEventLinkage::instance()->handleEvent(stCtx);
-                                            }
-#else
-                                            CEventLinkage::instance()->handleEvent(Event::Type::FIRE_EQUIPMENT_ABNORMAL, true);
-#endif
-                                            m_bEventTriggered = false;
-                                            m_eventTriggerStart = {};
-                                            m_lastEndTime = now;
-                                        }
-                                    }
-                                }
+                                bRegionAbnormal = (s1Percent > fChangeThrd)
+                                               && bRegionDominant
+                                               && (ST_rate < 0.25);
                             }
 
-                            if (m_bEventTriggered)
+                            if (bRegionAbnormal)
                             {
-                                if (m_eventTriggerStart != std::chrono::steady_clock::time_point{})
-                                {
-                                    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_eventTriggerStart).count();
-                                    if (elapsed > 2500)
-                                    {
-                                        dlog_debug("ai_app: 消防设施异常事件触发超时(%lldms), 强制结束", (long long)elapsed);
-#ifdef ENABLE_TVSDK_SRC
-                                        {
-                                            EventTriggerContext_S stCtx;
-                                            stCtx.enEventType = Event::Type::FIRE_EQUIPMENT_ABNORMAL;
-                                            stCtx.nChnId = m_nChannelId;
-                                            stCtx.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                std::chrono::system_clock::now().time_since_epoch()).count();
-                                            /* 区域变化类无目标框 仅带整帧大图 */
-                                            if (!m_lastRgbFrame.empty()) {
-                                                encode_mat_to_tvsdk_image(m_lastRgbFrame, stCtx.stPanoramaImage, JPEG_QUALITY_PANORAMA, false);
-                                            }
-                                            stCtx.bEventEnded = true;
-                                            CEventLinkage::instance()->handleEvent(stCtx);
-                                        }
-#else
-                                        CEventLinkage::instance()->handleEvent(Event::Type::FIRE_EQUIPMENT_ABNORMAL, true);
-#endif
-                                        m_bEventTriggered = false;
-                                        hasLastStayTime = false;
-                                        m_lastEndTime = now;
-                                        m_eventTriggerStart = {};
-                                    }
-                                }
+                                bFrameAbnormal = true;
+                                lastS1Percent = s1Percent;
+                                lastSTRate = ST_rate;
+                                lastAreaRatio = areaRatio;
+                                lastRegionDominant = bRegionDominant;
+                                /* 异常期间冻结背景 30s(每帧续期)，防止异常状态被背景吸收 */
+                                m_freezeBgUntil = now + std::chrono::seconds(30);
                             }
                         }
                     }
+
+                    bool bFrameAlarm = false;
+                    if (bFrameAbnormal)
+                    {
+                        if (!m_hasAbnormalStableStart)
+                        {
+                            m_abnormalStableStart = now;
+                            m_hasAbnormalStableStart = true;
+                        }
+                        const auto stableDuration = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_abnormalStableStart).count();
+                        const int stableSeconds = static_cast<int>(stableDuration / 1000);
+                        if (stableSeconds > m_loggedStableSeconds)
+                        {
+                            dlog_info("ai_app: 消防设施异常持续%ds, S1[%.2f%%], ST[%.4f%%], area[%.2f%%], dominant[%d]",
+                                      stableSeconds,
+                                      lastS1Percent,
+                                      lastSTRate * 100.0,
+                                      lastAreaRatio * 100.0,
+                                      static_cast<int>(lastRegionDominant));
+                            m_loggedStableSeconds = stableSeconds;
+                        }
+                        bFrameAlarm = stableDuration >= m_nLeaveTimeThrd;
+                    }
+                    else
+                    {
+                        m_hasAbnormalStableStart = false;
+                        m_abnormalStableStart = {};
+                        m_loggedStableSeconds = 0;
+                    }
+
+                    /* 异常恢复后必须把 false 交给状态机，不能在这里用 alarmActive 锁存。 */
+#ifdef ENABLE_TVSDK_SRC
+                    {
+                        const bool bWasAlarmActive = m_alarmActive;
+                        const bool bAlarmTimeout = m_alarmActive && m_alarmActiveStart != std::chrono::steady_clock::time_point{} &&
+                            (now - m_alarmActiveStart) >= maxAlarmDuration;
+                        EventTriggerContext_S stCtx;
+                        stCtx.enEventType = Event::Type::FIRE_EQUIPMENT_ABNORMAL;
+                        stCtx.nChnId = stMediaData.stMediaParam.nChannel;
+                        stCtx.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::system_clock::now().time_since_epoch()).count();
+                        /* 区域变化类无目标框 仅带整帧大图 */
+                        if (!bAlarmTimeout && bFrameAlarm && !currentFrame.empty())
+                        {
+                            const bool bEncoded = encode_mat_to_tvsdk_image(currentFrame, stCtx.stPanoramaImage, JPEG_QUALITY_PANORAMA, false);
+                            dlog_info("消防设施异常报警帧上下文图片编码: result[%d], size[%u]",
+                                      static_cast<int>(bEncoded),
+                                      static_cast<unsigned int>(stCtx.stPanoramaImage.vecJpeg.size()));
+                        }
+                        if (bAlarmTimeout)
+                        {
+                            m_alarmStateMachine.endAlarmImmediately(stCtx);
+                            m_alarmActive = false;
+                            dlog_info("ai_app: 消防设施异常事件持续超时(%lldms), 强制结束",
+                                      static_cast<long long>(
+                                          std::chrono::duration_cast<std::chrono::milliseconds>(
+                                              now - m_alarmActiveStart).count()));
+                        }
+                        else
+                        {
+                            m_alarmActive = m_alarmStateMachine.handleAlarmState(bFrameAlarm, stCtx);
+                        }
+
+                        if (bWasAlarmActive && !m_alarmActive)
+                        {
+                            /* 事件结束时以当前帧重建基准，避免静态变化在冷却后重复触发 */
+                            resetAlarmRuntime();
+                            rebuildBackgroundFromFrame(currentFrame, now);
+                            if (access("/testPrint", F_OK) == 0)
+                            {
+                                dlog_debug("ai_app: 消防设施异常事件结束,更新检测基准");
+                            }
+                        }
+                        else if (!bWasAlarmActive && m_alarmActive)
+                        {
+                            m_alarmActiveStart = now;
+                        }
+                    }
+#else
+                    {
+                        const bool bWasAlarmActive = m_alarmActive;     //记录这一帧处理前报警是否出于激活状态
+                        const bool bAlarmTimeout = m_alarmActive && m_alarmActiveStart != std::chrono::steady_clock::time_point{} &&
+                            (now - m_alarmActiveStart) >= maxAlarmDuration;     //判断持续时间是否超时：已激活、必须已经被设置过
+
+                        if (bAlarmTimeout)
+                        {
+                            m_alarmStateMachine.endAlarmImmediately(Event::Type::FIRE_EQUIPMENT_ABNORMAL);
+                            m_alarmActive = false;
+                        }
+                        else
+                        {
+                            m_alarmActive = m_alarmStateMachine.handleAlarmState(bFrameAlarm, Event::Type::FIRE_EQUIPMENT_ABNORMAL);
+                        }
+
+                        if (bWasAlarmActive && !m_alarmActive)
+                        {
+                            resetAlarmRuntime();
+                            rebuildBackgroundFromFrame(currentFrame, now);
+                        }
+                        else if (!bWasAlarmActive && m_alarmActive)
+                        {
+                            m_alarmActiveStart = now;
+                        }
+                    }
+#endif
                 }
             }
             else

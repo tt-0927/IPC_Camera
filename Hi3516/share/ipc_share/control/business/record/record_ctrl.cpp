@@ -504,6 +504,19 @@ void CRecordCtrl::run()
             continue;
         }
 
+        /* 写满(WRITE_ERROR)时也要触发清理;拔出/格式化中不触发 */
+        if (m_advancedParam.bLoopWrite)
+        {
+            SD_CARD_STATUS_E enStatus = CStorageManage::instance()->get_SdCardStatus();
+            if (enStatus == SD_CARD_STATUS_E::NORMAL || enStatus == SD_CARD_STATUS_E::WRITE_ERROR)
+            {
+                if (CStorageManage::instance()->get_recordDirUseStatus() < 0)
+                {
+                    RecordFileManage::instance()->setLoopWrite(true);
+                }
+            }
+        }
+
         if(CStorageManage::instance()->get_SdCardStatus() != SD_CARD_STATUS_E::NORMAL)
         {
             if (m_enRecordStatus == Record_NS::RECORD_OPERATION || m_enRecordStatus == Record_NS::NO_OPERATION)
@@ -536,14 +549,6 @@ void CRecordCtrl::run()
             }
             // usleep(100 * 1000);
             continue;
-        }
-        if(m_advancedParam.bLoopWrite)
-        {
-            if(CStorageManage::instance()->get_recordDirUseStatus() < 0)
-            {
-                RecordFileManage::instance()->setLoopWrite(true);
-            }
-            
         }
         /* 达到配额空间空间大小 */
         if(!m_advancedParam.bLoopWrite && CStorageManage::instance()->get_recordDirUseStatus() < 0)

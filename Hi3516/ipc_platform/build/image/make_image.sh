@@ -1,11 +1,11 @@
 #!/bin/bash
 ###
  # @FilePath     : make_image.sh
-# @Author       : zhouzr@kfb.cn
-# @Date         : 2026-01-21 10:36:39
+ # @Author       : zhouzr@kfb.cn
+ # @Date         : 2026-01-21 10:36:39
  # @LastEditors  : zhouzr@kfb.cn
- # @LastEditTime : 2026-07-28 13:35:54
-# @Description  : 打包固件脚本
+ # @LastEditTime : 2026-12-02 14:24:41
+ # @Description  : 打包固件脚本
 ###
 
 set -euo pipefail
@@ -35,7 +35,10 @@ info() { echo "ℹ️ $*" >&2; }
 
 # 加载配置
 source "${CUR_PATH}/../path.conf" || error "无法加载 path.conf"
+# 主机 /etc/profile 里的第三方脚本不兼容 set -u，加载期间临时关闭
+set +u
 source /etc/profile
+set -u
 
 # 校验 PROJECT_ROOT_PATH
 if [[ -z "${PROJECT_ROOT_PATH+x}" ]]; then
@@ -52,6 +55,8 @@ if [[ ! -d "$PROJECT_ROOT_PATH" ]]; then
 fi
 
 # 解析参数
+# 语言选项已废弃（2026-11-23）：默认中文，切换走网页 4009 运行时配置；包名语言段固定“中英文”。
+# 原 getopt 串含 lang: 选项，如需恢复：--long version:,project:,lang:,autofile,copyright
 if ! ARGS=$(getopt -o d:v:c:s: --long version:,project:,autofile,copyright -n "$0" -- "$@"); then
     error "选项和参数解析失败"
 fi
@@ -63,8 +68,9 @@ DEVICE_TYPE=""
 SENSOR_TYPE=""
 # 项目类型
 PROJECT_TYPE=""
-# 语言类型 中文、英文、中英文通用
-LANGUAGE_TYPE="中文"
+# 语言类型按设备型号取（语言选项已废弃，仅用于包名标识）：
+# TV-3852H/TV-3852T 为“中英文”，其他型号为“中文”
+# LANGUAGE_TYPE=""
 # 芯片型号
 CHIP_TYPE="Hi3516CV610-20S"
 # 版本号
@@ -73,6 +79,12 @@ VERSION_NUM=""
 AUTOFILE_MODE=false
 # 是否启用软著打包模式
 COPYRIGHT_MODE=false
+# 算法模型打包开关：0 带模型（默认，现状），1 不带模型（首板板测出零模型镜像用）
+STRIP_ALGO_MODEL="${STRIP_ALGO_MODEL:-1}"
+if [[ "$STRIP_ALGO_MODEL" != "0" && "$STRIP_ALGO_MODEL" != "1" ]]; then
+    error "STRIP_ALGO_MODEL 只能是 0 或 1: $STRIP_ALGO_MODEL"
+    exit 1
+fi
 
 while true; do
     case "$1" in
@@ -100,6 +112,10 @@ while true; do
         AUTOFILE_MODE=true
         shift
         ;;
+    # --lang) # 语言类型显式覆盖：中英文、外贸英文通用（选项已废弃，语言固定中文）
+    #     LANGUAGE_TYPE="$2"
+    #     shift 2
+    #     ;;
     --copyright)
         COPYRIGHT_MODE=true
         shift
@@ -115,6 +131,8 @@ done
 check_device_type "$DEVICE_TYPE" || error "设备型号无效: $DEVICE_TYPE"
 check_sensor_type "$SENSOR_TYPE" || error "镜头型号无效: $SENSOR_TYPE"
 check_project_type "$PROJECT_TYPE" || error "项目类型无效: $PROJECT_TYPE"
+# 包名语言段按型号取：TV-3852H/TV-3852T 为“中英文”，其他型号为“中文”
+LANGUAGE_TYPE=$(get_package_language_by_device "$DEVICE_TYPE")
 
 # 3852TLW 和 3852TL4G 使用 Hi3516CV610-00S 主控，其他型号使用 Hi3516CV610-20S
 if [[ "$DEVICE_TYPE" =~ ^TV-3852(TLW|TL4G)$ ]]; then
@@ -145,10 +163,10 @@ generate_sensor_name_for_package() {
 
     # 检查是否包含 533hai
     if [[ "$sensor_type" == *"533hai"* ]]; then
-        # 提取焦距部分（如 f4mm 或 f2_8mm）
+        # 提取焦距部分（如 f4mm 或 f2_8mm，包名中 f2_8mm 显示为 f2.8mm）
         # 支持格式：sc533hai-f4mm 或 sc533hai_f4mm 或 sc533hai f4mm
         if [[ "$sensor_type" =~ (f[0-9_]+mm) ]]; then
-            SENSOR_NAME_FOR_PACKAGE="${BASH_REMATCH[1]}"
+            SENSOR_NAME_FOR_PACKAGE=$(normalize_focal_label "${BASH_REMATCH[1]}")
             info "镜头型号为533hai，包名中使用焦距: ${SENSOR_NAME_FOR_PACKAGE}"
         else
             # 如果没有匹配到焦距，使用原始值
@@ -167,8 +185,11 @@ SOFTWARE_TYPE="固件包"
 # 生成包名中使用的镜头标识
 generate_sensor_name_for_package "$SENSOR_TYPE"
 
+# 包名中版本号使用两段格式（V1.1.4 → V1.14）
+VERSION_LABEL=$(convert_version_to_short "$VERSION_NUM")
+
 # 软件包名称格式：型号-芯片型号-镜头标识-版本号-[中英文类型]-软件包类型-项目类型
-SOFTWARE_NAME="${DEVICE_TYPE}-${CHIP_TYPE}-${SENSOR_NAME_FOR_PACKAGE}-${VERSION_NUM}-${LANGUAGE_TYPE}-${SOFTWARE_TYPE}-${PROJECT_TYPE}"
+SOFTWARE_NAME="${DEVICE_TYPE}-${CHIP_TYPE}-${SENSOR_NAME_FOR_PACKAGE}-${VERSION_LABEL}-${LANGUAGE_TYPE}-${SOFTWARE_TYPE}-${PROJECT_TYPE}"
 
 # 软著模式：用软著前缀包裹文件名
 if [[ "$COPYRIGHT_MODE" == true ]]; then
@@ -221,6 +242,9 @@ copy_model_files() {
 
     mkdir -p "${UPGRADE_PATH}${RUN_PATH}/model"
 
+  # make_image.sh 会复用 upgradefile；先清除上一次其他型号打包遗留的烟火模型。
+    rm -f "${UPGRADE_PATH}${RUN_PATH}/model/"*FirePerson*
+
     local filename
     local model_file
     for model_file in "${MODEL_PATH}"/*; do
@@ -232,6 +256,10 @@ copy_model_files() {
             fi
             if [[ "$filename" =~ mobileface ]]; then
                 info "跳过特征点提取模型: $filename"
+                continue
+            fi
+            if [[ "$filename" =~ FirePerson ]]; then
+                info "跳过烟火识别模型: $filename"
                 continue
             fi
             # 排除展会检测模型（非HZT型号不需要）
@@ -264,6 +292,24 @@ copy_model_files() {
     else
         info "当前型号 $DEVICE_TYPE 非垃圾站型号，跳过垃圾检测模型"
     fi
+    # 烟火识别模型仅随四款垃圾站项目打包，使用明确白名单避免其他带 L 的型号误匹配。
+    case "$DEVICE_TYPE" in
+    TV-3852TL | TV-3852HL | TV-3852TL4G | TV-3852TLW)
+        info "当前型号 $DEVICE_TYPE 支持烟火识别，拷贝烟火识别模型..."
+        for model_file in "${MODEL_PATH}"/*; do
+            if [[ -f "$model_file" ]]; then
+                filename=$(basename "$model_file")
+                if [[ "$filename" =~ FirePerson ]]; then
+                    info "拷贝烟火识别模型: $filename"
+                    cp -a "$model_file" "${UPGRADE_PATH}${RUN_PATH}/model/"
+                fi
+            fi
+        done
+        ;;
+    *)
+        info "当前型号 $DEVICE_TYPE 不支持烟火识别，跳过烟火识别模型"
+        ;;
+    esac
 
     # 仅HZT型号拷贝展会检测模型
     if [[ "$DEVICE_TYPE" == "TV-3852HZT" ]]; then
@@ -314,7 +360,7 @@ info "清理烧录固件依赖库暂存目录: $IMAGE_LIB_PATH"
 rm -rf "$IMAGE_LIB_PATH"
 mkdir -p "$IMAGE_LIB_PATH"
 
-copy_third_party_libs "$LIB_PATH" "$IMAGE_LIB_PATH"
+copy_needed_shared_libs "${UPGRADE_PATH}${RUN_PATH}/bin" "$LIB_PATH" "$IMAGE_LIB_PATH"
 copy_ble_runtime "$UPGRADE_PATH"
 
 # 删除特定库
@@ -328,18 +374,35 @@ if compgen -G "${UPGRADE_PATH}${RUN_PATH}/lib/*" >/dev/null 2>&1; then
     info "正在 strip 依赖库..."
     # "$STRIP_TOOL" --strip-all "${UPGRADE_PATH}${RUN_PATH}/lib/"*
     strip_shared_libraries "$STRIP_TOOL" "${UPGRADE_PATH}${RUN_PATH}/lib"
-    deduplicate_shared_libraries "${UPGRADE_PATH}${RUN_PATH}/lib"
 fi
 
-# 拷贝插件和字体
+# 拷贝插件和字体（OSD 用点阵字库，IPC_OSD_FONT_BACKEND=dotfont；板端路径见
+# path_define.h 的 ITC_DOTFONT_FILE，与旧 ttf 分目录存放）
 cp -a "${THIRD_PARTY_PATH}/IpcComponents-V"* "${UPGRADE_PATH}${RUN_PATH}/third-party/"
-cp -a "${THIRD_PARTY_PATH}/ttf" "${UPGRADE_PATH}/${RUN_PATH}/third-party/"
-# OSD 点阵字库（IPC_OSD_FONT_BACKEND=dotfont 使用）：板端路径 /opt/cam/third-party/dotfont/，
-# 待 ttf 目录旧字体统一迁移后再放开拷贝
-# cp -a "${THIRD_PARTY_PATH}/dotfont" "${UPGRADE_PATH}/${RUN_PATH}/third-party/"
+cp -a "${THIRD_PARTY_PATH}/dotfont" "${UPGRADE_PATH}/${RUN_PATH}/third-party/"
+
+# 打印固件内的模型清单和总字节数，用来核对打包开关是否生效
+print_model_summary() {
+    local model_dir="$1"
+    local total=0
+    local size
+    info "固件模型目录: ${model_dir}"
+    if [[ -d "$model_dir" ]]; then
+        while IFS= read -r -d '' model_file; do
+            size=$(stat -c '%s' "$model_file")
+            total=$((total + size))
+            printf '  %s %s 字节\n' "${model_file#${model_dir}/}" "$size"
+        done < <(find "$model_dir" -type f -print0 | sort -z)
+    fi
+    info "固件模型合计: ${total} 字节"
+}
 
 # 拷贝AI模型
-copy_model_files
+if [[ "$STRIP_ALGO_MODEL" == "0" ]]; then
+    copy_model_files
+else
+    info "打包开关 STRIP_ALGO_MODEL=1：固件不内置算法模型"
+fi
 
 # ==============================
 # 编译固件（直接执行，无需 expect/su）
@@ -360,6 +423,15 @@ tar -xzvf rootfs_debug_musl_arm.tar.gz
 # 合并到 rootfs
 info "合并升级内容到 rootfs..."
 cp -af "$UPGRADE_PATH"/* "$ROOTFS_PATH"/
+
+# 开关打开时，基础 rootfs 自带的模型也要清掉，保证镜像里没有模型
+if [[ "$STRIP_ALGO_MODEL" == "1" ]]; then
+    rm -rf "${ROOTFS_PATH}${RUN_PATH}/model"
+    mkdir -p "${ROOTFS_PATH}${RUN_PATH}/model"
+fi
+
+# 生成 ubifs 前打印模型清单，核对开关是否生效
+print_model_summary "${ROOTFS_PATH}${RUN_PATH}/model"
 
 # 镜头信息属于设备出厂属性，仅在生成烧录固件时写入 rootfs。
 generate_lens_info_file

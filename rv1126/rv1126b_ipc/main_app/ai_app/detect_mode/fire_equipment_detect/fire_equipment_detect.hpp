@@ -84,6 +84,12 @@ private:
      */
     void run();
 
+    /* 以下接口都必须调用方已持有 m_mutex */
+    void resetAlarmRuntime();
+    void invalidateBackground();
+    void rebuildBackgroundFromFrame(const cv::Mat& currentFrame,
+                                    const std::chrono::steady_clock::time_point& now);
+
 private:
 
     /* 队列 */
@@ -106,25 +112,11 @@ private:
     /* 消防设施异常配置 */
     Alarm::FireEquipmentAbnormalDetection_S m_stAlgoFireEquipmentCfg;
 
-    /* 时间阈值(单位：毫秒，硬编码5秒) */
+    /* 异常稳定触发阈值(单位：毫秒，硬编码5秒)，触发后由报警状态机管理持续和结束 */
     int m_nLeaveTimeThrd = 5000;
 
-    /* 记录最近一次 S1_rate 为 HIGH 的时间 */
-    std::chrono::steady_clock::time_point m_lastHighS1Time;
-    /* 记录 S1_rate 持续 HIGH 的起始时间 */
-    std::chrono::steady_clock::time_point m_highSustainedStart;
     /* 记录背景冻结的截止时间 */
     std::chrono::steady_clock::time_point m_freezeBgUntil;
-    /* 记录 sustained HIGH 期间的 S1_rate 水平 */
-    float m_highS1Rate = 0.0f;
-    /* 记录事件是否已触发 */
-    bool m_bEventTriggered = false;
-    /* 记录事件结束时间 */
-    std::chrono::steady_clock::time_point m_lastEndTime;
-    /* 记录 S1 最后一次跌至 LOW 的时间 */
-    std::chrono::steady_clock::time_point m_lastLowTime;
-    /* 记录事件触发时间 */
-    std::chrono::steady_clock::time_point m_eventTriggerStart;
 
     /* 检测灵敏度 静态场景 x=5，动态场景 x=10~15 */
     float m_fSensiThrd = 5.0f;
@@ -132,16 +124,24 @@ private:
     /* 检测频率控制 */
     EventManager m_RecvManager{500};
 
+    /* 消防设施异常报警状态机，负责持续、结束和冷却期判断 */
+    CAlarmStateMachine m_alarmStateMachine;
+
     /* 稳定背景帧 */
     cv::Mat m_backgroundFrame;
 
     /* 记录背景帧最后一次更新时间 */
     std::chrono::steady_clock::time_point m_lastBgUpdateTime;
 
+    /* 报警生命周期状态，配置线程和检测线程都需要访问 */
+    bool m_alarmActive = false;
+    std::chrono::steady_clock::time_point m_alarmActiveStart;
+    bool m_hasAbnormalStableStart = false;
+    std::chrono::steady_clock::time_point m_abnormalStableStart;
+    int m_loggedStableSeconds = 0;
+
      /* 算法默认分辨率 */
     int m_nWidth = PIXEL_WIDTH_AI;
     int m_nHeight = PIXEL_HEIGHT_AI;
 
-    int m_nChannelId = 0;
-    cv::Mat m_lastRgbFrame;
 };

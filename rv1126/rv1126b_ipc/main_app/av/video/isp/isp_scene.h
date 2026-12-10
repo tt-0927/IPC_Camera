@@ -16,7 +16,9 @@
 
 /**
  * @brief RV1126B运行场景资源管理器。
- * @note 三种可达运行场景均调用RK normal/day IQ资源，以保持产品全彩策略。
+ * @note 白光-only机型各运行场景均调用RK normal/day；TV-3882H的NIGHT_WHITE调用normal/light，
+ *       红外/智能补光及关灯夜间场景调用normal/night。IR-CUT处于夜间位的场景同步切灰度，
+ *       退出时切回彩色。
  */
 class CSceneParamManager : public CSingleton<CSceneParamManager>
 {
@@ -40,10 +42,11 @@ public:
      */
     bool scene_init(const std::string &strConfigDir);
     /**
-     * @brief   : 将共享运行场景应用为RK normal/day IQ场景
+     * @brief   : 将共享运行场景应用为对应的RK IQ场景
      * @param    {ISP::IspRuntimeScene_E} enRuntimeScene：共享裁决后的运行场景
      * @return   {int} OK：成功，ERR_UNSUPPORT：运行场景不支持，其他：RK调用失败
-     * @note    : NIGHT_WHITE和NIGHT_LIGHT_OFF均保持全彩，不调用normal/night。
+     * @note    : 白光-only机型的DAY/NIGHT_WHITE/NIGHT_LIGHT_OFF用normal/day；3882H的NIGHT_WHITE用normal/light，
+     *             NIGHT_IR/NIGHT_SMART/NIGHT_LIGHT_OFF用normal/night。
      */
     int scene_set_mode(ISP::IspRuntimeScene_E enRuntimeScene);
     /**
@@ -60,6 +63,6 @@ public:
 private:
     /* 当前资源生命周期状态；只有true时才允许调用scene_set_mode。 */
     bool m_bInitialized{ false };
-    /* 最后成功下发的共享运行场景；RK三个场景实际都使用normal/day。 */
+    /* 最后成功下发的共享运行场景；IQ子场景由运行场景映射决定。 */
     ISP::IspRuntimeScene_E m_enCurrentRuntimeScene{ ISP::IspRuntimeScene_E::DAY };
 };

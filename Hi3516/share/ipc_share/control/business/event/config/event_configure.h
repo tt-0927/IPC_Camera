@@ -160,6 +160,11 @@ public:
     /* 宠物识别配置 */
     int set_configure(const Alarm::PetRecognition_S &alarm);
     int get_configure(Alarm::PetRecognition_S &alarm) const;
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别配置 */
+    int set_configure(const Alarm::PetLeash_S &alarm);
+    int get_configure(Alarm::PetLeash_S &alarm) const;
+#endif
     /* 人脸抓拍配置 */
     int set_configure(const Alarm::FaceCapture_S &alarm);
     int get_configure(Alarm::FaceCapture_S &alarm) const;
@@ -299,6 +304,41 @@ int get_configure(Alarm::SmokeFireDetection_S &alarm) const;
     int get_configure(Alarm::PeopleDensityDetection_S &alarm) const;
 #endif
 
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    int set_configure(const Alarm::SopStepDetection_S &alarm);
+    int get_configure(Alarm::SopStepDetection_S &alarm) const;
+    int set_configure(const Alarm::ScaleReadingDetection_S &alarm);
+    int get_configure(Alarm::ScaleReadingDetection_S &alarm) const;
+    int set_configure(const Alarm::SurfaceDefectDetection_S &alarm);
+    int get_configure(Alarm::SurfaceDefectDetection_S &alarm) const;
+    int set_configure(const Alarm::InstrumentDisplayDetection_S &alarm);
+    int get_configure(Alarm::InstrumentDisplayDetection_S &alarm) const;
+    int set_configure(const Alarm::PackageZoneDetection_S &alarm);
+    int get_configure(Alarm::PackageZoneDetection_S &alarm) const;
+    int set_configure(const Alarm::PetLeashDetection_S &alarm);
+    int get_configure(Alarm::PetLeashDetection_S &alarm) const;
+    int set_configure(const Alarm::ShelfPlacementDetection_S &alarm);
+    int get_configure(Alarm::ShelfPlacementDetection_S &alarm) const;
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    int set_configure(const Alarm::WorkUniformDetection_S &alarm);
+    int get_configure(Alarm::WorkUniformDetection_S &alarm) const;
+    int set_configure(const Alarm::StorageSlotGoodsDetection_S &alarm);
+    int get_configure(Alarm::StorageSlotGoodsDetection_S &alarm) const;
+    int set_configure(const Alarm::EmptyPalletDetection_S &alarm);
+    int get_configure(Alarm::EmptyPalletDetection_S &alarm) const;
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    int set_configure(const Alarm::FlowHeatStatisticsDetection_S &alarm);
+    int get_configure(Alarm::FlowHeatStatisticsDetection_S &alarm) const;
+    int set_configure(const Alarm::BarCounterHygieneDetection_S &alarm);
+    int get_configure(Alarm::BarCounterHygieneDetection_S &alarm) const;
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    int set_configure(const Alarm::DamageDetection_S &alarm);
+    int get_configure(Alarm::DamageDetection_S &alarm) const;
+#endif
+
 #ifdef SCENE_INTELLIGENCE
     /**
      *  @brief   :  平安校园
@@ -345,6 +385,14 @@ int get_configure(Alarm::SmokeFireDetection_S &alarm) const;
     /* 鼠患识别配置 */
     int set_configure(const Alarm::MouseDetection_S &alarm);
     int get_configure(Alarm::MouseDetection_S &alarm) const;
+    #ifdef CAP_SCENE_SAFE_CAMPUS
+    /* 后厨清洗穿戴规范配置 */
+    int set_configure(const Alarm::KitchenCleaningClothingCompliance_S &alarm);
+    int get_configure(Alarm::KitchenCleaningClothingCompliance_S &alarm) const;
+    /* 楼道拥挤配置 */
+    int set_configure(const Alarm::CorridorCrowdingDetection_S &alarm);
+    int get_configure(Alarm::CorridorCrowdingDetection_S &alarm) const;
+    #endif
 #endif
 
 private:
@@ -424,6 +472,10 @@ private:
     ConfigStorage<Alarm::ObjectRemoval_S, StorageType_E::Single> m_objectRemoval;
     /* 宠物识别配置 */
     ConfigStorage<Alarm::PetRecognition_S, StorageType_E::Single> m_petRecognition;
+#if CAP_AI_PET_LEASH
+    /* 人宠共存识别配置 */
+    ConfigStorage<Alarm::PetLeash_S, StorageType_E::Single> m_petLeash;
+#endif
     /* 人脸抓拍配置 */
     ConfigStorage<Alarm::FaceCapture_S, StorageType_E::Single> m_faceCapture;
     /* 人脸比对配置 */
@@ -553,12 +605,39 @@ private:
     ConfigStorage<Alarm::SocialRelationshipAnalysis_S, StorageType_E::Single> m_socialRelationshipAnalysis;
     /* 后厨穿戴规范配置 */
     ConfigStorage<Alarm::KitchenClothingCompliance_S, StorageType_E::Single> m_kitchenClothingCompliance;
+    /* 后厨清洗穿戴规范配置 */
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    ConfigStorage<Alarm::KitchenCleaningClothingCompliance_S, StorageType_E::Single> m_kitchenCleaningClothingCompliance;
+    ConfigStorage<Alarm::CorridorCrowdingDetection_S, StorageType_E::Single> m_corridorCrowding;
+#endif
     /* 消防设施异常配置 */
     ConfigStorage<Alarm::FireEquipmentAbnormalDetection_S, StorageType_E::Single> m_fireEquipmentAbnormal;
     /* 打架斗殴检测配置 */
     ConfigStorage<Alarm::FightDetection_S, StorageType_E::Single> m_fight;
     /* 鼠患识别配置 */
     ConfigStorage<Alarm::MouseDetection_S, StorageType_E::Single> m_mouseDetection;
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    ConfigStorage<Alarm::SopStepDetection_S, StorageType_E::Single> m_sopStep;
+    ConfigStorage<Alarm::ScaleReadingDetection_S, StorageType_E::Single> m_scaleReading;
+    ConfigStorage<Alarm::SurfaceDefectDetection_S, StorageType_E::Single> m_surfaceDefect;
+    ConfigStorage<Alarm::InstrumentDisplayDetection_S, StorageType_E::Single> m_instrumentDisplay;
+    ConfigStorage<Alarm::PackageZoneDetection_S, StorageType_E::Single> m_packageZone;
+    ConfigStorage<Alarm::PetLeashDetection_S, StorageType_E::Single> m_petLeash;
+    ConfigStorage<Alarm::ShelfPlacementDetection_S, StorageType_E::Single> m_shelfPlacement;
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    ConfigStorage<Alarm::WorkUniformDetection_S, StorageType_E::Single> m_workUniform;
+    ConfigStorage<Alarm::StorageSlotGoodsDetection_S, StorageType_E::Single> m_storageSlotGoods;
+    ConfigStorage<Alarm::EmptyPalletDetection_S, StorageType_E::Single> m_emptyPallet;
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    ConfigStorage<Alarm::FlowHeatStatisticsDetection_S, StorageType_E::Single> m_flowHeatStatistics;
+    ConfigStorage<Alarm::BarCounterHygieneDetection_S, StorageType_E::Single> m_barCounterHygiene;
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    ConfigStorage<Alarm::DamageDetection_S, StorageType_E::Single> m_damageDetect;
 #endif
 
 };

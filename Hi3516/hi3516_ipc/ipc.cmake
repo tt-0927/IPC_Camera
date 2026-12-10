@@ -10,7 +10,7 @@ set(CAM_SHARE_PATH   ${SHARE_PATH}/cam_share)
 set(IPC_SHARE_PATH   ${SHARE_PATH}/ipc_share)
 # AI共享库路径
 set(AI_SHARE_PATH   ${SHARE_PATH}/ai_share)
-# 海思api封装仓库路径s
+# 海思api封装仓库路径
 set(HI_PIPELINE_PATH  ${ROOT_PATH}/hi_pipeline)
 # 海思mpp路径
 set(HI_MPP_PATH  ${ROOT_PATH}/hi_pipeline/mpp)
@@ -20,11 +20,11 @@ set(HI_CIPHER_PATH  ${ROOT_PATH}/hi_pipeline/cipher)
 set(HI_SVP_PATH  ${ROOT_PATH}/hi_pipeline/svp)
 
 # rtsp 后端版本
-set(IPC_RTSP_BACKEND "smolrtsp" CACHE STRING "RTSP 后端：smolrtsp（新）| live555（旧）")
+set(IPC_RTSP_BACKEND "smolrtsp" CACHE STRING "RTSP 后端:smolrtsp(新)| live555(新)")
 # websocket 后端版本
-set(IPC_WS_BACKEND "libwebsockets" CACHE STRING "WS 后端：evws（新）| libwebsockets（旧）")
+set(IPC_WS_BACKEND "evws" CACHE STRING "WS 后端:evws(新)| libwebsockets(新)")
 # OSD 字体后端版本（点阵字库 ≈251KB 替代 SDL2+TTF+simhei.ttf ≈11.8MB，切换定义见 share/ipc_share/common/utils/osd_font.cmake）
-set(IPC_OSD_FONT_BACKEND "sdl" CACHE STRING "OSD 字体后端：dotfont（新）| sdl（旧）")
+set(IPC_OSD_FONT_BACKEND "dotfont" CACHE STRING "OSD 字体后端:dotfont(新)| sdl(新)")
 
 include(${CMAKE_CURRENT_LIST_DIR}/../ipc_platform/ipc_platform.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/device_profiles.cmake)
@@ -39,7 +39,7 @@ else()
 endif()
 include(${IPC_PLATFORM_PATH}/lib/ss_mpi/ss_mpi.cmake)
 include(${IPC_PLATFORM_PATH}/lib/z/z.cmake)
-include(${IPC_PLATFORM_PATH}/lib/xml2/xml2.cmake)
+# 不引入 xml2.cmake：组播配网解析统一 pugixml 后，libxml2 不再参与编译和链接
 # rtsp 后端版本：两套 RTSP 后端的依赖完全隔离
 if(IPC_RTSP_BACKEND STREQUAL "smolrtsp")
     include(${IPC_PLATFORM_PATH}/lib/libevent/libevent.cmake)
@@ -62,7 +62,7 @@ include(${IPC_PLATFORM_PATH}/lib/openssl/openssl.cmake)
 include(${IPC_PLATFORM_PATH}/lib/agent++/agent++.cmake)
 include(${IPC_PLATFORM_PATH}/lib/snmp++/snmp++.cmake)
 include(${IPC_PLATFORM_PATH}/lib/upnp/upnp.cmake)
-include(${IPC_PLATFORM_PATH}/lib/iconv/iconv.cmake)
+# include(${IPC_PLATFORM_PATH}/lib/iconv/iconv.cmake)
 include(${IPC_PLATFORM_PATH}/lib/websockets/websockets.cmake)
 # include(${IPC_PLATFORM_PATH}/lib/opencv/opencv.cmake)
 # include(${IPC_PLATFORM_PATH}/lib/opencvfont/opencvfont.cmake)
@@ -130,6 +130,17 @@ if(PROJECT_TYPE STREQUAL "itc")
     add_compile_definitions(PROJECT_TYPE_ITC)
 elseif(PROJECT_TYPE STREQUAL "中性")
     add_compile_definitions(PROJECT_TYPE_ZHONGXING)
+endif()
+
+# 语言类型宏（外贸英文通用版本设备默认语言为英文，其余为中文；
+# 由 make_process.sh 传入 LANGUAGE_TYPE，见 ipc_platform/build/path.conf）
+# 两分支均显式定义 0/1 值：门控一律用值判断（#if LANG_OVERSEAS_EN），
+# 禁止 defined()（显式 =0 会让 defined() 恒真），契约见
+# .trellis/spec/backend/capability-macros.md
+if(LANGUAGE_TYPE STREQUAL "外贸英文通用")
+    add_compile_definitions(LANG_OVERSEAS_EN=1)
+else()
+    add_compile_definitions(LANG_OVERSEAS_EN=0)
 endif()
 
 # 输出型号信息

@@ -45,6 +45,14 @@ public:
     int enableStatus_convertArray(const Event::SmartEventEnableStatus_S &stStatus, std::vector<Event::Type_E> &aEventType);
 
     /**
+     * @brief   : 获取本型号支持的智能事件列表
+     * @param    {vector<Event::Type_E>} &aEventType [out] 返回支持的事件类型列表
+     * @return   {int} 0：成功
+     * @note    : 只反映编译期具备的能力，不受当前开关和互斥规则影响；网页用它决定显示哪些事件行。
+     */
+    int get_support_event_types(std::vector<Event::Type_E> &aEventType);
+
+    /**
      * @brief   : 根据智能事件启用状态的变化，自动禁用相关事件的配置
      * @note    : 当一个智能事件从启用变为禁用时，此函数会查找该事件的具体配置，并将其中的 bEnable 标志设为
      * false，同时更新总的算法配置并通知AI模块

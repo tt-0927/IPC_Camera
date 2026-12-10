@@ -20,6 +20,11 @@ int CIspParameterApplierRv1126b::set_runtime_scene_context(ISP::IspRuntimeScene_
     case ISP::IspRuntimeScene_E::DAY:
     case ISP::IspRuntimeScene_E::NIGHT_WHITE:
     case ISP::IspRuntimeScene_E::NIGHT_LIGHT_OFF:
+#if CAP_ISP_IR_SWITCH
+    /* TV-3882H红外机型允许红外/智能补光运行场景。 */
+    case ISP::IspRuntimeScene_E::NIGHT_IR:
+    case ISP::IspRuntimeScene_E::NIGHT_SMART:
+#endif
         m_enRuntimeScene = enRuntimeScene;
         return OK;
     default:
@@ -35,7 +40,11 @@ int CIspParameterApplierRv1126b::apply_image(const ISP::ImageParam_S &stConfig)
 
 int CIspParameterApplierRv1126b::apply_exposure(const ISP::ExposureAttr_S &stConfig)
 {
-    return CIspControl::instance()->set_exposure_attr(stConfig);
+    bool bUseWhiteLightTable = false;
+#if defined(DEVICE_TV_3882H) && 0
+    bUseWhiteLightTable = m_enRuntimeScene == ISP::IspRuntimeScene_E::NIGHT_WHITE;
+#endif
+    return CIspControl::instance()->set_exposure_attr(stConfig, bUseWhiteLightTable);
 }
 
 int CIspParameterApplierRv1126b::apply_backlight(const ISP::BackLightArrt_S &stConfig)
@@ -60,18 +69,22 @@ int CIspParameterApplierRv1126b::apply_mirror(const ISP::VideoAdjust_S &stConfig
 
 int CIspParameterApplierRv1126b::on_scene_applied(ISP::IspRuntimeScene_E enRuntimeScene)
 {
-    /* note: RV三个运行场景共用normal/day，但仍必须校验共享层的重放上下文。 */
+    /* note: 运行场景共用参数映射，但仍必须校验共享层的重放上下文。 */
     switch (enRuntimeScene)
     {
     case ISP::IspRuntimeScene_E::DAY:
     case ISP::IspRuntimeScene_E::NIGHT_WHITE:
     case ISP::IspRuntimeScene_E::NIGHT_LIGHT_OFF:
+#if CAP_ISP_IR_SWITCH
+    case ISP::IspRuntimeScene_E::NIGHT_IR:
+    case ISP::IspRuntimeScene_E::NIGHT_SMART:
+#endif
         break;
     default:
-        /* RV1126B没有红外或独立低照IQ，适配器边界也必须拒绝不可达场景。 */
+        /* 白光-only机型没有红外场景，适配器边界必须拒绝不可达场景。 */
         return ERR_UNSUPPORT;
     }
 
-    /* RV1126B三个可达运行场景共用normal/day IQ，不存在Gamma等场景后处理。 */
+    /* 参数映射不区分IQ子场景，无Gamma等场景后处理。 */
     return enRuntimeScene == m_enRuntimeScene ? OK : ERR_PARAM;
 }

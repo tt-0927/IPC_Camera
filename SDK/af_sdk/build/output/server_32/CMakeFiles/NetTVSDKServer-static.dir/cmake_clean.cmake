@@ -1,6 +1,7 @@
 file(REMOVE_RECURSE
   "/home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a"
   "/home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.pdb"
+  "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o"
   "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o"
   "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o"
   "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o"

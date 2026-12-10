@@ -15,6 +15,7 @@
 #include "convert_interface.h"
 #include "data_manage.h"
 #include "upgrade_logic.h"
+#include "timezone_runtime.h"
 
 int UpgradeServer::init()
 {
@@ -91,6 +92,13 @@ void UpgradeServer::deal_message(
     Net::Message_S &stMessage,
     Net::UserParam_S &stUserParam)
 {
+    /* 时区刷新不携带业务数据，也不需要回包 */
+    if (stMessage.nActionCode == AC_RELOAD_TIMEZONE)
+    {
+        TimezoneRuntime_NS::reload_timezone("upgrade", "控制通道通知");
+        return;
+    }
+
     dlog_debug("接收到[%d]消息：%s", stMessage.nActionCode, stMessage.pData);
 
     /* 接收到的数据 */

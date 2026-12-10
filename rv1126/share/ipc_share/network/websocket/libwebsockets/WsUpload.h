@@ -1,14 +1,21 @@
 /**
- * @file WsUpload.h
- * @author zhangjc (zhangjc@kfb.cn)
- * @date 2024-11-26
- *
- * @brief websocket文件上传处理（libwebsockets 后端）：JSON 参数 + BINARY
- * 数据顺序分片直写 .part 单文件（追加写），收齐后同目录原子 rename 落地；
- * 空间预检与写失败经进度通道回错误 JSON（Progress:-1）。与 evws 版同构。
+ * @FilePath     : WsUpload.h
+ * @Author       : zhangjc (zhangjc@kfb.cn)
+ * @Date         : 2024-11-26
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:40:00
+ * @Description  : websocket 文件上传会话管理（libwebsockets 后端）：解析 JSON
+ *                 参数，把 BINARY 分片按序追加到 .part 文件，收齐后同目录
+ *                 rename 落地；模型上传交给 CModelUploadSession 解密后写明文。
+ * @note         : 协议行为与 evws 版同构，仅连接句柄类型和参数来源不同。
  */
 
 #pragma once
+#include <memory>
+
+#if CAP_ALGO_MODEL
+namespace Net { class CModelUploadSession; }
+#endif
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -16,14 +23,23 @@
 #include <libwebsockets.h>
 #include <vector>
 
+/**
+ * @brief 按连接维护上传条目、参数缓存和错误原因。
+ * @note  只能在 libwebsockets 回调线程调用，本类不加锁；连接断开时必须调用
+ *        erase，否则条目和暂存文件会一直留在进程里。
+ */
 class CWsUpload
 {
 public:
     typedef struct UpgradePackage
     {
+        /* 升级包声明的文件总数，用于按文件数折算整体进度。 */
         int totalFiles = 0;
+        /* 已收到 stream_end 的文件数。 */
         int filesSent = 0;
+        /* 升级包声明的总字节数，单位字节。 */
         int totalSize = 0;
+        /* upgrade_start 到 upgrade_end 之间为 true。 */
         bool inProgress = false;
     } UpgradePackage_S;
     typedef struct UploadInfo
@@ -36,98 +52,144 @@ public:
         std::string filename;      /* 文件真实名称 */
         int nFileSize = 0;         /* 文件大小 */
         int nTotalFiles = 1;       /* 总文件数 */
-        int nLen = 0;
-        bool bUpload = false;
-        bool bMerge = false;
+        int nLen = 0;              /* 已追加到 .part 的字节数，用于判断是否收齐 */
+        bool bUpload = false;      /* 预留标记，当前上传流程未使用 */
+        bool bMerge = false;       /* 已 rename 落地或模型已移交，后续数据跳过 */
+#if CAP_ALGO_MODEL
+        /* 模型上传：一个会话管解密与明文落盘，收齐后只移交不 rename */
+        bool bAlgoModel = false;
+        /* 模型任务的 task_id，回包和业务层回调都用它定位任务。 */
+        std::string taskId;
+        /* 模型上传会话；非空时由它接收密文并写明文。 */
+        std::shared_ptr<Net::CModelUploadSession> session;
+#endif
         bool operator<(const UploadInfo &other) const
         {
             return filename < other.filename;
         }
     } UploadInfo_S;
 
+    /**
+     * @brief 追加保存首条 TEXT 消息的原始片段（同一连接多次收到时拼接）
+     * @param wsi lws连接句柄
+     * @param param 本次收到的文本片段
+     * @return {void}
+     */
     void store_param(lws *wsi, std::string param);
+    /**
+     * @brief 取首条 TEXT 消息已拼好的内容
+     * @param wsi lws连接句柄
+     * @return {std::string} 未收到任何片段时返回空串
+     */
     std::string get_param(lws *wsi);
+    /**
+     * @brief 删除连接对应的参数缓存
+     * @param wsi lws连接句柄
+     * @return {void}
+     */
     void del_param(lws *wsi);
     /**
      * @brief 连接建立时的 URL Query 参数解析
      * @param wsi lws连接句柄
-     * @return int
+     * @return {int} 0=成功，-1=缺少filename，-2=被拒绝（凭证失败或空间不足）
      */
     int parse_param(struct lws *wsi);
     /**
      * @brief 首条 TEXT 消息的参数解析
-     * @param wsi evws连接句柄
-     * @param data 数据
-     * @param nLen 数据长度
-     * @return int
+     * @param wsi lws连接句柄
+     * @param data 消息内容（JSON）
+     * @param nLen 消息长度
+     * @return {int} 0=成功，-1=参数非法，-2=被拒绝（空间不足或写盘失败）
      */
     int parse_param(lws *wsi, const char *data, size_t nLen);
     /**
-     * @brief 写数据到文件
-     * @param wsi evws连接句柄
-     * @param data 数据
-     * @param nLen 数据长度
-     * @return int
+     * @brief 把本次 BINARY 数据追加到目标 .part 文件
+     * @param wsi lws连接句柄
+     * @param data 数据分片
+     * @param nLen 分片长度
+     * @return {int} 0=成功，-1=没有可写的上传条目，-2=写盘或模型校验失败
+     * @note   失败原因记录在 m_errorMap，由 get_progressStr 下发给网页。
      */
     int write_data(lws *wsi, const char *data, size_t nLen);
     /**
-     * @brief 判断是否结束
-     * @param wsi evws连接句柄
-     * @return true
-     * @return false
+     * @brief 判断最后一个分片是否已收齐
+     * @param wsi lws连接句柄
+     * @return {bool} true=分片计数和字节数都到达声明值，可以 merge
      */
     bool is_eof(lws *wsi);
     /**
-     * @brief 合并分片
-     * @param wsi evws连接句柄
-     * @return int
+     * @brief 把 .part 原子 rename 成目标文件；模型上传改为移交会话
+     * @param wsi lws连接句柄
+     * @return {int} 0=成功，-1=没有上传条目，-2=rename 失败
      */
     int merge(lws *wsi);
     /**
-     * @brief 删除上传信息
-     * @param wsi evws连接句柄
+     * @brief 删除连接的全部上传条目
+     * @param wsi lws连接句柄
+     * @return {void}
+     * @note   未落地的 .part 或未完成的模型会话在这里清理；已落地的文件保留。
      */
     void erase(lws *wsi);
     /**
-     * @brief 设置上传文件路径
+     * @brief 设置上传文件落地目录
+     * @param strFilePath 目录路径，末尾必须带 '/'
+     * @return {void}
      */
     void set_file_path(const std::string &strFilePath);
     /**
-     * @brief 获取上传文件名称
-     * @param wsi evws连接句柄
-     * @return std::string
+     * @brief 取最近一个上传条目的目标文件全路径
+     * @param wsi lws连接句柄
+     * @return {std::string} 无条目时返回空串
      */
     std::string get_upload_filename(lws *wsi);
+    /**
+     * @brief 计算上传百分比
+     * @param wsi lws连接句柄
+     * @return {int} 0~100；多文件任务按已完成文件数折算，未全部完成时最多 99
+     */
     int get_progress(lws *wsi);
+    /**
+     * @brief 生成下发给网页的进度 JSON
+     * @param wsi lws连接句柄
+     * @return {std::string} 正常为 {"Progress":n}；有错误时为 {"Progress":-1,"Reason":...}
+     * @note   进度到 100 时顺带 erase 释放连接状态。
+     */
     std::string get_progressStr(lws *wsi);
 
 private:
     /**
-     * @brief 获取上传信息对象
-     * @param wsi evws连接句柄
-     * @param uploadInfos
-     * @return int
+     * @brief 复制连接的上传条目到 uploadInfos
+     * @param wsi lws连接句柄
+     * @param uploadInfos 输出：条目副本，调用方修改后需整体写回 map
+     * @return {int} 0=成功，-1=连接没有条目
      */
     int get_info(lws *wsi, std::vector<UploadInfo_S> &uploadInfos);
     /**
      * @brief 上传目录剩余空间预检（statvfs）
      * @param nNeedBytes 本次上传的文件大小
-     * @return bool true=空间足够（查询失败不拦截，写入失败兜底）
+     * @return {bool} true=空间足够（查询失败不拦截，写入失败兜底）
      */
     bool check_disk_space(size_t nNeedBytes);
     /**
      * @brief 记录上传错误（经 get_progressStr 以 Progress:-1 下发网页）
+     * @param wsi lws连接句柄
+     * @param strReason no_space/write_error/verify_error
+     * @return {void}
      */
     void set_error(lws *wsi, const std::string &strReason);
     /**
      * @brief 删除同目录其他待升级 .bin（新包 rename 成功后调用）
      * @param strKeepPath 本次上传成功的目标文件全路径（保留）
+     * @return {void}
      */
     void cleanup_other_bins(const std::string &strKeepPath);
 
 private:
+    /* lock: 无锁；按连接句柄索引，只在 libwebsockets 回调线程读写。 */
     std::map<void *, std::vector<UploadInfo_S>> m_uploadInfoMap;
+    /* 首条 TEXT 消息的片段缓存；del_param 时清除。 */
     std::map<void *, std::string> m_storeParamMap;
+    /* 升级包级进度，只被 upgrade_start/stream_end/upgrade_end 更新。 */
     std::map<void *, UpgradePackage_S> m_upgradePackageMap;
     /* 上传失败原因（no_space/write_error），优先于进度下发 */
     std::map<void *, std::string> m_errorMap;

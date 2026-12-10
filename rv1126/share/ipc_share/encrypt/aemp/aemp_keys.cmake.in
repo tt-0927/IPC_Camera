@@ -1,0 +1,6 @@
+#pragma once
+/* 由 aemp.cmake 读 keys/ 目录生成，勿手工修改 */
+#define AEMP_KEY_VERSION @AEMP_KEY_VERSION@
+#define AEMP_KEY_HEX "@AEMP_KEY_HEX@"
+#define AEMP_PREV_KEY_VERSION @AEMP_PREV_KEY_VERSION@
+#define AEMP_PREV_KEY_HEX "@AEMP_PREV_KEY_HEX@"

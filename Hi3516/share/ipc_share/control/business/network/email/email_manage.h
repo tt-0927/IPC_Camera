@@ -25,8 +25,6 @@
 #include "network_define.h"
 #include "IpcRet.h"
 
-#define TEST_SUBJECT "IPC Email test message"                                       /* 测试邮件标题 */
-#define TEST_MESSAGE "This e-mail is used to test whether your SMTP settings work." /* 测试邮件消息 */
 #define TEST_FILE    "/root/tianl/test.png"                                         /* 测试发送的邮件图片附件 */
 #define XMAILER      "The Bat! (v3.02) Professional"                                /* smtp版本 */
 
@@ -89,6 +87,8 @@ public:
 private:
     /// @brief 邮件信息
     Network::EmailInfo_S m_EmInfo;
+    /// @brief 上次事件邮件发送的单调时钟毫秒时间戳，用于发送间隔节流
+    long long m_llLastSendTimeMs = 0;
     /// @brief 用于发送邮件的线程
     std::unique_ptr<std::thread> SendThread;
     /// @brief 线程停止标志

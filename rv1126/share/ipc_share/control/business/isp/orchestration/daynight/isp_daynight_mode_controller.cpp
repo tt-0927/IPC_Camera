@@ -9,6 +9,7 @@
 
 #include "isp_daynight_mode_controller.h"
 
+#include <sys/prctl.h>
 #include <system_error>
 
 #include "IpcRet.h"
@@ -454,6 +455,8 @@ void CIspDayNightModeController::stop_worker()
 
 void CIspDayNightModeController::worker_loop()
 {
+    /* 线程名落到 /proc/self/task/<tid>/comm，崩溃现场日志据此识别线程 */
+    prctl(PR_SET_NAME, "DayNightWorker", 0, 0, 0);
     dlog_info("AUTO日夜filter worker已启动");
     while (true)
     {

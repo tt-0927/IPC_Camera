@@ -160,7 +160,10 @@ void Convert::deal(Json::Object *pRootJson, Network::PortMap_S &stPortMap, bool 
 	}
 
 	Convert::CConvert convert(bOutStruct);
-	convert.field(pRootJson, "PortType", stPortMap.nPortType);
+	/* PortType 是 scoped enum，Json 只认 int：读、写都借这个临时变量转一次 */
+	int nPortType = static_cast<int>(stPortMap.enPortType);
+	convert.field(pRootJson, "PortType", nPortType);
+	stPortMap.enPortType = static_cast<Network::PortType_E>(nPortType);
 	convert.field(pRootJson, "ExternPort", stPortMap.nExternPort);
 	convert.field(pRootJson, "ExternIp", stPortMap.externIp);
 	convert.field(pRootJson, "InternalPort", stPortMap.nInternalPort);
@@ -627,7 +630,9 @@ void Convert::deal(Json::Object* pRootJson, Network::WifiStaConncet_S &stInfo, b
 	std::string wpa3Type;
     convert.field(pRootJson, "wpa3Type", wpa3Type);
 
-    if (modeStr == "OPEN")
+    if (modeStr.empty() || modeStr == "AUTO")
+        stInfo.mode = Network::WifiSecurityMode::AUTO;
+    else if (modeStr == "OPEN")
         stInfo.mode = Network::WifiSecurityMode::OPEN;
     else if (modeStr == "WEP")
         stInfo.mode = Network::WifiSecurityMode::WEP;

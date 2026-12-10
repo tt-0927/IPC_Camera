@@ -3,7 +3,7 @@
  * @Author       : zhouzirui
  * @Date         : 2024-08-21 15:52:19
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-08-19 16:42:54
+ * @LastEditTime : 2026-11-11 14:28:23
  * @Description  : 配置宏定义
  */
 #ifndef _SHARE_DEFINE_H_
@@ -90,7 +90,7 @@ extern "C"{
 /* 硬件版本 */
 #define DEVICE_PROFILE_HARDWARE_VERSION "V1.0.0"
 /* 系统版本 */
-#define DEVICE_PROFILE_SYSTEM_VERSION   "V1.1.6"
+#define DEVICE_PROFILE_SYSTEM_VERSION   "V1.1.8"
 #elif defined(DEVICE_TV_3852T)
 /* 设备型号 */
 #define DEVICE_PROFILE_CODE             "TV-3852T"
@@ -103,7 +103,20 @@ extern "C"{
 /* 硬件版本 */
 #define DEVICE_PROFILE_HARDWARE_VERSION "V1.0.0"
 /* 系统版本 */
-#define DEVICE_PROFILE_SYSTEM_VERSION   "V1.0.8"
+#define DEVICE_PROFILE_SYSTEM_VERSION   "V1.1.0"
+#elif defined(DEVICE_TV_3852B)
+/* 设备型号 */
+#define DEVICE_PROFILE_CODE             "TV-3852B"
+/* 升级包前缀校验ID，不能超过3个字符, 修改后需要重新编译所有程序，包括mkpack */
+#define DEVICE_PROFILE_UPGRADE_ID       ("3852")
+/* 设备运维管理平台-设备编号 */
+#define DEVICE_PROFILE_MQTT_PROJECT_ID  978
+/* 设备运维管理平台-设备唯一code码 */
+#define DEVICE_PROFILE_MQTT_CODE        "CQqKHCVoET6goksZZ4UBOBdXJs5MkmQb"
+/* 硬件版本 */
+#define DEVICE_PROFILE_HARDWARE_VERSION "V1.0.0"
+/* 系统版本 */
+#define DEVICE_PROFILE_SYSTEM_VERSION   "V1.0.1"
 #else
 /* 未指定型号时，默认按 TV-3852T 兜底，保证公共设备画像字段完整 */
 /* 设备型号 */

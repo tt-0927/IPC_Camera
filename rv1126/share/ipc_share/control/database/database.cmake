@@ -20,4 +20,12 @@ foreach(item ${SOURCE_PATH})
     aux_source_directory (${item} SOURCE_LIST)
 endforeach()
 
+# 抓拍/事件/录像文件数据库随本地存储能力裁剪（IPC_CAP_LOCAL_STORAGE，兜底在 ipc_share.cmake 顶部）
+if(NOT IPC_CAP_LOCAL_STORAGE)
+    list(REMOVE_ITEM SOURCE_LIST
+        ${CMAKE_CURRENT_LIST_DIR}/capture_database.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/event_database.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/record_file_database.cpp)
+endif()
+
 list(APPEND SRC_LIST ${SOURCE_LIST})

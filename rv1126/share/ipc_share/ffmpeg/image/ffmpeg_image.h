@@ -3,14 +3,17 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-08-18 11:36:11
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-08-21 09:24:25
+ * @LastEditTime : 2026-11-18 15:39:54
  * @Description  : 封装FFmpeg图像编码功能的类（仅支持YVU420SP输入）
  */
 
 #pragma once
 
-extern "C"
-{
+/* ffmpeg 能力门控：关闭（CAP_FFMPEG_IMAGE=0）的型号不编译本模块，
+ * 也不需要 ffmpeg 头文件搜索路径与 libffmpeg 链接 */
+#if CAP_FFMPEG_IMAGE
+
+extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/opt.h>
@@ -86,3 +89,5 @@ private:
     int m_nHeight;               /* 图像高度 */
     int m_nQuality;              /* 编码质量（1-100，0表示默认），仅JPEG生效 */
 };
+
+#endif /* CAP_FFMPEG_IMAGE */

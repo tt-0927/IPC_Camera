@@ -3,7 +3,7 @@
  * @Author       : cyc
  * @Date         : 2025-07-17 10:56:42
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-15 15:54:11
+ * @LastEditTime : 2026-11-19 11:18:21
  * @Description  : 图像配置
  */
 
@@ -12,6 +12,20 @@
 #include <cstddef>
 
 #include "IpcRet.h"
+
+namespace
+{
+/**
+ * @brief   : 判断时刻是否为默认零点
+ * @param    {const Common::Time_S&} stTime：待判断时刻
+ * @return   {bool} true：时分秒和毫秒全为 0
+ * @note    : 旧配置从未设置过日夜时间时四个字段都是 0，据此识别需要迁移的存量数据。
+ */
+bool is_midnight_time(const Common::Time_S &stTime)
+{
+    return stTime.nHour == 0U && stTime.nMinute == 0U && stTime.nSecond == 0U && stTime.nMilliSec == 0U;
+}
+} // namespace
 
 CIspConfigure::CIspConfigure()
     : m_picScene(PIC_SCENE_CONFIG_FILE), m_picMirror(PIC_MIRROR_CONFIG_FILE), m_picSchedule(IMAGE_SCHEDULE_CONFIG_FILE),
@@ -50,6 +64,15 @@ CIspConfigure::CIspConfigure()
         if (stAllParams.aSceneParams[nIndex].enSceneType != enExpectedScene)
         {
             stAllParams.aSceneParams[nIndex].enSceneType = enExpectedScene;
+            bNeedMigration = true;
+        }
+
+        /* 旧配置的日夜起止时间都是 0，切定时模式会被“开始时间必须早于结束时间”校验拒绝；
+         * 结束时间补 1 秒，保证存量设备升级后也能直接切定时且常态按白天运行。 */
+        ISP::DayNightAttr_S &stDayNight = stAllParams.aSceneParams[nIndex].stDayNightAttr;
+        if (is_midnight_time(stDayNight.stBeginTime) && is_midnight_time(stDayNight.stEndTime))
+        {
+            stDayNight.stEndTime.nSecond = 1;
             bNeedMigration = true;
         }
     }

@@ -52,16 +52,10 @@ IpcRet_E write_timezone_config(const std::string &strTimezone);
 IpcRet_E reload_timezone(const std::string &strProcessName, const std::string &strReason);
 
 /**
- * @brief   : 初始化当前进程时区并启动 SIGHUP 监听线程
+ * @brief   : 进程启动时按持久化配置初始化一次时区
  * @param   {std::string} strProcessName：当前进程名称，用于日志定位
  * @return  {IpcRet_E} OK：成功，非 OK：失败
+ * @note    : 运行中的时区变化由控制通道消息 AC_RELOAD_TIMEZONE 触发 reload_timezone
  */
 IpcRet_E init_timezone_runtime(const std::string &strProcessName);
-
-/**
- * @brief   : 通知其他业务进程重新加载时区配置
- * @param   {std::string} strSourceProcess：发起通知的进程名称，用于日志定位
- * @return  {IpcRet_E} OK：全部通知成功，非 OK：至少一个进程通知失败
- */
-IpcRet_E notify_timezone_reload(const std::string &strSourceProcess);
 } // namespace TimezoneRuntime_NS

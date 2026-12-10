@@ -1,0 +1,144 @@
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:60,handle_authentication] [2026-04-24 09:50:40] 开始处理认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:67,handle_authentication] 检测到认证类型: 0, 客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:80,handle_authentication] 使用 Digest 认证，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:87,handle_digest_auth] 收到认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:94,handle_digest_auth] 请求缺少 Authorization 头
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:483,save_session] 保存会话: nonce=41c2f4aac7b256d0e19a0a31298346a01777024240, 当前会话数=22
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:228,send_challenge] 发送 401 质询响应: nonce=41c2f4aac7b256d0e19a0a31298346a01777024240, opaque=5311ce301169c4b8fc2badbbe4dc26d11777024240
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:42.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:42.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.63]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.63
+[2026-04-24 09:50:43.24][rtsp_server.cpp:161] 客户端[172.16.25.63]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.63
+[2026-04-24 09:50:43.24][rtsp_server.cpp:161] 客户端[172.16.25.63]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.61]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:43.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:43.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+移动侦测-分析数据 9
+ 模型组合3识别-分析数据 9
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:45.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:45.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.61]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:46.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:46.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+移动侦测-分析数据 8
+ 模型组合3识别-分析数据 8
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:48.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:48.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:51.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:51.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+移动侦测-分析数据 9
+ 模型组合3识别-分析数据 9
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.63]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.63
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.63]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.63
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.63]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.61]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:54.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:57.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:50:57.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.61]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:57.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.61
+[2026-04-24 09:50:57.24][rtsp_server.cpp:161] 客户端[172.16.25.61]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+移动侦测-分析数据 8
+ 模型组合3识别-分析数据 8
+[RtspServer][Func]:createNewClientConnection [Line]:2787 新增客户端连接，当前连接数[2]
+[RtspServer][Func]:RTSPClientConnection [Line]:469 新客户端[172.16.25.90]连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:51:00.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:specialClientAccessCheck [Line]:224 客户端 IP: 172.16.25.90
+[2026-04-24 09:51:00.24][rtsp_server.cpp:161] 客户端[172.16.25.90]已连接
+[RtspServer][Func]:closeSocketsRTSP [Line]:905 恢复连接计数至[1]
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:60,handle_authentication] [2026-04-24 09:51:03] 开始处理认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:67,handle_authentication] 检测到认证类型: 2, 客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:77,handle_authentication] 使用 Digest 认证，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:87,handle_digest_auth] 收到认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:116,handle_digest_auth] 解析 Digest 参数: 用户=admin, realm=NetTVSDK, uri=/TVAPI/V1.0/Basic/Login
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:468,verify_session] nonce 验证成功: 41c2f4aac7b256d0e19a0a31298346a01777024240
+解析参数：
+username: admin
+realm: NetTVSDK
+nonce: 41c2f4aac7b256d0e19a0a31298346a01777024240
+nc: 00000001
+cnonce: 8t8q0kOANg
+qop: auth
+uri: /TVAPI/V1.0/Basic/Login
+method: POST
+HA1输入: admin:NetTVSDK:sj2@2025
+HA1结果: d9c4c078d36eec72638e49df73c95135
+HA2输入: POST:/TVAPI/V1.0/Basic/Login
+HA2结果: 7ed5ef3905e97fb78d86f2834ceafee3
+response输入: d9c4c078d36eec72638e49df73c95135:41c2f4aac7b256d0e19a0a31298346a01777024240:00000001:8t8q0kOANg:auth:7ed5ef3905e97fb78d86f2834ceafee3
+服务器端response: f431828bbb4425b57783db4a357e5df7
+客户端response: f431828bbb4425b57783db4a357e5df7
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:121,handle_digest_auth] [2026-04-24 09:51:03] Digest 认证成功: 用户=admin, 客户端 IP=172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/SessionManager.cpp:52,Login] [SessionManager] Login Sucessfull! SessionId[session_466812]
+[SDKConvert::to_respString] enter respCode=0 argc=1
+[SDKConvert::to_respString] root init=0x11d7fb0
+[SDKConvert::to_respString] resp init=0x11d7e90
+[SDKConvert::to_respString] before to_string root=0x11d7fb0 resp=(nil)
+[SDKConvert::to_respString] after to_string len=65
+[SDKConvert::to_respString] leave
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:60,handle_authentication] [2026-04-24 09:51:03] 开始处理认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:67,handle_authentication] 检测到认证类型: 0, 客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:80,handle_authentication] 使用 Digest 认证，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:87,handle_digest_auth] 收到认证请求，客户端 IP: 172.16.19.135
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:94,handle_digest_auth] 请求缺少 Authorization 头
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:483,save_session] 保存会话: nonce=fb186a2e69e19d2ea225ad4387e0a3341777024263, 当前会话数=23
+[/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/HttpAuthHandler.cpp:228,send_challenge] 发送 401 质询响应: nonce=fb186a2e69e19d2ea225ad4387e0a3341777024263, opaque=d4ba1547bd732b2ff148a3253b60050b1777024263
+

@@ -2,8 +2,8 @@
  * @FilePath     : sdk_new/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp
  * @Author       : chenchl
  * @Date         : 2026-08-20
- * @LastEditors  : chenchl
- * @LastEditTime : 2026-08-20
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-12-08 09:33:30
  * @Description  : SJCL 配置域实现
  *                 注册 NVR/录播命令码→处理函数映射。
  * @FileName     : SjclDomain.cpp
@@ -86,6 +86,17 @@ CSjclDomain::CSjclDomain()
     m_getTable[NET_GET_HOLE_PROTECTION_BAR_CFG]           = &CSjclDomain::TemplatedGetSmart<NET_HoleProtectionBarCfg_S>;
     m_getTable[NET_GET_REFLECTIVE_CLOTHING_CFG]           = &CSjclDomain::TemplatedGetSmart<NET_ReflectiveClothingCfg_S>;
     m_getTable[NET_GET_PET_RECOGNITION_INFO]              = &CSjclDomain::TemplatedGetSmart<NET_PetRecognitionInfo_S>;
+
+    m_getTable[NET_GET_DAMAGE_DETECT_CFG]                = &CSjclDomain::TemplatedGetSmart<NET_DamageDetectCfg_S>;
+    m_getTable[NET_GET_PACKAGE_ZONE_CFG]                   = &CSjclDomain::TemplatedGetSmart<NET_PackageZoneCfg_S>;
+    m_getTable[NET_GET_SHELF_PLACEMENT_CFG]               = &CSjclDomain::TemplatedGetSmart<NET_ShelfPlacementCfg_S>;
+    m_getTable[NET_GET_STORAGE_SLOT_GOODS_CFG]            = &CSjclDomain::TemplatedGetSmart<NET_StorageSlotGoodsCfg_S>;
+    m_getTable[NET_GET_EMPTY_PALLET_CFG]                  = &CSjclDomain::TemplatedGetSmart<NET_EmptyPalletCfg_S>;
+    m_getTable[NET_GET_WORK_UNIFORM_CFG]                  = &CSjclDomain::TemplatedGetSmart<NET_WorkUniformCfg_S>;
+    m_getTable[NET_GET_FLOW_HEAT_STATISTICS_CFG]          = &CSjclDomain::TemplatedGetSmart<NET_FlowHeatStatisticsCfg_S>;
+    m_getTable[NET_GET_BAR_COUNTER_HYGIENE_CFG]           = &CSjclDomain::TemplatedGetSmart<NET_BarCounterHygieneCfg_S>;
+    m_getTable[NET_GET_PEOPLE_COUNTING_CFG]               = &CSjclDomain::TemplatedGetSmart<NET_PeopleCountingCfg_S>;
+    m_getTable[NET_GET_REGION_STAY_CFG]                   = &CSjclDomain::TemplatedGetSmart<NET_RegionStayCfg_S>;
     m_getTable[NET_GET_CLIMB_FENCE_INFO]                  = &CSjclDomain::TemplatedGetSmart<NET_ClimbFenceInfo_S>;
     m_getTable[NET_GET_DIMISSION_INFO]                     = &CSjclDomain::TemplatedGetSmart<NET_DimissionInfo_S>;
     m_getTable[NET_GET_ILLEGAL_LANE_INFO]                  = &CSjclDomain::TemplatedGetSmart<NET_IllegalLaneInfo_S>;
@@ -105,6 +116,8 @@ CSjclDomain::CSjclDomain()
     m_getTable[NET_GET_KEY_AREA_ABNORMAL_STAY_INFO]  = &CSjclDomain::TemplatedGet<NET_KeyAreaAbnormalStayInfo_S>;
     m_getTable[NET_GET_OPEN_FLAME_LEAVE_INFO]        = &CSjclDomain::TemplatedGet<NET_OpenFlameLeaveInfo_S>;
     m_getTable[NET_GET_ROOFTOP_STAY_INFO]            = &CSjclDomain::TemplatedGet<NET_RooftopStayInfo_S>;
+    m_getTable[NET_GET_CLASSROOM_PODIUM_STATE]       = &CSjclDomain::TemplatedGet<NET_ClassroomPodiumState_S>;
+    m_getTable[NET_GET_CLASSROOM_COURSE_INFO]        = &CSjclDomain::TemplatedGet<NET_ClassroomCourseInfo_S>;
     m_getTable[NET_GET_QUEUE_CROWDING_INFO]            = &CSjclDomain::TemplatedGet<NET_QueueCrowdingInfo_S>;
     m_getTable[NET_GET_KITCHEN_UNRELATED_PERSON_INFO]  = &CSjclDomain::TemplatedGet<NET_KitchenUnrelatedPersonInfo_S>;
     m_getTable[NET_GET_ACCESS_CONTROL_ABNORMAL_INFO]   = &CSjclDomain::TemplatedGet<NET_AccessControlAbnormalInfo_S>;
@@ -125,6 +138,11 @@ CSjclDomain::CSjclDomain()
     };
     m_getTable[NET_GET_CHANNEL_INFO] = [](INT32 ch, INT32 nCmd, const std::string&, const std::string&) -> std::string {
         return CNvrBusiness::instance()->HandleGetChannelInfo(ch, nCmd);
+    };
+
+    /* 301 = 全量列表，通道强制 -1（忽略调用方 channel） */
+    m_getTable[NET_GET_CHANNEL_LIST] = [](INT32, INT32 nCmd, const std::string&, const std::string&) -> std::string {
+        return CNvrBusiness::instance()->HandleGetChannelInfo(-1, nCmd);
     };
     m_getTable[NET_GET_RTSPURLCFG] = [](INT32 ch, INT32 nCmd, const std::string& req_data, const std::string&) -> std::string {
         return CNvrBusiness::instance()->HandleGetRtspUrl(ch, nCmd, req_data);
@@ -219,6 +237,17 @@ CSjclDomain::CSjclDomain()
     m_setTable[NET_SET_HOLE_PROTECTION_BAR_CFG]           = &CSjclDomain::TemplatedSet<NET_HoleProtectionBarCfg_S>;
     m_setTable[NET_SET_REFLECTIVE_CLOTHING_CFG]           = &CSjclDomain::TemplatedSet<NET_ReflectiveClothingCfg_S>;
     m_setTable[NET_SET_PET_RECOGNITION_INFO]              = &CSjclDomain::TemplatedSet<NET_PetRecognitionInfo_S>;
+
+    m_setTable[NET_SET_DAMAGE_DETECT_CFG]                = &CSjclDomain::TemplatedSet<NET_DamageDetectCfg_S>;
+    m_setTable[NET_SET_PACKAGE_ZONE_CFG]                   = &CSjclDomain::TemplatedSet<NET_PackageZoneCfg_S>;
+    m_setTable[NET_SET_SHELF_PLACEMENT_CFG]                = &CSjclDomain::TemplatedSet<NET_ShelfPlacementCfg_S>;
+    m_setTable[NET_SET_STORAGE_SLOT_GOODS_CFG]            = &CSjclDomain::TemplatedSet<NET_StorageSlotGoodsCfg_S>;
+    m_setTable[NET_SET_EMPTY_PALLET_CFG]                  = &CSjclDomain::TemplatedSet<NET_EmptyPalletCfg_S>;
+    m_setTable[NET_SET_WORK_UNIFORM_CFG]                  = &CSjclDomain::TemplatedSet<NET_WorkUniformCfg_S>;
+    m_setTable[NET_SET_FLOW_HEAT_STATISTICS_CFG]          = &CSjclDomain::TemplatedSet<NET_FlowHeatStatisticsCfg_S>;
+    m_setTable[NET_SET_BAR_COUNTER_HYGIENE_CFG]           = &CSjclDomain::TemplatedSet<NET_BarCounterHygieneCfg_S>;
+    m_setTable[NET_SET_PEOPLE_COUNTING_CFG]               = &CSjclDomain::TemplatedSet<NET_PeopleCountingCfg_S>;
+    m_setTable[NET_SET_REGION_STAY_CFG]                   = &CSjclDomain::TemplatedSet<NET_RegionStayCfg_S>;
     m_setTable[NET_SET_CLIMB_FENCE_INFO]                  = &CSjclDomain::TemplatedSet<NET_ClimbFenceInfo_S>;
     m_setTable[NET_SET_DIMISSION_INFO]                    = &CSjclDomain::TemplatedSet<NET_DimissionInfo_S>;
     m_setTable[NET_SET_ILLEGAL_LANE_INFO]                 = &CSjclDomain::TemplatedSet<NET_IllegalLaneInfo_S>;
@@ -238,6 +267,7 @@ CSjclDomain::CSjclDomain()
     m_setTable[NET_SET_KEY_AREA_ABNORMAL_STAY_INFO]  = &CSjclDomain::TemplatedSet<NET_KeyAreaAbnormalStayInfo_S>;
     m_setTable[NET_SET_OPEN_FLAME_LEAVE_INFO]        = &CSjclDomain::TemplatedSet<NET_OpenFlameLeaveInfo_S>;
     m_setTable[NET_SET_ROOFTOP_STAY_INFO]            = &CSjclDomain::TemplatedSet<NET_RooftopStayInfo_S>;
+    m_setTable[NET_SET_CLASSROOM_COURSE_INFO]        = &CSjclDomain::TemplatedSet<NET_ClassroomCourseInfo_S>;
     m_setTable[NET_SET_QUEUE_CROWDING_INFO]            = &CSjclDomain::TemplatedSet<NET_QueueCrowdingInfo_S>;
     m_setTable[NET_SET_KITCHEN_UNRELATED_PERSON_INFO]  = &CSjclDomain::TemplatedSet<NET_KitchenUnrelatedPersonInfo_S>;
     m_setTable[NET_SET_ACCESS_CONTROL_ABNORMAL_INFO]   = &CSjclDomain::TemplatedSet<NET_AccessControlAbnormalInfo_S>;

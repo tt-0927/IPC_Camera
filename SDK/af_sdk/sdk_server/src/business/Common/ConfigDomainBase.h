@@ -22,12 +22,15 @@
 #include "NetTVConfigCbExecute.h"
 #include "NetTVDeviceCbExecute.h"
 #include "DeviceInfoConvert.h"
+/* 部门 Convert 均位于 sdk_share 公共转换层（只依赖 Json + 接口头，永不裁剪），
+   Common 头文件无条件引入：被裁剪的域实现文件本身不参与编译，不会产生符号引用 */
 #include "BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h"
+
 #include "SDKConvert.h"
 #include "NetSdkLog.h"
 

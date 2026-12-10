@@ -1,6 +1,9 @@
 # ffmpeg.cmake
 
-include(${CMAKE_CURRENT_LIST_DIR}/image/image.cmake)
+# 图像编码工具随能力裁剪（IPC_CAP_FFMPEG_IMAGE，兜底在 ipc_share.cmake 顶部）
+if(IPC_CAP_FFMPEG_IMAGE)
+    include(${CMAKE_CURRENT_LIST_DIR}/image/image.cmake)
+endif()
 
 # 头文件
 set (INCLUDE_PATH

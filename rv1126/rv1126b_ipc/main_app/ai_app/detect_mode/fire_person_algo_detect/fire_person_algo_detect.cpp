@@ -7,7 +7,6 @@
 #include "fire_person_algo_detect.hpp"
 #include "algo_stream_deal.h"
 #include "StatisticsTimer.hpp"
-#include "video_define.h" /* PIXEL_WIDTH_1920 等分辨率基准宏 */
 #include <unistd.h> /* access */
 
 /* 数据队列 */
@@ -37,7 +36,8 @@ CFirePersonAlgoDetect::~CFirePersonAlgoDetect()
 /* 接受媒体数据 */
 void CFirePersonAlgoDetect::recvMediaData(MediaData_S stMediaData)
 {
-    if (!m_stAlgoSmokeFireCfg.bEnable && !m_stAlgoOpenFlameCfg.bEnable && !m_stAlgoOpenFlameLeaveCfg.bEnable)
+    if (!m_stAlgoSmokeFireCfg.bEnable && !m_stAlgoOpenFlameCfg.bEnable &&
+        !m_openFlameLeaveProcessor.isEnabled())
     {
         dlog_debug("ai_app: 烟火识别-开关未启用");
         return;
@@ -120,7 +120,7 @@ void CFirePersonAlgoDetect::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoCon
 {
     m_stAlgoSmokeFireCfg.bEnable = stAlgoConfig.nEnSmokeFire;
     m_stAlgoOpenFlameCfg.bEnable = stAlgoConfig.nEnOpenFlame;
-    m_stAlgoOpenFlameLeaveCfg.bEnable = stAlgoConfig.nEnOpenFlameLeave;
+    m_openFlameLeaveProcessor.setEnabled(stAlgoConfig.nEnOpenFlameLeave);
 
     if (m_stAlgoSmokeFireCfg.bEnable)
     {
@@ -136,7 +136,7 @@ void CFirePersonAlgoDetect::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoCon
         setAlgoParamCfg(stInfo);
     }
 
-    if (m_stAlgoOpenFlameLeaveCfg.bEnable)
+    if (stAlgoConfig.nEnOpenFlameLeave)
     {
         Alarm::OpenFlameLeaveDetection_S stInfo;
         CEventConfigure::instance()->get_configure(stInfo);
@@ -162,8 +162,7 @@ void CFirePersonAlgoDetect::setAlgoParamCfg(const Alarm::OpenFlameDetection_S &s
 void CFirePersonAlgoDetect::setAlgoParamCfg(const Alarm::OpenFlameLeaveDetection_S &stAlgoCfg, Event::Type_E enType)
 {
     dlog_debug("ai_app: 设置明火离人检测参数");
-    m_stAlgoOpenFlameLeaveCfg = stAlgoCfg;
-    m_llOpenFlameLeaveStartMs = 0;
+    m_openFlameLeaveProcessor.setRules(stAlgoCfg);
     return;
 }
 
@@ -263,7 +262,7 @@ void CFirePersonAlgoDetect::processDetectResult(const std::vector<DetectedTarget
     /* 明火识别判定 */
     processOpenFlame(vecResult, vstRectInfo);
 
-    /* 明火离人判定（单区域，条件持续计时） */
+    /* 明火离人判定（多区域独立计时） */
     processOpenFlameLeave(vecResult, vstRectInfo);
 
     if (vstRectInfo.size())
@@ -461,113 +460,34 @@ void CFirePersonAlgoDetect::processOpenFlame(const std::vector<DetectedTarget_S>
 #endif
 }
 
-/* 点是否在多边形内（射线法，点数<3 恒为外） */
-static bool isPointInRegion(float fX, float fY, const Alarm::Region_S &stRegion)
-{
-    size_t nCount = std::min(static_cast<size_t>(stRegion.nPointNum), stRegion.aPoint.size());
-    if (nCount < 3)
-    {
-        return false;
-    }
-
-    bool bInside = false;
-    for (size_t i = 0, j = nCount - 1; i < nCount; j = i, ++i)
-    {
-        const Common::PosF_S &stCur = stRegion.aPoint[i];
-        const Common::PosF_S &stPre = stRegion.aPoint[j];
-
-        if (((stCur.fY > fY) != (stPre.fY > fY)) &&
-            (fX < (stPre.fX - stCur.fX) * (fY - stCur.fY) / (stPre.fY - stCur.fY) + stCur.fX))
-        {
-            bInside = !bInside;
-        }
-    }
-
-    return bInside;
-}
-
 void CFirePersonAlgoDetect::processOpenFlameLeave(const std::vector<DetectedTarget_S> &vecResult,
                                                   std::vector<Common::RectInfo_S> &vstRectInfo)
 {
-    /* 事件未开启不参与判定 */
-    if (!m_stAlgoOpenFlameLeaveCfg.bEnable)
+    if (m_fullRgbMat.empty())
     {
         return;
     }
 
-    /* 区域无效不参与判定 */
-    const Alarm::Region_S &stRegionCfg = m_stAlgoOpenFlameLeaveCfg.stRule.stRegion;
-    if (!stRegionCfg.IsValid())
+    std::vector<OpenFlameLeaveResult_S> vecResults;
+    const int64_t llTimestampMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      std::chrono::system_clock::now().time_since_epoch())
+                                      .count();
+    m_openFlameLeaveProcessor.process(llTimestampMs, vecResult, vecResults);
+
+    for (const OpenFlameLeaveResult_S &stResult : vecResults)
     {
-        return;
+        Common::RectInfo_S stRectInfo;
+        stRectInfo.nX1 = static_cast<int>(stResult.stTarget.fX1);
+        stRectInfo.nY1 = static_cast<int>(stResult.stTarget.fY1);
+        stRectInfo.nX2 = static_cast<int>(stResult.stTarget.fX2);
+        stRectInfo.nY2 = static_cast<int>(stResult.stTarget.fY2);
+        vstRectInfo.push_back(stRectInfo);
     }
 
-    /* 区域坐标 1920x1080 基准转到当前帧分辨率 */
-    Alarm::Region_S stRegion = stRegionCfg;
-    if (m_fullRgbMat.empty() ||
-        !stRegion.ConvertResolution(PIXEL_WIDTH_1920, PIXEL_HEIGHT_1080, m_fullRgbMat.cols, m_fullRgbMat.rows))
-    {
-        return;
-    }
+    const bool bAlarm = !vecResults.empty();
+    const OpenFlameLeaveResult_S *pstDecision = bAlarm ? &vecResults.front() : nullptr;
+    const DetectedTarget_S *pstHitTarget = pstDecision != nullptr ? &pstDecision->stTarget : nullptr;
 
-    /* 判定区域内明火与人员（火焰框用中心点，人员框用脚底点），命中框送 OSD */
-    float fOpenFlameLeaveConf = sensitivityToConfidence(m_stAlgoOpenFlameLeaveCfg.stRule.nSensitivity);
-    bool  bFireInRegion       = false;
-    bool  bPersonInRegion     = false;
-    const DetectedTarget_S *pstHitTarget = nullptr; /* 区域内首个火焰目标 */
-    for (const auto &stResult : vecResult)
-    {
-        bool bInFireRegion   = stResult.nLabel == FIRE_PERSON_CLASS_FIRE &&
-                               stResult.fConfidence > fOpenFlameLeaveConf &&
-                               isPointInRegion((stResult.fX1 + stResult.fX2) / 2.0f,
-                                               (stResult.fY1 + stResult.fY2) / 2.0f, stRegion);
-        bool bInPersonRegion = stResult.nLabel == FIRE_PERSON_CLASS_PERSON &&
-                               isPointInRegion((stResult.fX1 + stResult.fX2) / 2.0f, stResult.fY2, stRegion);
-
-        if (bInFireRegion)
-        {
-            bFireInRegion = true;
-            if (pstHitTarget == nullptr)
-            {
-                pstHitTarget = &stResult;
-            }
-        }
-        if (bInPersonRegion)
-        {
-            bPersonInRegion = true;
-        }
-        if (bInFireRegion || bInPersonRegion)
-        {
-            Common::RectInfo_S stRectInfo;
-            stRectInfo.nX1 = (int)stResult.fX1;
-            stRectInfo.nY1 = (int)stResult.fY1;
-            stRectInfo.nX2 = (int)stResult.fX2;
-            stRectInfo.nY2 = (int)stResult.fY2;
-            vstRectInfo.push_back(stRectInfo);
-        }
-    }
-
-    /* 区域内有明火且无人持续达阈值触发（0 秒=满足即触发），否则计时清零 */
-    bool bAlarm = false;
-    if (bFireInRegion && !bPersonInRegion)
-    {
-        int64_t llNowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                              std::chrono::system_clock::now().time_since_epoch())
-                              .count();
-        if (m_llOpenFlameLeaveStartMs == 0)
-        {
-            m_llOpenFlameLeaveStartMs = llNowMs;
-        }
-
-        int64_t llThresholdMs = static_cast<int64_t>(m_stAlgoOpenFlameLeaveCfg.stRule.nTimeThreshold) * 1000;
-        bAlarm = (llNowMs - m_llOpenFlameLeaveStartMs) >= llThresholdMs;
-    }
-    else
-    {
-        m_llOpenFlameLeaveStartMs = 0;
-    }
-
-    /* 上报事件 */
 #ifdef ENABLE_TVSDK_SRC
     EventTriggerContext_S stContext;
     stContext.enEventType = Event::Type_E::OPEN_FLAME_LEAVE;
@@ -575,16 +495,35 @@ void CFirePersonAlgoDetect::processOpenFlameLeave(const std::vector<DetectedTarg
     stContext.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::system_clock::now().time_since_epoch())
                                 .count();
-    /* 报警帧携带火焰目标框与大小图 目标非人车类型保持未知 */
-    if (bAlarm && !m_fullRgbMat.empty())
+
+    if (bAlarm)
     {
+        std::shared_ptr<EventTvSdkPayload_S> pPayload = std::make_shared<EventTvSdkPayload_S>();
+        pPayload->enType = EventTvSdkPayloadType_E::REGION_TRIGGER;
+        for (const OpenFlameLeaveResult_S &stResult : vecResults)
+        {
+            EventTvSdkRegionItem_S stRegionItem;
+            stRegionItem.nRuleId = stResult.nRegionId;
+            const size_t nPointNum = std::min(static_cast<size_t>(stResult.stRegion.nPointNum),
+                                              stResult.stRegion.aPoint.size());
+            for (size_t nPointIdx = 0; nPointIdx < nPointNum; ++nPointIdx)
+            {
+                EventTvSdkRegionPoint_S stPoint;
+                stPoint.fX = stResult.stRegion.aPoint[nPointIdx].fX;
+                stPoint.fY = stResult.stRegion.aPoint[nPointIdx].fY;
+                stRegionItem.vecPoints.push_back(stPoint);
+            }
+            pPayload->stRegionTrigger.vecRegions.push_back(stRegionItem);
+        }
+        stContext.pTvSdkPayload = pPayload;
+
         if (pstHitTarget != nullptr)
         {
             stContext.fConfidence = pstHitTarget->fConfidence;
-            stContext.nLeft   = (int)pstHitTarget->fX1;
-            stContext.nTop    = (int)pstHitTarget->fY1;
-            stContext.nRight  = (int)pstHitTarget->fX2;
-            stContext.nBottom = (int)pstHitTarget->fY2;
+            stContext.nLeft   = static_cast<int>(pstHitTarget->fX1);
+            stContext.nTop    = static_cast<int>(pstHitTarget->fY1);
+            stContext.nRight  = static_cast<int>(pstHitTarget->fX2);
+            stContext.nBottom = static_cast<int>(pstHitTarget->fY2);
 
             const int nX1 = std::max(0, stContext.nLeft);
             const int nY1 = std::max(0, stContext.nTop);

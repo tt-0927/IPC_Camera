@@ -212,6 +212,9 @@ CMAKE_TOOLCHAIN_FILE:FILEPATH=/home/qinjt/workdir/sdk/af_sdk/build/environment/t
 // Studio IDE projects all commands are done without /nologo.
 CMAKE_VERBOSE_MAKEFILE:BOOL=OFF
 
+//No help, variable specified on the command line.
+FULLHAN_TOOLCHAIN_ROOT:UNINITIALIZED=/opt/fullhan/toolchain
+
 //Dependencies for the target
 NetTVSDKServer-shared_LIB_DEPENDS:STATIC=general;-Wl,--whole-archive;general;-Wl,--no-whole-archive;general;pthread;general;dl;general;/home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib/libcrypto.a;general;/home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/lib/libssl.a;
 

@@ -26,8 +26,9 @@ static constexpr int CAPTURE_QUALITY_MIN = 0;
 static constexpr int CAPTURE_QUALITY_MAX = 2;
 static constexpr int CAPTURE_TIME_UNIT_MIN = 0;
 static constexpr int CAPTURE_TIME_UNIT_MAX = 4;
-static constexpr int CAPTURE_INTERVAL_MIN = 1;
-static constexpr int CAPTURE_INTERVAL_MAX[] = {86400000, 86400, 1440, 24, 365};
+/* 各时间单位上下限与网页端可选范围一致 */
+static constexpr int CAPTURE_INTERVAL_MIN[] = {1000, 1, 1, 1, 1};
+static constexpr int CAPTURE_INTERVAL_MAX[] = {65536, 65, 10080, 168, 7};
 static constexpr int CAPTURE_BOOLEAN_MIN = 0;
 static constexpr int CAPTURE_BOOLEAN_MAX = 1;
 static constexpr int CAPTURE_JSON_TYPE_MASK = 0xFF;
@@ -94,8 +95,7 @@ static inline bool capture_validateConfig(Json::Object *pConfig)
         return false;
     }
     const int nTimeUnit = static_cast<int>(Json::get(pInterval, "TimeUnit")->valuedouble);
-    return capture_validateInteger(pInterval, "Interval", CAPTURE_INTERVAL_MIN,
-                                   CAPTURE_INTERVAL_MAX[nTimeUnit]);
+    return capture_validateInteger(pInterval, "Interval", CAPTURE_INTERVAL_MIN[nTimeUnit], CAPTURE_INTERVAL_MAX[nTimeUnit]);
 }
 
 /*

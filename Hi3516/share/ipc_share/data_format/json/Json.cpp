@@ -163,6 +163,12 @@ bool Json::Value::get(Object *pObj, std::string &value)
     {
         return false;
     }
+    /* 与 Json::get(Object*,key,string&) 同一根因：只有字符串节点才有 valuestring，
+       number/bool/array/object/null 的 valuestring 为 NULL，直接赋值是 UB（strlen(NULL)）。 */
+    if (pObj->type != cJSON_String || !pObj->valuestring)
+    {
+        return false;
+    }
     value = pObj->valuestring;
     return true;
 }
@@ -314,7 +320,10 @@ bool Json::get(Object *pObj, std::string key, std::string &value)
         {
             return false;
         }
-        if (pItem->type == cJSON_NULL)
+        /* 只认字符串节点：number/bool/array/object/null 的 valuestring 均为 NULL，
+           直接 value = nullptr 是 UB（strlen(NULL) 段错误）。平台下发可能把 course_id
+           等序列化成数字，这里诚实返回 false 由调用方拒绝，而不是崩进程。 */
+        if (pItem->type != cJSON_String || !pItem->valuestring)
         {
             return false;
         }
@@ -460,6 +469,11 @@ bool Json::get(const char *pObj, std::string item, std::string key, std::string 
         }
         auto pItem = cJSON_GetObjectItem(pItems, key.c_str());
         if (!pItem)
+        {
+            break;
+        }
+        /* 同 Json::get(Object*,key,string&)：非字符串节点 valuestring==NULL。 */
+        if (pItem->type != cJSON_String || !pItem->valuestring)
         {
             break;
         }
@@ -670,8 +684,12 @@ bool Json::Array::get(Object *pObj, std::vector<std::string> &value)
         if (pItem)
         {
             std::string str;
-            Json::Value::get(pItem, str);
-            value.push_back(str);
+            /* 只收字符串元素：旧码对 number/bool/object/array/null 走 Value::get 的
+               valuestring=NULL 赋值是 UB；跳过坏元素比塞空串更不误导调用方。 */
+            if (Json::Value::get(pItem, str))
+            {
+                value.push_back(str);
+            }
         }
     }
     return true;

@@ -21,10 +21,14 @@
 #include "convert_interface.h"
 #include "path_define.h"
 #include "timezone_runtime.h"
+#include "action_code.h"
+#include "operation_client.h"
+#include "upgrade_client.h"
 #if CAP_LOCAL_STORAGE
 /* 本地 SD 存储链路：时间跳变后停录并重建录像索引，能力关闭时无录制系统 */
 #include "record_ctrl.h"
 #include "record_file_manage.h"
+#include "record_server.h"
 #endif
 #include "rtsp_server.h"
 
@@ -47,8 +51,41 @@ const char *get_time_change_source_name(SystemTimeChangeSource_E enSource)
         return "ONVIF校时";
     case SystemTimeChangeSource_E::TIMEZONE:
         return "时区变化";
+    case SystemTimeChangeSource_E::FACTORY_RESET:
+        return "恢复出厂";
     default:
         return "未知来源";
+    }
+}
+
+/**
+ * @brief   : 通过控制通道通知运行中的业务进程重新加载时区
+ * @param    {std::string &} strTimezone：本次生效的 POSIX 时区，仅用于日志
+ * @note    : 不使用 SIGHUP 广播。SIGHUP 默认动作是终止进程，接收方存在未屏蔽该信号的
+ *            线程时会被误杀；通知失败只记日志，不影响时区配置已经落盘生效。
+ */
+void notify_timezone_reload_processes(const std::string &strTimezone)
+{
+    dlog_info("通知业务进程重新加载时区, 时区:%s", strTimezone.c_str());
+
+    /* 时区配置已经写盘，接收进程自己读取文件，载荷保持为空 */
+#if CAP_LOCAL_STORAGE
+    if (CRecordServer::instance()->send_withHead("", AC_RELOAD_TIMEZONE) < 0)
+    {
+        dlog_warn("通知录制进程重新加载时区失败, 控制通道可能未连接");
+    }
+#endif
+
+    if (COperationClient::instance()->send_withHead("", AC_RELOAD_TIMEZONE) < 0)
+    {
+        dlog_warn("通知运维进程重新加载时区失败, 控制通道可能未连接");
+    }
+
+    std::string strUpgradeData;
+    CUpgradeClient::instance()->fill_head(strUpgradeData, AC_RELOAD_TIMEZONE);
+    if (CUpgradeClient::instance()->send(strUpgradeData, AC_RELOAD_TIMEZONE) < 0)
+    {
+        dlog_warn("通知升级进程重新加载时区失败, 控制通道可能未连接");
     }
 }
 } // namespace
@@ -231,6 +268,13 @@ IpcRet_E CTimeManage::set_system_utc_time(std::time_t nNewTime,
     return notify_system_time_changed(stChangeInfo);
 }
 
+IpcRet_E CTimeManage::reset_system_time()
+{
+    /* 默认UTC时间 2000-01-01 00:00:00（内核不接受更早的时间，1970会返回EINVAL） */
+    static constexpr std::time_t nDefaultUtcTime = 946684800;
+    return set_system_utc_time(nDefaultUtcTime, SystemTimeChangeSource_E::FACTORY_RESET);
+}
+
 IpcRet_E CTimeManage::sync_time(std::time_t nTime)
 {
     struct timespec ts;
@@ -323,9 +367,11 @@ IpcRet_E CTimeManage::notify_system_time_changed(const SystemTimeChangeInfo_S &s
     }
 
     IpcRet_E enFinalRet = OK;
-    if (stChangeInfo.bTimezoneChanged && TimezoneRuntime_NS::notify_timezone_reload("stream") != OK)
+    if (stChangeInfo.bTimezoneChanged)
     {
-        enFinalRet = ERR;
+        std::string strTimezone;
+        TimezoneRuntime_NS::read_timezone_config(strTimezone);
+        notify_timezone_reload_processes(strTimezone);
     }
 
 #if CAP_LOCAL_STORAGE

@@ -20,7 +20,7 @@
 
 /* 灵敏度[1,100] 反向映射置信度区间，灵敏度越高门槛越低（对照 region_stay_processor.cpp） */
 #define SENS_CONFIDENCE_MAX (0.9f)
-#define SENS_CONFIDENCE_MIN (0.1f)
+#define SENS_CONFIDENCE_MIN (0.3f)
 
 /* 配置区域为 1920x1080 基准，转换到 AI 检测帧分辨率（VPSS_CHANNEL_AI 同源宏）；区域无效返回 false */
 static bool convertRegionToAiFrame(const Alarm::Region_S &stSrcRegion, Alarm::Region_S &stDstRegion)
@@ -277,7 +277,7 @@ bool CMouseAlgoDetect::processMouseDetect(const std::vector<DetectedTarget_S> &v
     if (bAlarm)
     {
         stContext.nTargetId = -1;  /* 纯帧判定无跟踪，无目标跟踪 ID */
-        stContext.nObjectType = 0; /* 老鼠未在目标类型字典中定义，保持未知 */
+        stContext.nObjectType = OBJECT_TYPE_UNKNOWN; /* 老鼠不在目标类型字典内 */
         stContext.fConfidence = stHitTarget.fConfidence;
         stContext.nLeft   = static_cast<int>(stHitTarget.fX1);
         stContext.nTop    = static_cast<int>(stHitTarget.fY1);

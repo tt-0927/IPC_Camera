@@ -2,8 +2,8 @@
  * @FilePath     : event_linkage_dict.cpp
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-04-15 16:29:58
- * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-26 09:39:49
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-12-01 16:11:53
  * @Description  : 事件联动字典与协议映射基础实现
  */
 
@@ -239,6 +239,23 @@ UINT32 get_exception_alarm_type(Event::Type_E enEventType)
 }
 
 /**
+ * @brief   : 获取多区域触发类事件对应的 TVSDK 告警命令
+ * @param    {Event::Type_E} enEventType 事件类型
+ * @return   {UINT32} TVSDK 告警命令，0 表示该事件不走多区域触发结构
+ * @note     明火离人与排队拥堵沿用原有命令码，只是载荷换成区域触发结构体，
+ *           因此 NVR 与 IPC 必须同版本升级，旧版 NVR 会把同一命令码按 AI 目标结构解析
+ */
+UINT32 get_region_trigger_alarm_type(Event::Type_E enEventType)
+{
+    switch (enEventType)
+    {
+    case Event::Type_E::OPEN_FLAME_LEAVE: return NET_ALARM_OPEN_FLAME_LEAVE;
+    case Event::Type_E::QUEUE_CROWDING:   return NET_ALARM_QUEUE_CROWDING;
+    default:                              return 0;
+    }
+}
+
+/**
  * @brief   : 获取 AI 目标事件对应的 TVSDK 告警命令
  * @param    {Event::Type_E} enEventType 事件类型
  * @return   {UINT32} TVSDK 告警命令，0 表示不支持
@@ -263,17 +280,19 @@ UINT32 get_ai_object_alarm_type(Event::Type_E enEventType)
     case Event::Type_E::PHONE_USAGE:                  return NET_ALARM_PHONE_USAGE;
     case Event::Type_E::SMOKE_FIRE:                   return NET_ALARM_SMOKE_FIRE;
     case Event::Type_E::OPEN_FLAME:                   return NET_ALARM_OPEN_FLAME;
-    case Event::Type_E::OPEN_FLAME_LEAVE:             return NET_ALARM_OPEN_FLAME_LEAVE;
     case Event::Type_E::MANHOLE_COVER_ABNORMAL:       return NET_ALARM_MANHOLE_COVER_ABNORMAL;
     case Event::Type_E::BARE_SOIL:                    return NET_ALARM_BARE_SOIL;
     case Event::Type_E::CHANNEL_OCCUPATION:           return NET_ALARM_CHANNEL_OCCUPATION;
-    case Event::Type_E::QUEUE_CROWDING:               return NET_ALARM_QUEUE_CROWDING;
-    /* 社交关系分析改由 ai_app 直接推送 0x6105 抓拍报文（1 张全景 + 多张目标特写），
-     * 事件通道不再重复上报空载荷。 */
+    //case Event::Type_E::SOCIAL_RELATIONSHIP_ANALYSIS: return NET_ALARM_SOCIAL_RELATIONSHIP;
     case Event::Type_E::FIGHT_DETECTION:              return NET_ALARM_FIGHT_DETECTION;
     case Event::Type_E::FIRE_EQUIPMENT_ABNORMAL:      return NET_ALARM_FIRE_EQUIPMENT_ABNORMAL;
     case Event::Type_E::MOUSE_INFESTATION:            return NET_ALARM_MOUSE_INFESTATION;
     case Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE:  return NET_ALARM_KITCHEN_CLOTHING;
+    case Event::Type_E::PET_RECOGNITION:              return NET_ALARM_PET_RECOGNITION;
+    #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    case Event::Type_E::CLASSROOM_GUIDING:             return NET_ALARM_CLASSROOM_GUIDING;
+    case Event::Type_E::CLASSROOM_INTERACT:            return NET_ALARM_CLASSROOM_INTERACT;
+    #endif
     case Event::Type_E::HOLE_PROTECTION_BAR:          return NET_ALARM_HOLE_PROTECTION_BAR;
     case Event::Type_E::PEDESTRIAN_INTRUSION:         return NET_ALARM_PEDESTRIAN_INTRUSION;
     case Event::Type_E::PERSON_TRIP:                  return NET_ALARM_PERSON_TRIP;
@@ -297,6 +316,28 @@ UINT32 get_ai_object_alarm_type(Event::Type_E enEventType)
     default:                                          return 0;
     }
 }
+
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief   : 获取智慧零售场景事件对应的 TVSDK 告警命令
+ * @param    {Event::Type_E} enEventType 事件类型
+ * @return   {UINT32} TVSDK 告警命令，0 表示该事件不走智慧零售专用结构
+ * @note     五个事件各用专用结构体承载推送内容，客流热力与吧台卫生沿用原有命令码，
+ *           只是载荷不再是 AI 目标结构，因此 NVR 与 IPC 必须同版本升级
+ */
+UINT32 get_retail_scene_alarm_type(Event::Type_E enEventType)
+{
+    switch (enEventType)
+    {
+    case Event::Type_E::FLOW_HEAT_STATISTICS: return NET_ALARM_FLOW_HEAT_STATISTICS;
+    case Event::Type_E::BAR_COUNTER_HYGIENE:  return NET_ALARM_BAR_COUNTER_HYGIENE;
+    case Event::Type_E::PEOPLE_COUNTING:      return NET_ALARM_PEOPLE_COUNTING;
+    case Event::Type_E::REGION_STAY:          return NET_ALARM_REGION_STAY;
+    case Event::Type_E::SHELF_PLACEMENT:      return NET_ALARM_SHELF_PLACEMENT;
+    default:                                  return 0;
+    }
+}
+#endif
 
 /**
  * @brief   : 获取车牌识别事件对应的 TVSDK 告警命令
@@ -466,7 +507,16 @@ void push_ai_object_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarm
     stInfo.nTop = stContext.nTop;
     stInfo.nRight = stContext.nRight;
     stInfo.nBottom = stContext.nBottom;
-    copy_tvsdk_string(stInfo.strObjectID, std::to_string(stContext.nTargetId));
+    /* strObjectID：默认按框架旧行为取目标 ID；调用方给了覆盖串（课堂班级级触发器的
+       ev_seq 对账键）就用它——那类事件没有具体目标，nTargetId 恒 -1 没有信息量 */
+    if (!stContext.strObjectId.empty())
+    {
+        copy_tvsdk_string(stInfo.strObjectID, stContext.strObjectId);
+    }
+    else
+    {
+        copy_tvsdk_string(stInfo.strObjectID, std::to_string(stContext.nTargetId));
+    }
     stInfo.llTimestampMs = get_context_timestamp_ms(stContext);
 
     const EventTvSdkImage_S &stPanoramaImage =
@@ -506,6 +556,88 @@ void push_ai_object_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarm
     else
     {
         dlog_info("TVSDK推送AI目标告警成功: cmd[0x%x]", stInfo.uAlarmType);
+    }
+}
+
+/**
+ * @brief   : 推送多区域触发 TVSDK 告警
+ * @param    {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param    {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ * @note     只上报本帧触发的区域：人数取触发项计数，不做人数统计的事件保持 0；
+ *           区域几何沿用配置侧的原始坐标，NVR 可直接用配置坐标绘制覆盖层
+ */
+void push_region_trigger_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    std::unique_ptr<NET_AlarmRegionTriggerInfo_S> pInfo(new NET_AlarmRegionTriggerInfo_S());
+    NET_AlarmRegionTriggerInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.uObjectType = static_cast<UINT32>(std::max(0, stContext.nObjectType));
+    stInfo.fConfidence = stContext.fConfidence;
+    stInfo.nLeft = stContext.nLeft;
+    stInfo.nTop = stContext.nTop;
+    stInfo.nRight = stContext.nRight;
+    stInfo.nBottom = stContext.nBottom;
+    copy_tvsdk_string(stInfo.strObjectID, std::to_string(stContext.nTargetId));
+    stInfo.llTimestampMs = get_context_timestamp_ms(stContext);
+
+    const EventTvSdkRegionTriggerPayload_S *pstRegionPayload =
+        (stContext.pTvSdkPayload && stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::REGION_TRIGGER)
+            ? &stContext.pTvSdkPayload->stRegionTrigger
+            : nullptr;
+    if (pstRegionPayload != nullptr)
+    {
+        const size_t nRegionCount = std::min(pstRegionPayload->vecRegions.size(),
+                                             static_cast<size_t>(NET_ALARM_REGION_MAX_NUM));
+        stInfo.uRegionCount = static_cast<UINT32>(nRegionCount);
+        for (size_t nRegionIdx = 0; nRegionIdx < nRegionCount; ++nRegionIdx)
+        {
+            const EventTvSdkRegionItem_S &stSrc = pstRegionPayload->vecRegions[nRegionIdx];
+            NET_AlarmRegionItem_S &stDst = stInfo.stRegions[nRegionIdx];
+            stDst.uRuleID = static_cast<UINT32>(std::max(0, stSrc.nRuleId));
+            stDst.uPeopleCount = stSrc.nPeopleCount;
+
+            const size_t nPointCount = std::min(stSrc.vecPoints.size(),
+                                                static_cast<size_t>(NET_AI_SIMPLE_REGION_POINT_MAX_NUM));
+            stDst.uPointCount = static_cast<UINT32>(nPointCount);
+            for (size_t nPointIdx = 0; nPointIdx < nPointCount; ++nPointIdx)
+            {
+                stDst.afPointX[nPointIdx] = stSrc.vecPoints[nPointIdx].fX;
+                stDst.afPointY[nPointIdx] = stSrc.vecPoints[nPointIdx].fY;
+            }
+        }
+    }
+
+    const EventTvSdkImage_S &stPanoramaImage =
+        stContext.stPanoramaImage.vecJpeg.empty() && stContext.pTvSdkPayload
+            ? stContext.pTvSdkPayload->stPanoramaImage
+            : stContext.stPanoramaImage;
+
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, stPanoramaImage);
+    stInfo.uImgLen = copy_tvsdk_image(stInfo.byImgData, stContext.stTargetImage);
+
+    dlog_info("TVSDK区域触发告警内容: cmd[0x%x], event[%d], chn[%u], 区域数[%u], objType[%u], timestamp[%lld], "
+              "全景[%u], 特写[%u], structSize[%zu]",
+              stInfo.uAlarmType,
+              static_cast<int>(stContext.enEventType),
+              stInfo.uChannel,
+              stInfo.uRegionCount,
+              stInfo.uObjectType,
+              static_cast<long long>(stInfo.llTimestampMs),
+              stInfo.uPanoramaImgLen,
+              stInfo.uImgLen,
+              sizeof(stInfo));
+
+    const int nRet = ControlManage::instance()->tvsdk_push_alarm(
+        static_cast<int>(stInfo.uAlarmType), pInfo.get(), sizeof(stInfo));
+    if (nRet < 0)
+    {
+        dlog_warn("TVSDK推送区域触发告警失败: cmd[0x%x] ret[%d]", stInfo.uAlarmType, nRet);
+    }
+    else
+    {
+        dlog_info("TVSDK推送区域触发告警成功: cmd[0x%x]", stInfo.uAlarmType);
     }
 }
 
@@ -746,6 +878,379 @@ void push_statistics_alarm(const EventTriggerContext_S &stContext)
         dlog_info("TVSDK推送统计告警成功: cmd[0x%x]", stInfo.uAlarmType);
     }
 }
+
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief   : 取智慧零售告警使用的全景图
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @return   {const EventTvSdkImage_S &} 上下文图片可用时返回上下文图片，否则取负载内的全景图
+ */
+const EventTvSdkImage_S &get_retail_panorama_image(const EventTriggerContext_S &stContext)
+{
+    if (!stContext.stPanoramaImage.vecJpeg.empty() || !stContext.pTvSdkPayload)
+    {
+        return stContext.stPanoramaImage;
+    }
+
+    return stContext.pTvSdkPayload->stPanoramaImage;
+}
+
+/**
+ * @brief   : 取智慧零售事件的总数
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} uFallback 上下文未携带总数时使用的兜底值
+ * @return   {UINT32} 上下文属性 count 为正时取该值，否则取兜底值
+ * @note     设备侧计数可能超过单次上报的目标明细上限，总数与明细数因此可能不等
+ */
+UINT32 get_retail_total_count(const EventTriggerContext_S &stContext, UINT32 uFallback)
+{
+    const int nContextCount = get_context_attr_int(stContext, "count", -1);
+    return nContextCount > 0 ? static_cast<UINT32>(nContextCount) : uFallback;
+}
+
+/**
+ * @brief   : 填充单个智慧零售目标明细
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTvSdkRetailTarget_S} &stSrc 内部负载目标
+ * @param   {NET_AlarmRetailTarget_S} &stDst 协议目标
+ * @return   {void}
+ */
+void fill_retail_target(const EventTvSdkRetailTarget_S &stSrc, NET_AlarmRetailTarget_S &stDst)
+{
+    stDst.uObjectType = stSrc.nObjectType;
+    stDst.fConfidence = stSrc.fConfidence;
+    stDst.nLeft = stSrc.nLeft;
+    stDst.nTop = stSrc.nTop;
+    stDst.nRight = stSrc.nRight;
+    stDst.nBottom = stSrc.nBottom;
+    stDst.nTrackId = stSrc.nTrackId;
+}
+
+/**
+ * @brief   : 批量填充智慧零售目标明细
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {std::vector<EventTvSdkRetailTarget_S>} &vecTargets 内部负载目标列表
+ * @param   {NET_AlarmRetailTarget_S} (&astDst)[NET_ALARM_RETAIL_TARGET_MAX_NUM] 协议目标数组
+ * @return   {UINT32} 实际写入条数，超出协议数组上限的明细被丢弃
+ */
+UINT32 fill_retail_targets(const std::vector<EventTvSdkRetailTarget_S> &vecTargets,
+                           NET_AlarmRetailTarget_S (&astDst)[NET_ALARM_RETAIL_TARGET_MAX_NUM])
+{
+    const size_t nCount = std::min(vecTargets.size(),
+                                   static_cast<size_t>(NET_ALARM_RETAIL_TARGET_MAX_NUM));
+    if (nCount != vecTargets.size())
+    {
+        dlog_warn("智慧零售目标明细超出协议上限: source[%zu], limit[%d]", vecTargets.size(),
+                  NET_ALARM_RETAIL_TARGET_MAX_NUM);
+    }
+
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex)
+    {
+        fill_retail_target(vecTargets[nIndex], astDst[nIndex]);
+    }
+    return static_cast<UINT32>(nCount);
+}
+
+/**
+ * @brief   : 填充单个智慧零售区域明细
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTvSdkRetailRegion_S} &stSrc 内部负载区域
+ * @param   {NET_AlarmRetailRegion_S} &stDst 协议区域
+ * @return   {void}
+ */
+void fill_retail_region(const EventTvSdkRetailRegion_S &stSrc, NET_AlarmRetailRegion_S &stDst)
+{
+    stDst.uRuleID = static_cast<UINT32>(std::max(0, stSrc.nRuleId));
+    copy_tvsdk_string(stDst.strCategory, stSrc.strCategory);
+
+    const size_t nPointCount = std::min(stSrc.vecPoints.size(),
+                                        static_cast<size_t>(NET_AI_SIMPLE_REGION_POINT_MAX_NUM));
+    stDst.uPointCount = static_cast<UINT32>(nPointCount);
+    for (size_t nPointIdx = 0; nPointIdx < nPointCount; ++nPointIdx)
+    {
+        stDst.afPointX[nPointIdx] = stSrc.vecPoints[nPointIdx].fX;
+        stDst.afPointY[nPointIdx] = stSrc.vecPoints[nPointIdx].fY;
+    }
+}
+
+/**
+ * @brief   : 批量填充智慧零售区域明细
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {std::vector<EventTvSdkRetailRegion_S>} &vecRegions 内部负载区域列表
+ * @param   {NET_AlarmRetailRegion_S} (&astDst)[NET_ALARM_REGION_MAX_NUM] 协议区域数组
+ * @return   {UINT32} 实际写入条数，超出协议数组上限的区域被丢弃
+ */
+UINT32 fill_retail_regions(const std::vector<EventTvSdkRetailRegion_S> &vecRegions,
+                           NET_AlarmRetailRegion_S (&astDst)[NET_ALARM_REGION_MAX_NUM])
+{
+    const size_t nCount = std::min(vecRegions.size(), static_cast<size_t>(NET_ALARM_REGION_MAX_NUM));
+    if (nCount != vecRegions.size())
+    {
+        dlog_warn("智慧零售区域明细超出协议上限: source[%zu], limit[%d]", vecRegions.size(),
+                  NET_ALARM_REGION_MAX_NUM);
+    }
+
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex)
+    {
+        fill_retail_region(vecRegions[nIndex], astDst[nIndex]);
+    }
+    return static_cast<UINT32>(nCount);
+}
+
+/**
+ * @brief   : 推送智慧零售告警并统一记录结果
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @param   {const void *} pData 报文首地址
+ * @param   {size_t} nSize 报文字节数
+ * @param   {const char *} pstrName 事件中文名，仅用于日志
+ * @return   {void}
+ */
+void submit_retail_alarm(UINT32 dwAlarmType, const void *pData, size_t nSize, const char *pstrName)
+{
+    const int nRet = ControlManage::instance()->tvsdk_push_alarm(
+        static_cast<int>(dwAlarmType), pData, static_cast<int>(nSize));
+    if (nRet < 0)
+    {
+        dlog_warn("TVSDK推送%s告警失败: cmd[0x%x] ret[%d]", pstrName, dwAlarmType, nRet);
+    }
+    else
+    {
+        dlog_info("TVSDK推送%s告警成功: cmd[0x%x]", pstrName, dwAlarmType);
+    }
+}
+
+/**
+ * @brief   : 推送人员计数 TVSDK 告警(0x3047)
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ * @note     负载类型不匹配时不推送，避免把其它事件的载荷按人员计数结构解析
+ */
+void push_people_counting_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    const EventTvSdkPeopleCountingPayload_S *pstPayload =
+        (stContext.pTvSdkPayload &&
+         stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::RETAIL_PEOPLE_COUNTING)
+            ? &stContext.pTvSdkPayload->stPeopleCounting
+            : nullptr;
+    if (pstPayload == nullptr)
+    {
+        dlog_warn("TVSDK人员计数告警缺少负载: event[%d]", static_cast<int>(stContext.enEventType));
+        return;
+    }
+
+    std::unique_ptr<NET_AlarmPeopleCountingInfo_S> pInfo(new NET_AlarmPeopleCountingInfo_S());
+    NET_AlarmPeopleCountingInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.llTimestampMs = pstPayload->llTimestampMs > 0 ? pstPayload->llTimestampMs
+                                                         : get_context_timestamp_ms(stContext);
+    stInfo.uTargetCount = fill_retail_targets(pstPayload->vecTargets, stInfo.stTargets);
+    stInfo.uPeopleCount = get_retail_total_count(stContext, stInfo.uTargetCount);
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, get_retail_panorama_image(stContext));
+
+    dlog_info("TVSDK人员计数告警内容: cmd[0x%x], chn[%u], 目标数[%u], 人数[%u], timestamp[%lld], 全景[%u], "
+              "structSize[%zu]",
+              stInfo.uAlarmType, stInfo.uChannel, stInfo.uTargetCount, stInfo.uPeopleCount,
+              static_cast<long long>(stInfo.llTimestampMs), stInfo.uPanoramaImgLen, sizeof(stInfo));
+
+    submit_retail_alarm(stInfo.uAlarmType, pInfo.get(), sizeof(stInfo), "人员计数");
+}
+
+/**
+ * @brief   : 推送区域停留识别 TVSDK 告警(0x3048)
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ */
+void push_region_stay_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    const EventTvSdkRegionStayPayload_S *pstPayload =
+        (stContext.pTvSdkPayload && stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::RETAIL_REGION_STAY)
+            ? &stContext.pTvSdkPayload->stRegionStay
+            : nullptr;
+    if (pstPayload == nullptr)
+    {
+        dlog_warn("TVSDK区域停留识别告警缺少负载: event[%d]", static_cast<int>(stContext.enEventType));
+        return;
+    }
+
+    std::unique_ptr<NET_AlarmRegionStayInfo_S> pInfo(new NET_AlarmRegionStayInfo_S());
+    NET_AlarmRegionStayInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.llTimestampMs = pstPayload->llTimestampMs > 0 ? pstPayload->llTimestampMs
+                                                         : get_context_timestamp_ms(stContext);
+    stInfo.uStayDurationSec = pstPayload->nStayDurationSec;
+    stInfo.uTargetCount = fill_retail_targets(pstPayload->vecTargets, stInfo.stTargets);
+    stInfo.uPeopleCount = get_retail_total_count(stContext, stInfo.uTargetCount);
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, get_retail_panorama_image(stContext));
+
+    /* 目标特写优先取上下文图片，上下文没有时取负载内的目标图。 */
+    const EventTvSdkImage_S &stTargetImage = stContext.stTargetImage.vecJpeg.empty()
+                                                 ? pstPayload->stTargetImage
+                                                 : stContext.stTargetImage;
+    stInfo.uTargetImgLen = copy_tvsdk_image(stInfo.byTargetImg, stTargetImage);
+
+    dlog_info("TVSDK区域停留识别告警内容: cmd[0x%x], chn[%u], 目标数[%u], 人数[%u], 停留[%u]s, "
+              "timestamp[%lld], 全景[%u], 目标图[%u], structSize[%zu]",
+              stInfo.uAlarmType, stInfo.uChannel, stInfo.uTargetCount, stInfo.uPeopleCount,
+              stInfo.uStayDurationSec, static_cast<long long>(stInfo.llTimestampMs),
+              stInfo.uPanoramaImgLen, stInfo.uTargetImgLen, sizeof(stInfo));
+
+    submit_retail_alarm(stInfo.uAlarmType, pInfo.get(), sizeof(stInfo), "区域停留识别");
+}
+
+/**
+ * @brief   : 推送货架摆放识别 TVSDK 告警(0x3049)
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ */
+void push_shelf_placement_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    const EventTvSdkShelfPlacementPayload_S *pstPayload =
+        (stContext.pTvSdkPayload &&
+         stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::RETAIL_SHELF_PLACEMENT)
+            ? &stContext.pTvSdkPayload->stShelfPlacement
+            : nullptr;
+    if (pstPayload == nullptr)
+    {
+        dlog_warn("TVSDK货架摆放识别告警缺少负载: event[%d]", static_cast<int>(stContext.enEventType));
+        return;
+    }
+
+    std::unique_ptr<NET_AlarmShelfPlacementInfo_S> pInfo(new NET_AlarmShelfPlacementInfo_S());
+    NET_AlarmShelfPlacementInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.llTimestampMs = pstPayload->llTimestampMs > 0 ? pstPayload->llTimestampMs
+                                                         : get_context_timestamp_ms(stContext);
+    stInfo.uOutOfStockCount = fill_retail_regions(pstPayload->vecOutOfStock, stInfo.stOutOfStock);
+    stInfo.uMisplacedCount = fill_retail_regions(pstPayload->vecMisplaced, stInfo.stMisplaced);
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, get_retail_panorama_image(stContext));
+
+    dlog_info("TVSDK货架摆放识别告警内容: cmd[0x%x], chn[%u], 缺货区域[%u], 错摆区域[%u], "
+              "timestamp[%lld], 全景[%u], structSize[%zu]",
+              stInfo.uAlarmType, stInfo.uChannel, stInfo.uOutOfStockCount, stInfo.uMisplacedCount,
+              static_cast<long long>(stInfo.llTimestampMs), stInfo.uPanoramaImgLen, sizeof(stInfo));
+
+    submit_retail_alarm(stInfo.uAlarmType, pInfo.get(), sizeof(stInfo), "货架摆放识别");
+}
+
+/**
+ * @brief   : 推送客流热力统计 TVSDK 告警(沿用 0x3045，载荷为专用结构)
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ */
+void push_flow_heat_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    const EventTvSdkFlowHeatPayload_S *pstPayload =
+        (stContext.pTvSdkPayload && stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::RETAIL_FLOW_HEAT)
+            ? &stContext.pTvSdkPayload->stFlowHeat
+            : nullptr;
+    if (pstPayload == nullptr)
+    {
+        dlog_warn("TVSDK客流热力统计告警缺少负载: event[%d]", static_cast<int>(stContext.enEventType));
+        return;
+    }
+
+    std::unique_ptr<NET_AlarmFlowHeatInfo_S> pInfo(new NET_AlarmFlowHeatInfo_S());
+    NET_AlarmFlowHeatInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.llTimestampMs = pstPayload->llTimestampMs > 0 ? pstPayload->llTimestampMs
+                                                         : get_context_timestamp_ms(stContext);
+    stInfo.uTargetCount = fill_retail_targets(pstPayload->vecTargets, stInfo.stTargets);
+    stInfo.uPeopleCount = get_retail_total_count(stContext, stInfo.uTargetCount);
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, get_retail_panorama_image(stContext));
+
+    dlog_info("TVSDK客流热力统计告警内容: cmd[0x%x], chn[%u], 人头明细[%u], 人头数[%u], timestamp[%lld], "
+              "全景[%u], structSize[%zu]",
+              stInfo.uAlarmType, stInfo.uChannel, stInfo.uTargetCount, stInfo.uPeopleCount,
+              static_cast<long long>(stInfo.llTimestampMs), stInfo.uPanoramaImgLen, sizeof(stInfo));
+
+    submit_retail_alarm(stInfo.uAlarmType, pInfo.get(), sizeof(stInfo), "客流热力统计");
+}
+
+/**
+ * @brief   : 推送吧台卫生情况检查 TVSDK 告警(沿用 0x3046，载荷为专用结构)
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ */
+void push_bar_counter_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    const EventTvSdkBarCounterPayload_S *pstPayload =
+        (stContext.pTvSdkPayload && stContext.pTvSdkPayload->enType == EventTvSdkPayloadType_E::RETAIL_BAR_COUNTER)
+            ? &stContext.pTvSdkPayload->stBarCounter
+            : nullptr;
+    if (pstPayload == nullptr)
+    {
+        dlog_warn("TVSDK吧台卫生情况检查告警缺少负载: event[%d]", static_cast<int>(stContext.enEventType));
+        return;
+    }
+
+    std::unique_ptr<NET_AlarmBarCounterInfo_S> pInfo(new NET_AlarmBarCounterInfo_S());
+    NET_AlarmBarCounterInfo_S &stInfo = *pInfo;
+    stInfo.uAlarmType = dwAlarmType;
+    stInfo.uChannel = static_cast<UINT32>(stContext.nChnId < 0 ? 0 : stContext.nChnId);
+    stInfo.llTimestampMs = pstPayload->llTimestampMs > 0 ? pstPayload->llTimestampMs
+                                                         : get_context_timestamp_ms(stContext);
+    stInfo.uRegionCount = fill_retail_regions(pstPayload->vecRegions, stInfo.stRegions);
+    stInfo.uTargetCount = fill_retail_targets(pstPayload->vecTargets, stInfo.stTargets);
+    stInfo.uPanoramaImgLen = copy_tvsdk_image(stInfo.byPanoramaImg, get_retail_panorama_image(stContext));
+
+    dlog_info("TVSDK吧台卫生情况检查告警内容: cmd[0x%x], chn[%u], 不合格区域[%u], 不合格目标[%u], "
+              "timestamp[%lld], 全景[%u], structSize[%zu]",
+              stInfo.uAlarmType, stInfo.uChannel, stInfo.uRegionCount, stInfo.uTargetCount,
+              static_cast<long long>(stInfo.llTimestampMs), stInfo.uPanoramaImgLen, sizeof(stInfo));
+
+    submit_retail_alarm(stInfo.uAlarmType, pInfo.get(), sizeof(stInfo), "吧台卫生情况检查");
+}
+
+/**
+ * @brief   : 按事件类型分发智慧零售专用载荷推送
+ * @author  qinjt (qinjt@kfb.cn)
+ * @param   {EventTriggerContext_S} &stContext 事件触发上下文
+ * @param   {UINT32} dwAlarmType TVSDK 告警命令
+ * @return   {void}
+ * @note     五个事件共用同一命令码区间，只按事件类型选择专用结构体填充
+ */
+void push_retail_scene_alarm(const EventTriggerContext_S &stContext, UINT32 dwAlarmType)
+{
+    switch (stContext.enEventType)
+    {
+    case Event::Type_E::PEOPLE_COUNTING:
+        push_people_counting_alarm(stContext, dwAlarmType);
+        break;
+    case Event::Type_E::REGION_STAY:
+        push_region_stay_alarm(stContext, dwAlarmType);
+        break;
+    case Event::Type_E::SHELF_PLACEMENT:
+        push_shelf_placement_alarm(stContext, dwAlarmType);
+        break;
+    case Event::Type_E::FLOW_HEAT_STATISTICS:
+        push_flow_heat_alarm(stContext, dwAlarmType);
+        break;
+    case Event::Type_E::BAR_COUNTER_HYGIENE:
+        push_bar_counter_alarm(stContext, dwAlarmType);
+        break;
+    default:
+        dlog_warn("TVSDK智慧零售告警事件未支持: event[%d]", static_cast<int>(stContext.enEventType));
+        break;
+    }
+}
+#endif
 } // namespace
 #endif
 
@@ -793,6 +1298,21 @@ namespace
         {Event::Type_E::UNATTENDED_OBJECT, "物品遗留", "Unattended object"},
         {Event::Type_E::OBJECT_REMOVAL, "物品拿取", "Object removal"},
         {Event::Type_E::PET_RECOGNITION, "宠物识别", "Pet recognition"},
+#if CAP_AI_PET_LEASH
+        {Event::Type_E::PET_LEASH, "人宠共存识别", "Pet leash detection"},
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+        {Event::Type_E::WORK_UNIFORM, "工服识别", "Work uniform detection"},
+        {Event::Type_E::STORAGE_SLOT_GOODS, "库位货物检测", "Storage slot goods detection"},
+        {Event::Type_E::EMPTY_PALLET, "空托盘识别", "Empty pallet detection"},
+#endif
+#if CAP_SCENE_SMART_RETAIL
+        {Event::Type_E::FLOW_HEAT_STATISTICS, "客流热力统计", "Flow heat statistics"},
+        {Event::Type_E::BAR_COUNTER_HYGIENE, "吧台卫生情况检查", "Bar counter hygiene detection"},
+        {Event::Type_E::PEOPLE_COUNTING, "人员计数", "People counting"},
+        {Event::Type_E::REGION_STAY, "区域停留识别", "Region stay detection"},
+        {Event::Type_E::SHELF_PLACEMENT, "货架摆放识别", "Shelf placement detection"},
+#endif
         {Event::Type_E::FACE_CAPTURE, "人脸抓拍", "Face capture"},
         {Event::Type_E::FACE_COMPARE_SUCCESS, "人脸比对事件触发，抓拍人脸与目标库匹配", "Face comparison triggered, captured face matched library"},
         {Event::Type_E::FACE_COMPARE_FAIL, "人脸比对事件触发，抓拍人脸与目标库不匹配", "Face comparison triggered, captured face not matched"},
@@ -840,7 +1360,16 @@ namespace
         {Event::Type_E::KITCHEN_CLOTHING_COMPLIANCE, "后厨穿戴规范", "Kitchen clothing compliance"},
         {Event::Type_E::FIGHT_DETECTION, "打架斗殴", "Fight detection"},
         {Event::Type_E::MOUSE_INFESTATION, "鼠患识别", "Mouse infestation"},
+        {Event::Type_E::QUEUE_CROWDING, "排队拥堵", "Queue crowding"},
+    #ifdef CAP_SCENE_SAFE_CAMPUS
+        {Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE, "后厨清洗穿戴规范", "Kitchen cleaning clothing compliance"},
+        {Event::Type_E::CORRIDOR_CROWDING, "楼道拥挤", "Corridor crowding"},
+    #endif
 #endif
+    #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+        {Event::Type_E::CLASSROOM_GUIDING, "课堂-教师指导", "Classroom teacher guiding"},
+        {Event::Type_E::CLASSROOM_INTERACT, "课堂-师生互动", "Classroom teacher-student interaction"},
+    #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
         {Event::Type_E::SMOKE_FIRE, "烟火识别", "Smoke and fire detection"},
 #endif
@@ -884,6 +1413,23 @@ std::string EventLinkageDict::get_event_name(Event::Type_E enType)
 {
     /* 兼容旧调用方：dlog调试与联动上报链路仍取中文 */
     return get_event_name(System::Language_E::SIMP_CHINESE, enType);
+}
+
+std::string EventLinkageDict::get_email_event_name(System::Language_E enLanguage, Event::Type_E enType)
+{
+    const bool bEnglish = (System::Language_E::ENGLISH == enLanguage);
+    switch (enType)
+    {
+    case Event::Type_E::FACE_CAPTURE:
+        return bEnglish ? "Face Capture" : "人脸抓拍";
+    case Event::Type_E::FACE_COMPARE_SUCCESS:
+        return bEnglish ? "Face Matched" : "人脸比对成功";
+    case Event::Type_E::FACE_COMPARE_FAIL:
+        return bEnglish ? "Face Not Matched" : "人脸比对失败";
+    default:
+        /* 其余事件沿用统一事件名，避免邮件与日志出现两套叫法 */
+        return get_event_name(enLanguage, enType);
+    }
 }
 
 
@@ -936,6 +1482,23 @@ void EventLinkageDict::push_tvsdk_event_alarm(const EventTriggerContext_S &stCon
         return;
     }
 
+    const UINT32 dwRegionTriggerAlarmType = get_region_trigger_alarm_type(stContext.enEventType);
+    if (dwRegionTriggerAlarmType != 0)
+    {
+        push_region_trigger_alarm(stContext, dwRegionTriggerAlarmType);
+        return;
+    }
+
+#if CAP_SCENE_SMART_RETAIL
+    /* 智慧零售五个事件用专用载荷，优先于 AI 目标类分支，否则会被按通用结构解析 */
+    const UINT32 dwRetailAlarmType = get_retail_scene_alarm_type(stContext.enEventType);
+    if (dwRetailAlarmType != 0)
+    {
+        push_retail_scene_alarm(stContext, dwRetailAlarmType);
+        return;
+    }
+#endif
+
     const UINT32 dwAiObjectAlarmType = get_ai_object_alarm_type(stContext.enEventType);
     if (dwAiObjectAlarmType != 0)
     {
@@ -956,3 +1519,49 @@ void EventLinkageDict::push_tvsdk_event_alarm(const EventTriggerContext_S &stCon
     }
 #endif
 }
+
+int EventLinkageDict::tvsdk_client_count()
+{
+#ifndef ENABLE_TVSDK_SRC
+    return -1;
+#else
+    return ControlManage::instance()->tvsdk_get_client_count();
+#endif
+}
+
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+int EventLinkageDict::push_tvsdk_classroom_stats_alarm(int lCommand, const void *pData, int dwBufLen)
+{
+#ifndef ENABLE_TVSDK_SRC
+    (void)lCommand;
+    (void)pData;
+    (void)dwBufLen;
+    return -1;
+#else
+    if (nullptr == pData || dwBufLen <= 0)
+    {
+        dlog_warn("[课堂统计推送] 参数非法: cmd[0x%x] len[%d]", lCommand, dwBufLen);
+        return -1;
+    }
+    /* 客户端闸与告警门同一口径：没有 TVSDK 客户端时不上送（调用方另有 ready() 预检，
+       这里再判一次是因为"两扇门之间客户端可能掉线"——重复判的成本是一次计数读取） */
+    if (ControlManage::instance()->tvsdk_get_client_count() <= 0)
+    {
+        return -1;
+    }
+
+    const int nRet = ControlManage::instance()->tvsdk_push_alarm(lCommand, pData, dwBufLen);
+    if (nRet < 0)
+    {
+        dlog_warn("[课堂统计推送] 失败: cmd[0x%x] len[%d] ret[%d]", lCommand, dwBufLen, nRet);
+    }
+    else
+    {
+        /* 计数/段/预警三类报文的节奏差一个量级（10s vs 2s），成功行按类各一条就够定位，
+           不打内容明细——那个在对接文档里，且每 2s 一行会淹没问题行 */
+        dlog_info("[课堂统计推送] 成功: cmd[0x%x] len[%d]", lCommand, dwBufLen);
+    }
+    return nRet;
+#endif
+}
+#endif

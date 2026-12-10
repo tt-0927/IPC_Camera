@@ -27,6 +27,6 @@ int CIspSceneProviderRv1126b::deinit()
 
 int CIspSceneProviderRv1126b::apply_scene(ISP::IspRuntimeScene_E enRuntimeScene)
 {
-    /* note: 场景管理器负责调用normal/day，适配器不直接操作IQ或补光。 */
+    /* note: 场景管理器按机型映射IQ子场景，适配器不直接操作IQ或补光。 */
     return CSceneParamManager::instance()->scene_set_mode(enRuntimeScene);
 }

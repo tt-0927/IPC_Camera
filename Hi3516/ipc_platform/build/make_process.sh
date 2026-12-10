@@ -1,11 +1,11 @@
 #!/bin/bash
 ###
  # @FilePath     : make_process.sh
-# @Author       : zhouzr@kfb.cn
-# @Date         : 2025-06-13 09:47:25
+ # @Author       : zhouzr@kfb.cn
+ # @Date         : 2025-06-13 09:47:25
  # @LastEditors  : zhouzr@kfb.cn
- # @LastEditTime : 2026-01-22 17:03:28
-# @Description  : 编译程序脚本
+ # @LastEditTime : 2026-10-29 09:07:56
+ # @Description  : 编译程序脚本
 ###
 
 # 获取配置文件所在目录
@@ -102,6 +102,9 @@ check_sensor_type "$SENSOR_TYPE"
 # 检查项目类型是否有效的函数
 check_project_type "$PROJECT_TYPE"
 
+# 检查语言类型是否有效的函数（语言选项已废弃，默认中文，切换走 4009 运行时配置）
+# check_language_type "$LANGUAGE_TYPE"
+
 # 定义一个函数
 check_build() {
     # 编译服务器程序
@@ -114,23 +117,31 @@ check_build() {
     LAST_BUILD_DEVICE_TYPE=""
     LAST_BUILD_SENSOR_TYPE=""
     LAST_BUILD_PROJECT_TYPE=""
+    # LAST_BUILD_LANGUAGE_TYPE="" # 语言选项已废弃
 
     if [ -f "$CHECK_FILE_PATH" ]; then
         local last_version
         local last_device
         local last_sensor
         local last_project
+        # local last_language # 语言选项已废弃
 
         last_version=$(cmake_cache_get "BUILD_VERSION" "$CHECK_FILE_PATH")
         last_device=$(cmake_cache_get "DEVICE_TYPE" "$CHECK_FILE_PATH")
         last_sensor=$(cmake_cache_get "SENSOR_TYPE" "$CHECK_FILE_PATH")
         last_project=$(cmake_cache_get "PROJECT_TYPE" "$CHECK_FILE_PATH")
+        # last_language=$(cmake_cache_get "LANGUAGE_TYPE" "$CHECK_FILE_PATH") # 语言选项已废弃
 
         [ -n "$last_version" ] && LAST_BUILD_VERSION="-DBUILD_VERSION=${last_version}"
         [ -n "$last_device" ] && LAST_BUILD_DEVICE_TYPE="-DDEVICE_TYPE=${last_device}"
         [ -n "$last_sensor" ] && LAST_BUILD_SENSOR_TYPE="-DSENSOR_TYPE=${last_sensor}"
         [ -n "$last_project" ] && LAST_BUILD_PROJECT_TYPE="-DPROJECT_TYPE=${last_project}"
+        # [ -n "$last_language" ] && LAST_BUILD_LANGUAGE_TYPE="-DLANGUAGE_TYPE=${last_language}" # 语言选项已废弃
     fi
+
+    # 末条 [ -n ] && 赋值在缓存缺变量时短路返回非0，叠加 set -e 会让函数
+    # 调用处误判编译失败，这里固定返回成功
+    return 0
 }
 
 # 增加设备型号定义的cmake参数
@@ -141,6 +152,9 @@ BUILD_SENSOR_TYPE="-DSENSOR_TYPE=${SENSOR_TYPE}"
 
 # 增加项目类型定义的cmake参数
 BUILD_PROJECT_TYPE="-DPROJECT_TYPE=${PROJECT_TYPE}"
+
+# 增加语言类型定义的cmake参数（语言选项已废弃，语言不再进编译期）
+# BUILD_LANGUAGE_TYPE="-DLANGUAGE_TYPE=${LANGUAGE_TYPE}"
 
 # 编译程序
 if [ "$MAKE_MODE" = true ]; then
@@ -187,7 +201,7 @@ if [ "$MAKE_MODE" = true ]; then
     trace "进入输出目录 [$CMAKE_TEMP_PATH]"
 
     #编译单个目标
-    if ! make "$MAKE_NAME" -j10; then
+    if ! make "$MAKE_NAME" -j6; then
         error "编译 $MAKE_NAME 失败"
         exit 1
     fi
@@ -263,7 +277,7 @@ else
     cd "$CMAKE_TEMP_PATH"
     trace "进入输出目录 [$CMAKE_TEMP_PATH]"
     #编译所有目标
-    if ! make -j10; then
+    if ! make -j6; then
         error "编译所有程序失败"
         exit 1
     fi

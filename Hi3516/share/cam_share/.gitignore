@@ -33,3 +33,7 @@
 *.bak
 
 .vscode
+
+# ipc_rtspserver 构建产物（CMake 构建目录，含 rtsp_host/rtsp_platform_arm 等多平台构建树）
+media/ipc_rtspserver/build/
+build/

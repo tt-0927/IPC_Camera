@@ -17,11 +17,16 @@
 #include <iomanip>
 #include <sstream>
 #include <unistd.h>
-
+#if CAP_LOCAL_STORAGE
 #include "capture_ctrl.h"
-#include "capture_database.h"
-#include "email_manage.h"
 #include "storage_manage.h"
+#endif
+#include "capture_database.h"
+#include "email_event_formatter.h"
+#include "email_manage.h"
+#include "event_linkage_dict.h"
+#include "system_manage.h"
+
 #include "time_utils.h"
 #include "face_capture_temp_file.hpp"
 #include "video_frame_jpeg_encoder.hpp"
@@ -390,7 +395,7 @@ int CFaceCaptureProcessor::saveFaceImage(std::vector<Common::RectInfo_S> vstRect
             mppVgs_destroy_video_frame_info(&stDstFrameInfo);
             continue;
         }
-
+        #if CAP_LOCAL_STORAGE
         /* 获取按日期分类的存储路径 */
         std::string strStoragePath = CCaptureCtrl::instance()->get_date_storage_path();
         if (!CCaptureCtrl::instance()->ensure_directory_exists(strStoragePath))
@@ -420,6 +425,7 @@ int CFaceCaptureProcessor::saveFaceImage(std::vector<Common::RectInfo_S> vstRect
         {
             saveToDatabase(strFilename, stTimeParts.strDateDash, stTimeParts.strTimeColon, nChnId);
         }
+        #endif
         mppVgs_destroy_video_frame_info(&stDstFrameInfo);
     }
 
@@ -449,7 +455,9 @@ void CFaceCaptureProcessor::handleLinkage(bool bAlarm,
                                           std::vector<std::string> &vecImageFile)
 {
     const FaceCaptureLinkageOptions_S stOptions = buildLinkageOptions();
+    #if CAP_LOCAL_STORAGE
     const bool bSdCardNormal = SD_CARD_STATUS_E::NORMAL == CStorageManage::instance()->get_SdCardStatus();
+    #endif
     const int nChnId = stContext.nChnId;
     const long long llTimestamp = stContext.llTimestamp;
     ot_video_frame_info *pFrameInfo = stContext.pFrameInfo;
@@ -473,6 +481,7 @@ void CFaceCaptureProcessor::handleLinkage(bool bAlarm,
     /* 只有真正配置全景图时才启动通用 JPEG 抓拍；已有同帧缓存时直接复用。 */
     if (stOptions.bPanoramaImage)
     {
+        #if CAP_LOCAL_STORAGE
         if (stContext.stImageCache.strPanoramaImagePath.empty() && bSdCardNormal)
         {
             const int nRet = CCaptureCtrl::instance()->set_event_capture(false, stEventInfo);
@@ -487,6 +496,7 @@ void CFaceCaptureProcessor::handleLinkage(bool bAlarm,
                 }
             }
         }
+        #endif
         if (!stContext.stImageCache.strPanoramaImagePath.empty())
         {
             strUploadImagePath = stContext.stImageCache.strPanoramaImagePath;
@@ -504,7 +514,9 @@ void CFaceCaptureProcessor::handleLinkage(bool bAlarm,
         if (stContext.stImageCache.strTargetImagePath.empty())
         {
             std::vector<std::string> vecSavedImages;
+            #if CAP_LOCAL_STORAGE
             saveFaceImage(vstRectInfo, pFrameInfo, nChnId, vecSavedImages, llEventTimestamp, bSdCardNormal);
+            #endif
             if (!vecSavedImages.empty())
             {
                 stContext.stImageCache.strTargetImagePath = vecSavedImages.front();
@@ -555,13 +567,13 @@ void CFaceCaptureProcessor::handleLinkage(bool bAlarm,
             vecImageFile.emplace_back(strEmailImagePath);
         }
         Network::EmailEventInfo_S stEmailInfo;
-        stEmailInfo.strSubject = "人脸抓拍";
-        const FaceCaptureTimeParts_S stTimeParts = build_face_capture_time_parts(llEventTimestamp);
-        std::ostringstream oss;
-        oss << "事件类型: " << stEmailInfo.strSubject << "\n"
-            << "日期: " << stTimeParts.strDateDash << "\n"
-            << "时间: " << stTimeParts.strTimeColon;
-        stEmailInfo.strMessage = oss.str();
+        System::DeviceConfig_S stDeviceConfig;
+        SystemManage::instance()->get_device_config(stDeviceConfig);
+        Network::CEmailEventFormatter::fill_event(
+            stEmailInfo,
+            stDeviceConfig.enLanguage,
+            EventLinkageDict::get_email_event_name(stDeviceConfig.enLanguage, Event::Type_E::FACE_CAPTURE),
+            llEventTimestamp);
         stEmailInfo.vecImageFile = vecImageFile;
         CEmailManage::instance()->HandleEmail(stEmailInfo);
     }
@@ -726,6 +738,7 @@ int CFaceCaptureProcessor::saveToDatabase(const std::string &strFilename,
     //     dlog_info("保存人脸抓拍记录到数据库: %s",
     //               strFilename.c_str());
     // }
+    #if CAP_LOCAL_STORAGE
     using namespace Db;
     Capture_NS::CaptureInfo_S stInfo;
     stInfo.nChnId = nChnId < 0 ? 0 : nChnId;
@@ -764,6 +777,7 @@ int CFaceCaptureProcessor::saveToDatabase(const std::string &strFilename,
             return ERR;
         }
     }
+    #endif
     return OK;
 }
 } // namespace FaceDetectInternal

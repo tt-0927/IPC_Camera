@@ -203,7 +203,7 @@ CAlarmListener::~CAlarmListener()
  */
 void CAlarmListener::UpdateCredentials(const std::string& strUsername, const std::string& strPassword)
 {
-    std::lock_guard<std::mutex> stLock(m_stClientMutex);
+    std::lock_guard<std::timed_mutex> stLock(m_stClientMutex);
     m_strUsername = strUsername;
     m_strPassword = strPassword;
 }
@@ -234,6 +234,7 @@ bool CAlarmListener::StartListen(void* pUserHandle, const std::string& sessionId
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
     if (!m_bHealthMonitorRunning.exchange(true)) {
+        m_bHealthMonitorExited = false;
         if (m_stHealthMonitorThread.joinable()) m_stHealthMonitorThread.join();
         m_stHealthMonitorThread = std::thread(&CAlarmListener::HealthMonitorLoop, this);
     }
@@ -257,11 +258,25 @@ void CAlarmListener::Stop()
 
     /* P2：先打断长连接。原顺序是"先 join 健康监控、再 stop 客户端"，
      * 导致 AlarmLoop 在整个健康监控收尾期间仍阻塞在 recv 上。 */
-    // 在锁内调用 m_pClient->stop() 并释放成员引用，防止与 AlarmLoop 重建 m_pClient 并发
+    /* stop() 有界且异步：同步调用会与在飞请求争 socket_mutex_ 把 Stop() 卡死 */
     {
-        std::lock_guard<std::mutex> lk(m_stClientMutex);
-        if (m_pClient) m_pClient->stop();
-        m_pClient.reset();  // 释放成员引用，旧 AlarmLoop 持有的 localClient 仍保持对象存活
+        std::unique_lock<std::timed_mutex> lk(m_stClientMutex, std::defer_lock);
+        if (lk.try_lock_for(std::chrono::milliseconds(500)))
+        {
+            std::shared_ptr<httplib::Client> pClientToStop = m_pClient;
+            m_pClient.reset();  // 释放成员引用，旧 AlarmLoop 持有的 localClient 仍保持对象存活
+            lk.unlock();
+            if (pClientToStop)
+            {
+                std::thread([pClientToStop]() { pClientToStop->stop(); }).detach();
+            }
+        }
+        else
+        {
+            NETSDK_LOG_MESSAGE_WARN("[DIAG-ALARM] User-%p Stop: client mutex busy, skip abort "
+                          "(left to read_timeout/HealthMonitor)",
+                          m_hUser);
+        }
     }
 
     /* P0：唤醒 AlarmLoop 重连退避等待，避免 Stop 还要等满 500ms */
@@ -272,10 +287,30 @@ void CAlarmListener::Stop()
         /* P0：唤醒健康监控的周期等待，join 立即返回 */
         m_cvHealth.notify_all();
         if (m_stHealthMonitorThread.joinable()) {
-            if (std::this_thread::get_id() != m_stHealthMonitorThread.get_id())
-                m_stHealthMonitorThread.join();
-            else
+            if (std::this_thread::get_id() == m_stHealthMonitorThread.get_id())
+            {
                 m_stHealthMonitorThread.detach();
+            }
+            else
+            {
+                /* 有界等待（3 秒兜底）：超时 detach，线程自持保证对象存活 */
+                bool bMonitorExited = false;
+                {
+                    std::unique_lock<std::mutex> lk(m_stWaitMutex);
+                    bMonitorExited = m_cvExit.wait_for(lk, std::chrono::seconds(3),
+                                             [this]() { return m_bHealthMonitorExited.load(); });
+                }
+                if (bMonitorExited)
+                {
+                    m_stHealthMonitorThread.join();
+                }
+                else
+                {
+                    m_stHealthMonitorThread.detach();
+                    NETSDK_LOG_MESSAGE_WARN("[DIAG-ALARM] User-%p Stopped: HealthMonitor STUCK, detached",
+                                  m_hUser);
+                }
+            }
         }
     }
 
@@ -470,6 +505,79 @@ void CAlarmListener::AlarmLoop()
             INT32 nLen = (INT32)sizeof(*info);
             m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
         }
+        else if (lCommand == NET_ALARM_OPEN_FLAME_LEAVE || lCommand == NET_ALARM_QUEUE_CROWDING)
+        {
+            auto info = std::make_unique<NET_AlarmRegionTriggerInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p region trigger parsed: cmd=0x%llX, alarmType=0x%X, channel=%u, "
+                          "regionCount=%u, timestamp=%lld, panoramaLen=%u, imgLen=%u",
+                          m_hUser,
+                          lCommand,
+                          info->uAlarmType,
+                          info->uChannel,
+                          info->uRegionCount,
+                          (long long)info->llTimestampMs,
+                          info->uPanoramaImgLen,
+                          info->uImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
+        else if (lCommand == NET_ALARM_FLOW_HEAT_STATISTICS)
+        {
+            auto info = std::make_unique<NET_AlarmFlowHeatInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p flow heat parsed: cmd=0x%llX, channel=%u, targetCount=%u, "
+                          "peopleCount=%u, timestamp=%lld, panoramaLen=%u",
+                          m_hUser, lCommand, info->uChannel, info->uTargetCount, info->uPeopleCount,
+                          (long long)info->llTimestampMs, info->uPanoramaImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
+        else if (lCommand == NET_ALARM_BAR_COUNTER_HYGIENE)
+        {
+            auto info = std::make_unique<NET_AlarmBarCounterInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p bar counter parsed: cmd=0x%llX, channel=%u, regionCount=%u, "
+                          "targetCount=%u, timestamp=%lld, panoramaLen=%u",
+                          m_hUser, lCommand, info->uChannel, info->uRegionCount, info->uTargetCount,
+                          (long long)info->llTimestampMs, info->uPanoramaImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
+        else if (lCommand == NET_ALARM_PEOPLE_COUNTING)
+        {
+            auto info = std::make_unique<NET_AlarmPeopleCountingInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p people counting parsed: cmd=0x%llX, channel=%u, targetCount=%u, "
+                          "peopleCount=%u, timestamp=%lld, panoramaLen=%u",
+                          m_hUser, lCommand, info->uChannel, info->uTargetCount, info->uPeopleCount,
+                          (long long)info->llTimestampMs, info->uPanoramaImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
+        else if (lCommand == NET_ALARM_REGION_STAY)
+        {
+            auto info = std::make_unique<NET_AlarmRegionStayInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p region stay parsed: cmd=0x%llX, channel=%u, staySec=%u, "
+                          "targetCount=%u, peopleCount=%u, timestamp=%lld, panoramaLen=%u, targetLen=%u",
+                          m_hUser, lCommand, info->uChannel, info->uStayDurationSec, info->uTargetCount,
+                          info->uPeopleCount, (long long)info->llTimestampMs, info->uPanoramaImgLen,
+                          info->uTargetImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
+        else if (lCommand == NET_ALARM_SHELF_PLACEMENT)
+        {
+            auto info = std::make_unique<NET_AlarmShelfPlacementInfo_S>();
+            SDKConvert::deal(alarmInfoObj, *info, true);
+            NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p shelf placement parsed: cmd=0x%llX, channel=%u, outOfStock=%u, "
+                          "misplaced=%u, timestamp=%lld, panoramaLen=%u",
+                          m_hUser, lCommand, info->uChannel, info->uOutOfStockCount, info->uMisplacedCount,
+                          (long long)info->llTimestampMs, info->uPanoramaImgLen);
+            INT32 nLen = (INT32)sizeof(*info);
+            m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
+        }
         else if (nAlarmBase == NET_ALARM_BASE_AI)
         {
             auto info = std::make_unique<NET_AlarmAiObjectInfo_S>();
@@ -547,8 +655,7 @@ void CAlarmListener::AlarmLoop()
             INT32 nLen = (INT32)sizeof(*info);
             m_fnAlarmCallback(lCommand, &alarmer, (CHAR*)info.get(), &nLen, m_pAlarmUserData);
         }
-        /* 课堂统计子段（0x6200/0x6201/0x6202）：基址 0x6200 不等于 STATISTICS 的 0x6000，
-           必须单独还原，否则会落到最后的 else 把整段 JSON 文本交给应用层 */
+        /* 课堂统计子段（0x6200/0x6201/0x6202）*/
         else if (nAlarmBase == NET_ALARM_CLASSROOM_STATS_BASE)
         {
             if (lCommand == NET_ALARM_CLASSROOM_STATS_COUNTERS)
@@ -610,10 +717,13 @@ void CAlarmListener::AlarmLoop()
         // localClient 仍能保持旧 Client 存活，避免 use-after-free
         std::shared_ptr<httplib::Client> localClient;
         {
-            std::lock_guard<std::mutex> lk(m_stClientMutex);
+            std::lock_guard<std::timed_mutex> lk(m_stClientMutex);
             m_pClient = std::make_shared<httplib::Client>(m_strHost, m_nPort);
             m_pClient->set_digest_auth(m_strUsername.c_str(), m_strPassword.c_str());
-            m_pClient->set_read_timeout(75);
+            /* connection timeout 必须设：缺省时建连可挂 127s 且持 socket_mutex_；
+             * read 30s 缩短假死窗口（HealthMonitor 60s 仍兜底） */
+            m_pClient->set_connection_timeout(5);
+            m_pClient->set_read_timeout(30);
             m_pClient->set_keep_alive(true);
             localClient = m_pClient;  // 保持本地引用，防止 HealthMonitor 替换 m_pClient 后析构
         }
@@ -872,6 +982,17 @@ void CAlarmListener::AlarmLoop()
  */
 void CAlarmListener::HealthMonitorLoop()
 {
+    /* 自持：超时 detach 后对象可能随会话销毁，须活到本函数返回 */
+    std::shared_ptr<CAlarmListener> pSelf;
+    try
+    {
+        pSelf = shared_from_this();
+    }
+    catch (const std::bad_weak_ptr &)
+    {
+        /* 非 shared_ptr 管理时退化为依赖调用方持有引用 */
+    }
+
     NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p HealthMonitor started: checkInterval=5s, "
                   "timeoutInitial=30s, timeoutDataLoss=60s",
                   m_hUser);
@@ -903,8 +1024,19 @@ void CAlarmListener::HealthMonitorLoop()
             // 仅中断当前 AlarmListen。AlarmLoop 的外层循环会使用同一 m_strSessionId
             // 重建长连接；无数据不等于登录 session 已失效，不能触发 Basic/Login。
             {
-                std::lock_guard<std::mutex> lk(m_stClientMutex);
-                if (m_pClient) m_pClient->stop();
+                /* 异步中断，理由同 Stop()：监控线程自身不能被阻塞的 stop() 拖死 */
+                std::shared_ptr<httplib::Client> pClientToStop;
+                {
+                    std::unique_lock<std::timed_mutex> lk(m_stClientMutex, std::defer_lock);
+                    if (lk.try_lock_for(std::chrono::milliseconds(200)))
+                    {
+                        pClientToStop = m_pClient;
+                    }
+                }
+                if (pClientToStop)
+                {
+                    std::thread([pClientToStop]() { pClientToStop->stop(); }).detach();
+                }
             }
 
             // 防止当前 Get() 尚未退出时每个监控周期重复触发恢复。
@@ -912,5 +1044,8 @@ void CAlarmListener::HealthMonitorLoop()
             m_lLastDataTimeMilliseconds.store(lNowMs);
         }
     }
+    m_bHealthMonitorExited = true;
+    /* 通知 Stop()：健康监控线程已退出，可直接 join */
+    m_cvExit.notify_all();
     NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] User-%p HealthMonitor EXIT", m_hUser);
 }

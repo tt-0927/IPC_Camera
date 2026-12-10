@@ -14,21 +14,52 @@ std::string LibWSServer::m_imagePath = "/opt/course/face/";
 std::string LibWSServer::m_uploadfFileName = "";
 int LibWSServer::nManageDscp = 0;
 
+namespace
+{
+struct WsPeerInfo_S
+{
+    char achIp[64]; /* 请求头在握手后释放，这里保存IP供消息和断线回调使用。 */
+};
+
+bool save_client_ip(struct lws *pWsi, void *pUser)
+{
+    if (pUser == nullptr)
+    {
+        return false;
+    }
+    WsPeerInfo_S *pPeer = static_cast<WsPeerInfo_S *>(pUser);
+    pPeer->achIp[0] = '\0';
+    /* 后端只监听本机；nginx把此头覆盖为真实IP，不追加客户端提供的内容。 */
+    if (lws_hdr_copy(pWsi, pPeer->achIp, sizeof(pPeer->achIp), WSI_TOKEN_X_FORWARDED_FOR) <= 0)
+    {
+        lws_get_peer_simple(pWsi, pPeer->achIp, sizeof(pPeer->achIp));
+    }
+    return true;
+}
+
+const char *client_ip(void *pUser)
+{
+    return pUser ? static_cast<WsPeerInfo_S *>(pUser)->achIp : "";
+}
+}
+
 LibWSServer::LibWSServer(Net::Param_S &stParam, Net::MessageCallback fnMessageCallback)
     : m_stParam(stParam), m_fnMessageCallback(fnMessageCallback)
 {
     struct lws_protocols protocols[] = {
-        {   "http-only",             callback, 0, 102400, 0, this, 102400 },
-        { "file-upload", file_upload_callback, 0, 102400, 0, this, 102400 },
+        {   "http-only",             callback, sizeof(WsPeerInfo_S), 102400, 0, this, 102400 },
+        { "file-upload", file_upload_callback, sizeof(WsPeerInfo_S), 102400, 0, this, 102400 },
         LWS_PROTOCOL_LIST_TERM,
     };
     struct lws_context_creation_info stInfo;
 
     memset(&stInfo, 0, sizeof(stInfo));
+    /* 只接受本机nginx转发，外部IP过滤由nginx执行。 */
+    stInfo.iface = "127.0.0.1";
     stInfo.port = m_stParam.stInitParam.nPort;
     stInfo.protocols = protocols;
     stInfo.vhost_name = "localhost";
-    stInfo.options = LWS_SERVER_OPTION_HTTP_HEADERS_SECURITY_BEST_PRACTICES_ENFORCE;
+    stInfo.options = LWS_SERVER_OPTION_HTTP_HEADERS_SECURITY_BEST_PRACTICES_ENFORCE | LWS_SERVER_OPTION_DISABLE_IPV6;
     /* 开启ssl连接 */
     if (m_stParam.stInitParam.bEnssl && !m_stParam.stInitParam.strCert.empty() && !m_stParam.stInitParam.strKey.empty())
     {
@@ -113,6 +144,10 @@ void LibWSServer::run()
 /* 通讯回调函数 */
 int LibWSServer::callback(struct lws *pWsi, lws_callback_reasons enReason, void *pUser, void *pIn, size_t nLen)
 {
+    if (enReason == LWS_CALLBACK_FILTER_PROTOCOL_CONNECTION && !save_client_ip(pWsi, pUser))
+    {
+        return -1;
+    }
     /* 非0，会主动断开连接 */
     int nRet = 0;
 
@@ -233,10 +268,7 @@ int LibWSServer::callback(struct lws *pWsi, lws_callback_reasons enReason, void 
             stMessage.pData = &nStatus;
             stMessage.nDataLength = sizeof(nStatus);
             stMessage.pHandle = pWsi;
-            stMessage.ip.resize(100);
-            lws_get_peer_simple(pWsi, &stMessage.ip[0], stMessage.ip.size());
-            /* 修正字符串实际长度 */
-            stMessage.ip.resize(strlen(stMessage.ip.c_str()));
+            stMessage.ip = client_ip(pUser);
 
             if (pInstance->m_fnMessageCallback)
                 pInstance->m_fnMessageCallback(stMessage, pInstance->m_stParam.stUserParam);
@@ -297,10 +329,7 @@ int LibWSServer::callback(struct lws *pWsi, lws_callback_reasons enReason, void 
             stMessage.pData = &nStatus;
             stMessage.nDataLength = sizeof(nStatus);
             stMessage.pHandle = pWsi;
-            stMessage.ip.resize(100);
-            lws_get_peer_simple(pWsi, &stMessage.ip[0], stMessage.ip.size());
-            /* 修正字符串实际长度 */
-            stMessage.ip.resize(strlen(stMessage.ip.c_str()));
+            stMessage.ip = client_ip(pUser);
             if (pInstance->m_fnMessageCallback)
                 pInstance->m_fnMessageCallback(stMessage, pInstance->m_stParam.stUserParam);
         }
@@ -395,10 +424,7 @@ int LibWSServer::callback(struct lws *pWsi, lws_callback_reasons enReason, void 
                             stMessage.pData = pClientInfo->vectorRecvBuf.data();
                             stMessage.nDataLength = pClientInfo->vectorRecvBuf.size();
                             stMessage.pHandle = pClientInfo->pWsi;
-                            stMessage.ip.resize(100);
-                            lws_get_peer_simple(pWsi, &stMessage.ip[0], stMessage.ip.size());
-                            /* 修正字符串实际长度 */
-                            stMessage.ip.resize(strlen(stMessage.ip.c_str()));
+                            stMessage.ip = client_ip(pUser);
                             if (pInstance->m_fnMessageCallback)
                                 pInstance->m_fnMessageCallback(stMessage, pInstance->m_stParam.stUserParam);
                         }
@@ -463,6 +489,10 @@ int LibWSServer::file_upload_callback(struct lws *pWsi, lws_callback_reasons enR
     if (!pWsServer)
     {
         dlog_error("pWsServer [%p].", pWsServer);
+        return -1;
+    }
+    if (enReason == LWS_CALLBACK_FILTER_PROTOCOL_CONNECTION && !save_client_ip(pWsi, pUser))
+    {
         return -1;
     }
     switch (enReason)
@@ -539,10 +569,7 @@ int LibWSServer::file_upload_callback(struct lws *pWsi, lws_callback_reasons enR
             stMessage.pData = param.c_str();
             stMessage.nDataLength = param.length();
             stMessage.pHandle = pWsi;
-            stMessage.ip.resize(100);
-            lws_get_peer_simple(pWsi, &stMessage.ip[0], stMessage.ip.size());
-            /* 修正字符串实际长度 */
-            stMessage.ip.resize(strlen(stMessage.ip.c_str()));
+            stMessage.ip = client_ip(pUser);
             if (pWsServer->m_fnMessageCallback)
                 pWsServer->m_fnMessageCallback(stMessage, pWsServer->m_stParam.stUserParam);
             lws_callback_on_writable(pWsi);

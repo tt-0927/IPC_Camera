@@ -1,18 +1,19 @@
 #include "dlog.h"
 #if CAP_NETWORK_4G
 #include "4g_manage.h"
+#include "path_define.h"
 #include <iostream>
 #include <cstring>
 #include <unistd.h>
 #include <fcntl.h>
 #include <termios.h>
 #include <sstream>
-#include <cstdlib>  // 用于 system()
+#include <cstdlib> // 用于 system()
 #include <iostream>
-#include <thread>   // 用于 sleep
+#include <thread> // 用于 sleep
 #include <chrono>
-#include <fstream>      // 用于读取文件
-#include <sstream>      // 用于字符串流
+#include <fstream> // 用于读取文件
+#include <sstream> // 用于字符串流
 #include <cstdio>
 #include <cctype>
 #include <vector>
@@ -23,63 +24,75 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <cerrno>
-#include <algorithm> 
+#include <algorithm>
 #include "network_convert.h"
 #include "convert_interface.h"
 #include "path_define.h"
 #define DEFAULT_PORT "/dev/ttyAMA2"
-#define BAUDRATE 115200
+#define BAUDRATE     115200
 
-
-
-void runSystemCommand(const std::string& cmd) {
+void runSystemCommand(const std::string &cmd)
+{
     std::cout << "[SYS] >>> " << cmd << std::endl;
     int ret = system(cmd.c_str());
-    if (ret != 0) {
+    if (ret != 0)
+    {
         std::cerr << "[SYS] Command failed with code:  " << ret << std::endl;
     }
 }
 
-static bool isSafeAtArgument(const std::string& value, size_t max_length) {
-    if (value.length() > max_length) return false;
-    for (char c : value) {
-        if (c == '"' || c == '\r' || c == '\n' ||
-            static_cast<unsigned char>(c) < 0x20) {
+static bool isSafeAtArgument(const std::string &value, size_t max_length)
+{
+    if (value.length() > max_length)
+        return false;
+    for (char c : value)
+    {
+        if (c == '"' || c == '\r' || c == '\n' || static_cast<unsigned char>(c) < 0x20)
+        {
             return false;
         }
     }
     return true;
 }
 
-static std::string longestDigitRun(const std::string& text) {
+static std::string longestDigitRun(const std::string &text)
+{
     std::string longest;
     std::string current;
-    for (char c : text) {
-        if (std::isdigit(static_cast<unsigned char>(c))) {
+    for (char c : text)
+    {
+        if (std::isdigit(static_cast<unsigned char>(c)))
+        {
             current += c;
-        } else {
-            if (current.length() > longest.length()) longest = current;
+        }
+        else
+        {
+            if (current.length() > longest.length())
+                longest = current;
             current.clear();
         }
     }
-    if (current.length() > longest.length()) longest = current;
+    if (current.length() > longest.length())
+        longest = current;
     return longest;
 }
 
-static bool getInterfaceIpv4(const std::string& interface_name,
-                             std::string& address,
-                             std::string& netmask) {
-    struct ifaddrs* addresses = nullptr;
-    if (getifaddrs(&addresses) != 0) return false;
+static bool getInterfaceIpv4(const std::string &interface_name, std::string &address, std::string &netmask)
+{
+    struct ifaddrs *addresses = nullptr;
+    if (getifaddrs(&addresses) != 0)
+        return false;
     bool found = false;
-    for (struct ifaddrs* item = addresses; item != nullptr; item = item->ifa_next) {
-        if (!item->ifa_addr || !item->ifa_name || interface_name != item->ifa_name ||
-            item->ifa_addr->sa_family != AF_INET) continue;
-        char ip_text[INET_ADDRSTRLEN] = {0};
-        char mask_text[INET_ADDRSTRLEN] = {0};
-        const struct sockaddr_in* ip = reinterpret_cast<const struct sockaddr_in*>(item->ifa_addr);
-        const struct sockaddr_in* mask = reinterpret_cast<const struct sockaddr_in*>(item->ifa_netmask);
-        if (inet_ntop(AF_INET, &ip->sin_addr, ip_text, sizeof(ip_text))) {
+    for (struct ifaddrs *item = addresses; item != nullptr; item = item->ifa_next)
+    {
+        if (!item->ifa_addr || !item->ifa_name || interface_name != item->ifa_name || item->ifa_addr->sa_family != AF_INET)
+            continue;
+        char ip_text[INET_ADDRSTRLEN] = { 0 };
+        char mask_text[INET_ADDRSTRLEN] = { 0 };
+        const struct sockaddr_in *ip = reinterpret_cast<const struct sockaddr_in *>(item->ifa_addr);
+        const struct sockaddr_in *mask = reinterpret_cast<const struct sockaddr_in *>(item->ifa_netmask);
+        if (inet_ntop(AF_INET, &ip->sin_addr, ip_text, sizeof(ip_text)))
+        {
             address = ip_text;
             found = true;
         }
@@ -91,26 +104,27 @@ static bool getInterfaceIpv4(const std::string& interface_name,
     return found;
 }
 
-static bool isValidIpv4(const std::string& address) {
+static bool isValidIpv4(const std::string &address)
+{
     struct in_addr parsed;
     return !address.empty() && inet_pton(AF_INET, address.c_str(), &parsed) == 1;
 }
 
-static bool connectByInterface(const std::string& interface_name,
-                               const char* target_ip,
-                               unsigned short target_port,
-                               int timeout_ms) {
+static bool connectByInterface(const std::string &interface_name, const char *target_ip, unsigned short target_port, int timeout_ms)
+{
     int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (socket_fd < 0) return false;
+    if (socket_fd < 0)
+        return false;
 
-    if (setsockopt(socket_fd, SOL_SOCKET, SO_BINDTODEVICE,
-                   interface_name.c_str(), interface_name.length() + 1) != 0) {
+    if (setsockopt(socket_fd, SOL_SOCKET, SO_BINDTODEVICE, interface_name.c_str(), interface_name.length() + 1) != 0)
+    {
         close(socket_fd);
         return false;
     }
 
     int old_flags = fcntl(socket_fd, F_GETFL, 0);
-    if (old_flags < 0 || fcntl(socket_fd, F_SETFL, old_flags | O_NONBLOCK) != 0) {
+    if (old_flags < 0 || fcntl(socket_fd, F_SETFL, old_flags | O_NONBLOCK) != 0)
+    {
         close(socket_fd);
         return false;
     }
@@ -119,13 +133,15 @@ static bool connectByInterface(const std::string& interface_name,
     std::memset(&target, 0, sizeof(target));
     target.sin_family = AF_INET;
     target.sin_port = htons(target_port);
-    if (inet_pton(AF_INET, target_ip, &target.sin_addr) != 1) {
+    if (inet_pton(AF_INET, target_ip, &target.sin_addr) != 1)
+    {
         close(socket_fd);
         return false;
     }
 
-    int result = connect(socket_fd, reinterpret_cast<struct sockaddr*>(&target), sizeof(target));
-    if (result != 0 && errno != EINPROGRESS) {
+    int result = connect(socket_fd, reinterpret_cast<struct sockaddr *>(&target), sizeof(target));
+    if (result != 0 && errno != EINPROGRESS)
+    {
         close(socket_fd);
         return false;
     }
@@ -138,30 +154,28 @@ static bool connectByInterface(const std::string& interface_name,
 
     int socket_error = 0;
     socklen_t error_length = sizeof(socket_error);
-    bool connected = result > 0 &&
-        getsockopt(socket_fd, SOL_SOCKET, SO_ERROR, &socket_error, &error_length) == 0 &&
-        socket_error == 0;
+    bool connected = result > 0 && getsockopt(socket_fd, SOL_SOCKET, SO_ERROR, &socket_error, &error_length) == 0 && socket_error == 0;
     close(socket_fd);
     return connected;
 }
 
-static bool checkInternetByInterface(const std::string& interface_name) {
+static bool checkInternetByInterface(const std::string &interface_name)
+{
     // Each interface uses different /32 probe routes. This allows health
     // checks without keeping two default routes in the main routing table.
-    if (interface_name == "eth0") {
-        return connectByInterface(interface_name, "223.5.5.5", 53, 1200) ||
-               connectByInterface(interface_name, "114.114.114.114", 53, 1200);
+    if (interface_name == "eth0")
+    {
+        return connectByInterface(interface_name, "223.5.5.5", 53, 1200) || connectByInterface(interface_name, "114.114.114.114", 53, 1200);
     }
-    return connectByInterface(interface_name, "1.1.1.1", 53, 1200) ||
-           connectByInterface(interface_name, "8.8.8.8", 53, 1200);
+    return connectByInterface(interface_name, "1.1.1.1", 53, 1200) || connectByInterface(interface_name, "8.8.8.8", 53, 1200);
 }
 
-static bool applyDefaultRoutes(const std::string& eth_gateway,
-                               const std::string& usb_gateway,
-                               bool prefer_4g) {
+static bool applyDefaultRoutes(const std::string &eth_gateway, const std::string &usb_gateway, bool prefer_4g)
+{
     const bool has_eth = isValidIpv4(eth_gateway);
     const bool has_4g = isValidIpv4(usb_gateway);
-    if (!has_eth && !has_4g) return false;
+    if (!has_eth && !has_4g)
+        return false;
 
     runSystemCommand("ip route del default dev eth0 2>/dev/null");
     runSystemCommand("ip route del default dev usb0 2>/dev/null");
@@ -179,11 +193,13 @@ static bool applyDefaultRoutes(const std::string& eth_gateway,
     runSystemCommand("ip route del 114.114.114.114/32 2>/dev/null");
     runSystemCommand("ip route del 1.1.1.1/32 2>/dev/null");
     runSystemCommand("ip route del 8.8.8.8/32 2>/dev/null");
-    if (has_eth) {
+    if (has_eth)
+    {
         runSystemCommand("ip route add 223.5.5.5/32 via " + eth_gateway + " dev eth0");
         runSystemCommand("ip route add 114.114.114.114/32 via " + eth_gateway + " dev eth0");
     }
-    if (has_4g) {
+    if (has_4g)
+    {
         runSystemCommand("ip route add 1.1.1.1/32 via " + usb_gateway + " dev usb0");
         runSystemCommand("ip route add 8.8.8.8/32 via " + usb_gateway + " dev usb0");
     }
@@ -191,25 +207,30 @@ static bool applyDefaultRoutes(const std::string& eth_gateway,
     return true;
 }
 
-static bool hasDefaultRoute(const std::string& interface_name) {
+static bool hasDefaultRoute(const std::string &interface_name)
+{
     std::ifstream route("/proc/net/route");
     std::string line;
-    while (std::getline(route, line)) {
+    while (std::getline(route, line))
+    {
         std::istringstream fields(line);
         std::string iface, destination;
         fields >> iface >> destination;
-        if (iface == interface_name && destination == "00000000") return true;
+        if (iface == interface_name && destination == "00000000")
+            return true;
     }
     return false;
 }
 
-bool FourGManager::has4GInternetAccess() const {
-    return m_config.enabled && m_4gDataConnected.load() &&
-           checkInternetByInterface("usb0");
+bool FourGManager::has4GInternetAccess() const
+{
+    return m_config.enabled && m_4gDataConnected.load() && checkInternetByInterface("usb0");
 }
 
-bool FourGManager::hasUsableInternetAccess() {
-    if (has4GInternetAccess()) return true;
+bool FourGManager::hasUsableInternetAccess()
+{
+    if (has4GInternetAccess())
+        return true;
     return isWiredConnected() && checkInternetByInterface("eth0");
 }
 
@@ -218,57 +239,74 @@ bool FourGManager::hasUsableInternetAccess() {
 // ==========================================
 
 // 解析 IMSI 识别运营商
-Operator_Type FourGManager::parseOperatorFromImsi(const std::string& imsi) {
-    if (imsi.length() < 5) return OPERATOR_UNKNOWN;
-    
+Operator_Type FourGManager::parseOperatorFromImsi(const std::string &imsi)
+{
+    if (imsi.length() < 5)
+        return OPERATOR_UNKNOWN;
+
     // 提取前6位 MCC+MNC
     std::string code = imsi.substr(0, 5);
-    
+
     // 中国电信: 46003, 46011, 46005
-    if (code == "46003" || code == "46011" || code == "46005") {
+    if (code == "46003" || code == "46011" || code == "46005")
+    {
         return OPERATOR_CHINA_TELECOM;
     }
     // 中国移动: 46000, 46002, 46007, 46008
-    else if (code == "46000" || code == "46002" || code == "46007" || code == "46008") {
+    else if (code == "46000" || code == "46002" || code == "46007" || code == "46008")
+    {
         return OPERATOR_CHINA_MOBILE;
     }
     // 中国联通: 46001, 46006, 46009
-    else if (code == "46001" || code == "46006" || code == "46009") {
+    else if (code == "46001" || code == "46006" || code == "46009")
+    {
         return OPERATOR_CHINA_UNICOM;
     }
-    
+
     return OPERATOR_UNKNOWN;
 }
 
 // 获取对应运营商的 APN
-std::string FourGManager::getApnForOperator(Operator_Type op) {
-    switch (op) {
-        case OPERATOR_CHINA_MOBILE: return "cmnet";
-        case OPERATOR_CHINA_UNICOM: return "3gnet";
-        case OPERATOR_CHINA_TELECOM: return "ctnet";
-        default: return "cmnet"; // 默认 fallback 到移动
+std::string FourGManager::getApnForOperator(Operator_Type op)
+{
+    switch (op)
+    {
+    case OPERATOR_CHINA_MOBILE:
+        return "cmnet";
+    case OPERATOR_CHINA_UNICOM:
+        return "3gnet";
+    case OPERATOR_CHINA_TELECOM:
+        return "ctnet";
+    default:
+        return "cmnet"; // 默认 fallback 到移动
     }
 }
 
 // 自动检测并配置
-void FourGManager::autoDetectOperator() {
+void FourGManager::autoDetectOperator()
+{
     // Never replace a private-network APN entered on the web page.
-    if (!m_config.apn.empty()) return;
+    if (!m_config.apn.empty())
+        return;
 
     std::string resp;
     // 1. 发送 AT+CIMI 获取 IMSI
-    if (sendCommand("AT+CIMI", resp, 1000) == RET_OK) {
-        
+    if (sendCommand("AT+CIMI", resp, 1000) == RET_OK)
+    {
+
         // 简单提取数字串
         std::string imsi;
-        for(char c : resp) {
-            if(isdigit(c)) imsi += c;
+        for (char c : resp)
+        {
+            if (isdigit(c))
+                imsi += c;
         }
 
-        if (imsi.length() >= 6) {
+        if (imsi.length() >= 6)
+        {
             Operator_Type op = parseOperatorFromImsi(imsi);
             std::string apn = getApnForOperator(op);
-            
+
             m_config.apn = apn;
             std::cout << "[4G] Auto-detected Operator: " << op << ", Setting APN: " << apn << std::endl;
         }
@@ -279,46 +317,51 @@ void FourGManager::autoDetectOperator() {
 // 构造函数
 // ==========================================
 
-FourGManager::FourGManager() : port_name(DEFAULT_PORT), fd(-1), init_status(RET_ERR_FAILURE),is_initialized(false), m_net_interface("usb0") {
-    // 1. 默认配置初始化
-    // m_config.apn = ""; 
-    // m_config.username = "";
-    // m_config.password = "";
-    // m_config.network_mode = 1;
-    // m_net_interface = "usb0"; 
+FourGManager::FourGManager() : port_name(DEFAULT_PORT), fd(-1), init_status(RET_ERR_FAILURE), is_initialized(false), m_net_interface("usb0")
+{
+// 1. 默认配置初始化
+// m_config.apn = "";
+// m_config.username = "";
+// m_config.password = "";
+// m_config.network_mode = 1;
+// m_net_interface = "usb0";
 
-    // std::cout << "[4G] Initializing module..." << std::endl;
+// std::cout << "[4G] Initializing module..." << std::endl;
 
-    // if (openPort() != RET_OK) {
-    //     std::cerr << "[4G] Failed to open port." << std::endl;
-    //     init_status = RET_ERR_OPEN_PORT;
-    //     return;
-    // }
+// if (openPort() != RET_OK) {
+//     std::cerr << "[4G] Failed to open port." << std::endl;
+//     init_status = RET_ERR_OPEN_PORT;
+//     return;
+// }
 
-    // std::string resp;
-    // if (sendCommand("AT", resp, 1000) != RET_OK || resp.find("OK") == std::string::npos) {
-    //     std::cerr << "[4G] Module not responding." << std::endl;
-    //     init_status = RET_ERR_FAILURE;
-    //     return;
-    // }
+// std::string resp;
+// if (sendCommand("AT", resp, 1000) != RET_OK || resp.find("OK") == std::string::npos) {
+//     std::cerr << "[4G] Module not responding." << std::endl;
+//     init_status = RET_ERR_FAILURE;
+//     return;
+// }
 
-    // sendCommand("AT+CMEE=1", resp, 1000);
-    
+// sendCommand("AT+CMEE=1", resp, 1000);
 
-    // // 2. 自动识别运营商并设置 APN
-    // autoDetectOperator();
+// // 2. 自动识别运营商并设置 APN
+// autoDetectOperator();
 
-    // runSystemCommand("ifconfig usb0 up");
-    // std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    // runSystemCommand("udhcpc -i usb0 -q");
-    // init_status = RET_OK;
-    #if CAP_IO_EXTERNAL_DDR_00S
-    system("bspmm 0x11130010 0x1102");/*io复用*/
+// runSystemCommand("ifconfig usb0 up");
+// std::this_thread::sleep_for(std::chrono::milliseconds(500));
+// runSystemCommand("udhcpc -i usb0 -q");
+// init_status = RET_OK;
+#if CAP_IO_EXTERNAL_DDR_00S
+    system("bspmm 0x11130010 0x1102"); /*io复用*/
     system("bspmm 0x11130014 0x1102");
-    #else
-    system("bspmm 0x11130048 0x1105");/*io复用*/
+
+    system("bspmm 0x11130034 0x00001205"); /*io复用*/
+    system("bspmm 0x11130030 0x00001205");    
+    system("bspmm 0x11130028 0x00001205"); /*io复用*/
+    system("bspmm 0x1113002c 0x00001205");
+#else
+    system("bspmm 0x11130048 0x1105"); /*io复用*/
     system("bspmm 0x1113004c 0x1105");
-    #endif
+#endif
 
     if (Convert::read_file(NETWORK_4G_CONFIG_FILE, m_config) != OK)
     {
@@ -331,7 +374,8 @@ FourGManager::FourGManager() : port_name(DEFAULT_PORT), fd(-1), init_status(RET_
     std::cout << "[4G] Module Initialized with APN: " << m_config.apn << std::endl;
 }
 
-FourGManager::~FourGManager() {
+FourGManager::~FourGManager()
+{
     deinit();
 }
 
@@ -352,52 +396,63 @@ bool FourGManager::waitModuleReady()
     return false;
 }
 
-RetCode FourGManager::init() {
+RetCode FourGManager::init()
+{
     // --- 关键：防重入判断 ---
-    if (is_initialized) {
+    if (is_initialized)
+    {
         std::cout << "[4G] Already initialized. Skipping..." << std::endl;
         return RET_OK;
     }
 
     std::cout << "[4G] Starting initialization..." << std::endl;
-    
+
     // 1. 打开端口
-    if (openPort() != RET_OK) {
+    if (openPort() != RET_OK)
+    {
         std::cerr << "[4G] Failed to open port." << std::endl;
         init_status = RET_ERR_OPEN_PORT;
-        if (m_config.enabled) connectAsync();
+        if (m_config.enabled)
+            connectAsync();
         return init_status;
     }
 
-    if (!waitModuleReady())//等待4G模块启动完成
+    if (!waitModuleReady()) // 等待4G模块启动完成
     {
         init_status = RET_ERR_FAILURE;
-        if (m_config.enabled) connectAsync();
+        if (m_config.enabled)
+            connectAsync();
         return RET_ERR_FAILURE;
     }
 
     // 2. 基础通信测试
     std::string resp;
-    if (sendCommand("AT", resp, 700) != RET_OK || resp.find("OK") == std::string::npos) {
+    if (sendCommand("AT", resp, 700) != RET_OK || resp.find("OK") == std::string::npos)
+    {
         std::cerr << "[4G] Module not responding." << std::endl;
         init_status = RET_ERR_FAILURE;
-        if (m_config.enabled) connectAsync();
+        if (m_config.enabled)
+            connectAsync();
         return init_status;
     }
     sendCommand("AT+CMEE=1", resp, 700);
 
     std::string cpinResp;
-    if (sendCommand("AT+CPIN?", cpinResp, 700) == RET_OK) {
+    if (sendCommand("AT+CPIN?", cpinResp, 700) == RET_OK)
+    {
         // 如果返回了 READY，说明已插卡且正常
-        if (cpinResp.find("+CPIN: READY") != std::string::npos) {
+        if (cpinResp.find("+CPIN: READY") != std::string::npos)
+        {
             std::cout << "[4G] SIM card is inserted and ready." << std::endl;
-        } 
+        }
         // 如果返回了 10 号错误码，说明没插卡
-        else if (cpinResp.find("+CME ERROR: 10") != std::string::npos) {
+        else if (cpinResp.find("+CME ERROR: 10") != std::string::npos)
+        {
             std::cerr << "[4G] Error: SIM card not inserted!" << std::endl;
             init_status = RET_ERR_FAILURE;
-            if (m_config.enabled) connectAsync();
-            return init_status;//确认卡正常才算初始化成功
+            if (m_config.enabled)
+                connectAsync();
+            return init_status; // 确认卡正常才算初始化成功
         }
     }
     // 3. 自动识别运营商并设置 APN
@@ -406,14 +461,16 @@ RetCode FourGManager::init() {
     autoDetectOperator();
 
     // 4. 系统网络配置 (对应原构造函数逻辑)
-    if (m_config.enabled) {
+    if (m_config.enabled)
+    {
         runSystemCommand("ifconfig usb0 up");
-    } else {
+    }
+    else
+    {
         runSystemCommand("ifconfig usb0 down");
     }
 
-    int eth0_link_up =
-    system("grep -q 1 /sys/class/net/eth0/carrier");//查看有线是否存在
+    int eth0_link_up = system("grep -q 1 /sys/class/net/eth0/carrier"); // 查看有线是否存在
     if (eth0_link_up == 0)
     {
         system("ip route del default dev usb0");
@@ -422,41 +479,42 @@ RetCode FourGManager::init() {
     init_status = RET_OK;
     is_initialized = true; // 关键：设置标记
 
-    if (m_config.enabled) {
+    if (m_config.enabled)
+    {
         RetCode dial_ret = connect();
-        if (dial_ret != RET_OK) {
+        if (dial_ret != RET_OK)
+        {
             dlog_error("[4G] Automatic ECM dial failed during initialization, ret=%d", dial_ret);
             connectAsync();
         }
     }
 
-    
     // m_routeMonitorThread = std::thread(&FourGManager::routeMonitorThread, this);
 
-
-    // m_routeMonitorThread.detach(); 
-
+    // m_routeMonitorThread.detach();
 
     std::cout << "[4G] Module Initialized with APN: " << m_config.apn << std::endl;
-    
+
     return RET_OK;
 }
 
 // ==========================================
 // 3. 新增 deinit 函数 (反初始化)
 // ==========================================
-void FourGManager::deinit() {
+void FourGManager::deinit()
+{
     // 加锁防止多线程同时操作（如果适用）
     // std::lock_guard<std::mutex> lock(mutex_);
-    
-    if (!is_initialized) {
+
+    if (!is_initialized)
+    {
         return; // 如果未初始化，直接返回
     }
 
     std::cout << "[4G] Deinitializing module....." << std::endl;
 
     // 1. 关闭串口
-    closePort(); 
+    closePort();
 
     // 2. (可选) 关闭网卡
     // runSystemCommand("ifconfig usb0 down");
@@ -465,29 +523,31 @@ void FourGManager::deinit() {
     is_initialized = false;
     init_status = RET_ERR_FAILURE;
     m_4gDataConnected.store(false);
-    
+
     std::cout << "[4G] Module deinitialized." << std::endl;
 }
-
 
 // ==========================================
 // 串口操作
 // ==========================================
 
-RetCode FourGManager::openPort() {
-    if (fd >= 0) {
-        dlog_debug("Port is open")
-        return RET_OK;
+RetCode FourGManager::openPort()
+{
+    if (fd >= 0)
+    {
+        dlog_debug("Port is open") return RET_OK;
     }
-    fd = open(port_name.c_str(), O_RDWR | O_NOCTTY); 
-    if (fd < 0) {
+    fd = open(port_name.c_str(), O_RDWR | O_NOCTTY);
+    if (fd < 0)
+    {
         perror("Open port error");
         return RET_ERR_OPEN_PORT;
     }
 
     struct termios options;
     // 1. 获取当前属性
-    if (tcgetattr(fd, &options) != 0) {
+    if (tcgetattr(fd, &options) != 0)
+    {
         perror("Get attr error");
         return RET_ERR_FAILURE;
     }
@@ -520,41 +580,50 @@ RetCode FourGManager::openPort() {
 
     // 7. 应用设置并清空缓冲区
     tcflush(fd, TCIFLUSH);
-    if (tcsetattr(fd, TCSANOW, &options) != 0) {
+    if (tcsetattr(fd, TCSANOW, &options) != 0)
+    {
         perror("Set attr error");
         return RET_ERR_FAILURE;
     }
-    
+
     std::cout << "[4G] Port configured successfully." << std::endl;
     return RET_OK;
 }
-void FourGManager::closePort() {
-    if (fd >= 0) {
+void FourGManager::closePort()
+{
+    if (fd >= 0)
+    {
         close(fd);
         fd = -1;
     }
 }
-RetCode FourGManager::sendCommand(const std::string cmd, std::string &response, int timeout_ms) {
-    if (fd < 0) return RET_ERR_OPEN_PORT;
-    
+RetCode FourGManager::sendCommand(const std::string cmd, std::string &response, int timeout_ms)
+{
+    if (fd < 0)
+        return RET_ERR_OPEN_PORT;
+
     response.clear();
-    std::lock_guard<std::mutex> lock(port_mutex); 
+    std::lock_guard<std::mutex> lock(port_mutex);
     // 1. 发送指令 (必须带 \r\n)
     tcflush(fd, TCIFLUSH);
     std::string full_cmd = cmd + "\r\n";
     size_t written = 0;
-    while (written < full_cmd.length()) {
+    while (written < full_cmd.length())
+    {
         ssize_t len = write(fd, full_cmd.data() + written, full_cmd.length() - written);
-        if (len <= 0) {
+        if (len <= 0)
+        {
             std::cerr << "[4G] Write error!" << std::endl;
             return RET_ERR_FAILURE;
         }
         written += static_cast<size_t>(len);
     }
-    if (cmd.find("AT+ECMDUP=") == 0 || cmd.find("AT^AUTHDATA=") == 0) {
-        std::cout << "[TX] >>> " << cmd.substr(0, cmd.find('='))
-                  << "=<credentials hidden>" << std::endl;
-    } else {
+    if (cmd.find("AT+ECMDUP=") == 0 || cmd.find("AT^AUTHDATA=") == 0)
+    {
+        std::cout << "[TX] >>> " << cmd.substr(0, cmd.find('=')) << "=<credentials hidden>" << std::endl;
+    }
+    else
+    {
         std::cout << "[TX] >>> " << cmd << std::endl;
     }
     // 2. 核心修正：增加初始化延时
@@ -563,36 +632,38 @@ RetCode FourGManager::sendCommand(const std::string cmd, std::string &response, 
 
     char buffer[256];
     int total_elapsed = 0;
-    
+
     // 3. 循环读取
-    while (total_elapsed < timeout_ms) {
+    while (total_elapsed < timeout_ms)
+    {
         memset(buffer, 0, sizeof(buffer));
-        
+
         int bytes = read(fd, buffer, sizeof(buffer) - 1);
-        
-        if (bytes > 0) {
+
+        if (bytes > 0)
+        {
             response += buffer;
             // 调试打印
-             std::cout << "[RX] <<< " << buffer << std::endl; 
-            
+            std::cout << "[RX] <<< " << buffer << std::endl;
+
             // 【关键修正】检查是否收到结束符
-            if (response.find("ERROR") != std::string::npos ||
-                response.find("FAIL") != std::string::npos ||
-                response.find("NO CARRIER") != std::string::npos) {
+            if (response.find("ERROR") != std::string::npos || response.find("FAIL") != std::string::npos ||
+                response.find("NO CARRIER") != std::string::npos)
+            {
                 return RET_ERR_FAILURE;
             }
-            if (response.find("\r\nOK\r\n") != std::string::npos ||
-                response.find("\nOK\r\n") != std::string::npos ||
-                response.find("CONNECT") != std::string::npos) {
+            if (response.find("\r\nOK\r\n") != std::string::npos || response.find("\nOK\r\n") != std::string::npos ||
+                response.find("CONNECT") != std::string::npos)
+            {
                 return RET_OK;
             }
         }
-        
+
         // 4. 等待一小段时间再轮询
         usleep(20000); // 20ms
         total_elapsed += 20;
     }
-    
+
     // 5. 超时处理
     std::cout << "[4G] Timeout! Received: " << response << std::endl;
     return RET_ERR_TIMEOUT;
@@ -788,16 +859,17 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
     return RET_OK;
 }
 
-
 #endif
 
-RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
-    if (init_status != RET_OK) return init_status;
+RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info)
+{
+    if (init_status != RET_OK)
+        return init_status;
 
     const auto now = std::chrono::steady_clock::now();
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-        now - last_query_time).count();
-    if (elapsed < UPDATE_INTERVAL_MS) {
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_query_time).count();
+    if (elapsed < UPDATE_INTERVAL_MS)
+    {
         info = last_cached_info;
         return RET_OK;
     }
@@ -816,33 +888,40 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
 
     std::string resp;
     bool sim_ready = false;
-    if (sendCommand("AT+CPIN?", resp, 1500) == RET_OK) {
+    if (sendCommand("AT+CPIN?", resp, 1500) == RET_OK)
+    {
         sim_ready = resp.find("+CPIN: READY") != std::string::npos;
     }
 
     int signal_rsrp_dbm = 0;
     bool signal_detected = false;
-    if (sendCommand("AT^HCSQ?", resp, 1500) == RET_OK) {
+    if (sendCommand("AT^HCSQ?", resp, 1500) == RET_OK)
+    {
         const size_t pos = resp.find("^HCSQ:");
-        if (pos != std::string::npos) {
+        if (pos != std::string::npos)
+        {
             int report_mode = 0;
             int report_interval = 0;
             int rxlev = 99;
             int rsrq = 255;
             int rsrp = 255;
             int snr = 255;
-            char sysmode[16] = {0};
+            char sysmode[16] = { 0 };
             int parsed = std::sscanf(resp.c_str() + pos,
                                      "^HCSQ: %d,%d,\"%15[^\"]\",%d,%d,%d,%d",
-                                     &report_mode, &report_interval,
-                                     sysmode, &rxlev, &rsrq, &rsrp, &snr);
-            if (parsed != 7) {
-                parsed = std::sscanf(resp.c_str() + pos,
-                                     "^HCSQ: \"%15[^\"]\",%d,%d,%d,%d",
-                                     sysmode, &rxlev, &rsrq, &rsrp, &snr);
+                                     &report_mode,
+                                     &report_interval,
+                                     sysmode,
+                                     &rxlev,
+                                     &rsrq,
+                                     &rsrp,
+                                     &snr);
+            if (parsed != 7)
+            {
+                parsed = std::sscanf(resp.c_str() + pos, "^HCSQ: \"%15[^\"]\",%d,%d,%d,%d", sysmode, &rxlev, &rsrq, &rsrp, &snr);
             }
-            if ((parsed == 7 || parsed == 5) &&
-                std::strcmp(sysmode, "LTE") == 0 && rsrp >= 0 && rsrp <= 97) {
+            if ((parsed == 7 || parsed == 5) && std::strcmp(sysmode, "LTE") == 0 && rsrp >= 0 && rsrp <= 97)
+            {
                 signal_rsrp_dbm = rsrp - 141;
                 signal_detected = true;
             }
@@ -851,11 +930,14 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
     info.signal_quality = signal_detected ? std::to_string(signal_rsrp_dbm) : "0";
 
     int registration = -1;
-    if (sendCommand("AT+CEREG?", resp, 1500) == RET_OK) {
+    if (sendCommand("AT+CEREG?", resp, 1500) == RET_OK)
+    {
         size_t pos = resp.find("+CEREG:");
-        if (pos != std::string::npos) {
+        if (pos != std::string::npos)
+        {
             int report_mode = 0;
-            if (std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &registration) != 2) {
+            if (std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &registration) != 2)
+            {
                 std::sscanf(resp.c_str() + pos + 7, " %d", &registration);
             }
             info.is_registered = registration == 1 || registration == 5;
@@ -863,110 +945,156 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
     }
 
     int access_technology = -1;
-    if (sendCommand("AT+COPS?", resp, 2500) == RET_OK) {
+    if (sendCommand("AT+COPS?", resp, 2500) == RET_OK)
+    {
         size_t first_quote = resp.find('"');
         size_t second_quote = first_quote == std::string::npos ? std::string::npos : resp.find('"', first_quote + 1);
-        if (first_quote != std::string::npos && second_quote != std::string::npos) {
+        if (first_quote != std::string::npos && second_quote != std::string::npos)
+        {
             info.operator_name = resp.substr(first_quote + 1, second_quote - first_quote - 1);
-            if (info.operator_name.length() >= 5 &&
-                std::all_of(info.operator_name.begin(), info.operator_name.end(),
-                            [](char c) { return std::isdigit(static_cast<unsigned char>(c)); })) {
-                switch (parseOperatorFromImsi(info.operator_name)) {
-                    case OPERATOR_CHINA_MOBILE: info.operator_name = "中国移动"; break;
-                    case OPERATOR_CHINA_UNICOM: info.operator_name = "中国联通"; break;
-                    case OPERATOR_CHINA_TELECOM: info.operator_name = "中国电信"; break;
-                    default: break;
+            if (info.operator_name.length() >= 5 && std::all_of(info.operator_name.begin(),
+                                                                info.operator_name.end(),
+                                                                [](char c)
+                                                                {
+                                                                    return std::isdigit(static_cast<unsigned char>(c));
+                                                                }))
+            {
+                switch (parseOperatorFromImsi(info.operator_name))
+                {
+                case OPERATOR_CHINA_MOBILE:
+                    info.operator_name = "中国移动";
+                    break;
+                case OPERATOR_CHINA_UNICOM:
+                    info.operator_name = "中国联通";
+                    break;
+                case OPERATOR_CHINA_TELECOM:
+                    info.operator_name = "中国电信";
+                    break;
+                default:
+                    break;
                 }
             }
             size_t comma = resp.find(',', second_quote + 1);
-            if (comma != std::string::npos) access_technology = std::atoi(resp.c_str() + comma + 1);
+            if (comma != std::string::npos)
+                access_technology = std::atoi(resp.c_str() + comma + 1);
         }
     }
 
-    if (info.operator_name.empty() && sendCommand("AT+CIMI", resp, 1500) == RET_OK) {
+    if (info.operator_name.empty() && sendCommand("AT+CIMI", resp, 1500) == RET_OK)
+    {
         std::string imsi;
-        for (char c : resp) {
-            if (std::isdigit(static_cast<unsigned char>(c))) imsi += c;
+        for (char c : resp)
+        {
+            if (std::isdigit(static_cast<unsigned char>(c)))
+                imsi += c;
         }
-        switch (parseOperatorFromImsi(imsi)) {
-            case OPERATOR_CHINA_MOBILE: info.operator_name = "中国移动"; break;
-            case OPERATOR_CHINA_UNICOM: info.operator_name = "中国联通"; break;
-            case OPERATOR_CHINA_TELECOM: info.operator_name = "中国电信"; break;
-            default: break;
+        switch (parseOperatorFromImsi(imsi))
+        {
+        case OPERATOR_CHINA_MOBILE:
+            info.operator_name = "中国移动";
+            break;
+        case OPERATOR_CHINA_UNICOM:
+            info.operator_name = "中国联通";
+            break;
+        case OPERATOR_CHINA_TELECOM:
+            info.operator_name = "中国电信";
+            break;
+        default:
+            break;
         }
     }
 
-    if (access_technology == 7 || access_technology == 9) info.network_type = "4G";
-    else if (access_technology == 2 || access_technology == 5 || access_technology == 6) info.network_type = "3G";
-    else if (access_technology == 0 || access_technology == 1 || access_technology == 3) info.network_type = "2G";
-    else if (m_config.network_mode == ::Network::NET_4G_ONLY) info.network_type = "4G";
-    else if (m_config.network_mode == ::Network::NET_3G_ONLY) info.network_type = "3G";
-    else if (m_config.network_mode == ::Network::NET_2G_ONLY) info.network_type = "2G";
+    if (access_technology == 7 || access_technology == 9)
+        info.network_type = "4G";
+    else if (access_technology == 2 || access_technology == 5 || access_technology == 6)
+        info.network_type = "3G";
+    else if (access_technology == 0 || access_technology == 1 || access_technology == 3)
+        info.network_type = "2G";
+    else if (m_config.network_mode == ::Network::NET_4G_ONLY)
+        info.network_type = "4G";
+    else if (m_config.network_mode == ::Network::NET_3G_ONLY)
+        info.network_type = "3G";
+    else if (m_config.network_mode == ::Network::NET_2G_ONLY)
+        info.network_type = "2G";
 
-    if (sendCommand("AT+CGSN", resp, 1500) == RET_OK) {
+    if (sendCommand("AT+CGSN", resp, 1500) == RET_OK)
+    {
         std::string digits = longestDigitRun(resp);
-        if (digits.length() >= 14 && digits.length() <= 16) info.imei = digits;
+        if (digits.length() >= 14 && digits.length() <= 16)
+            info.imei = digits;
     }
-    if (sendCommand("AT+ICCID", resp, 1500) == RET_OK) {
+    if (sendCommand("AT+ICCID", resp, 1500) == RET_OK)
+    {
         std::string digits = longestDigitRun(resp);
-        if (digits.length() >= 19 && digits.length() <= 20) info.iccid = digits;
+        if (digits.length() >= 19 && digits.length() <= 20)
+            info.iccid = digits;
     }
 
     bool ecm_active = false;
-    if (sendCommand("AT+ECMDUP?", resp, 3000) == RET_OK) {
+    if (sendCommand("AT+ECMDUP?", resp, 3000) == RET_OK)
+    {
         ecm_active = resp.find("+ECMDUP: 1,1") != std::string::npos;
     }
 
-
     // In ECM mode the Linux interface is the authoritative source for the
     // address actually usable by the application.
-    struct ifaddrs* addresses = nullptr;
-    if (getifaddrs(&addresses) == 0) {
-        for (struct ifaddrs* item = addresses; item != nullptr; item = item->ifa_next) {
-            if (!item->ifa_addr || !item->ifa_name || m_net_interface != item->ifa_name ||
-                item->ifa_addr->sa_family != AF_INET) continue;
+    struct ifaddrs *addresses = nullptr;
+    if (getifaddrs(&addresses) == 0)
+    {
+        for (struct ifaddrs *item = addresses; item != nullptr; item = item->ifa_next)
+        {
+            if (!item->ifa_addr || !item->ifa_name || m_net_interface != item->ifa_name || item->ifa_addr->sa_family != AF_INET)
+                continue;
 
-            char address[INET_ADDRSTRLEN] = {0};
-            char netmask[INET_ADDRSTRLEN] = {0};
-            const struct sockaddr_in* ip = reinterpret_cast<const struct sockaddr_in*>(item->ifa_addr);
-            const struct sockaddr_in* mask = reinterpret_cast<const struct sockaddr_in*>(item->ifa_netmask);
-            if (inet_ntop(AF_INET, &ip->sin_addr, address, sizeof(address))) info.ip_address = address;
-            if (mask && inet_ntop(AF_INET, &mask->sin_addr, netmask, sizeof(netmask))) info.subnet_mask = netmask;
+            char address[INET_ADDRSTRLEN] = { 0 };
+            char netmask[INET_ADDRSTRLEN] = { 0 };
+            const struct sockaddr_in *ip = reinterpret_cast<const struct sockaddr_in *>(item->ifa_addr);
+            const struct sockaddr_in *mask = reinterpret_cast<const struct sockaddr_in *>(item->ifa_netmask);
+            if (inet_ntop(AF_INET, &ip->sin_addr, address, sizeof(address)))
+                info.ip_address = address;
+            if (mask && inet_ntop(AF_INET, &mask->sin_addr, netmask, sizeof(netmask)))
+                info.subnet_mask = netmask;
             break;
         }
         freeifaddrs(addresses);
     }
 
     bool module_has_ip = false;
-    if (ecm_active && info.is_registered) {
-        if (sendCommand("AT+CGCONTRDP=1", resp, 3000) == RET_OK) {
+    if (ecm_active && info.is_registered)
+    {
+        if (sendCommand("AT+CGCONTRDP=1", resp, 3000) == RET_OK)
+        {
             size_t line = resp.find("+CGCONTRDP:");
             std::vector<std::string> quoted_fields;
             size_t cursor = line;
-            while (cursor != std::string::npos) {
+            while (cursor != std::string::npos)
+            {
                 size_t begin = resp.find('"', cursor);
-                if (begin == std::string::npos) break;
+                if (begin == std::string::npos)
+                    break;
                 size_t end = resp.find('"', begin + 1);
-                if (end == std::string::npos) break;
+                if (end == std::string::npos)
+                    break;
                 quoted_fields.push_back(resp.substr(begin + 1, end - begin - 1));
                 cursor = end + 1;
             }
             // SLM770A returns: APN, local address, gateway, primary DNS,
             // secondary DNS. Gateway can legitimately be empty in ECM mode.
 
-            if (quoted_fields.size() >= 2 && quoted_fields[1] != "0.0.0.0" &&
-                isValidIpv4(quoted_fields[1])) {
+            if (quoted_fields.size() >= 2 && quoted_fields[1] != "0.0.0.0" && isValidIpv4(quoted_fields[1]))
+            {
                 module_has_ip = true;
                 // Prefer the Linux ECM address. The cellular PDP address is
                 // only a fallback while usb0 is still obtaining its lease.
-                if (info.ip_address.empty()) info.ip_address = quoted_fields[1];
+                if (info.ip_address.empty())
+                    info.ip_address = quoted_fields[1];
             }
             if (quoted_fields.size() >= 3 && !quoted_fields[2].empty())
                 info.gateway = quoted_fields[2];
             if (quoted_fields.size() >= 4 && !quoted_fields[3].empty())
                 info.dns_address = quoted_fields[3];
-            if (quoted_fields.size() >= 5 && info.dns_address == "0.0.0.0" &&
-                !quoted_fields[4].empty()) {
+            if (quoted_fields.size() >= 5 && info.dns_address == "0.0.0.0" && !quoted_fields[4].empty())
+            {
                 info.dns_address = quoted_fields[4];
             }
         }
@@ -978,15 +1106,19 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
     // A 6072 query can race with the background DHCP step immediately after
     // ^DCONN. Give usb0 a short window to obtain its host-side lease so the
     // first response can already contain its mask and gateway.
-    if (ecm_active && module_has_ip && info.subnet_mask == "0.0.0.0") {
-        if (!m_dial_in_progress.load()) {
+    if (ecm_active && module_has_ip && info.subnet_mask == "0.0.0.0")
+    {
+        if (!m_dial_in_progress.load())
+        {
             runSystemCommand("ifconfig usb0 up");
             runSystemCommand("udhcpc -i usb0 -q -n -t 5");
         }
-        for (int retry = 0; retry < 80; ++retry) {
+        for (int retry = 0; retry < 80; ++retry)
+        {
             std::string host_ip;
             std::string host_mask;
-            if (getInterfaceIpv4(m_net_interface, host_ip, host_mask)) {
+            if (getInterfaceIpv4(m_net_interface, host_ip, host_mask))
+            {
                 info.ip_address = host_ip;
                 info.subnet_mask = host_mask;
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -998,27 +1130,41 @@ RetCode FourGManager::getSimInfo(::Network::SIM_Info_t &info) {
 
     std::ifstream route("/proc/net/route");
     std::string route_line;
-    while (std::getline(route, route_line)) {
+    while (std::getline(route, route_line))
+    {
         std::istringstream fields(route_line);
         std::string iface, destination, gateway_hex;
         fields >> iface >> destination >> gateway_hex;
-        if (iface != m_net_interface || destination != "00000000") continue;
-        try {
+        if (iface != m_net_interface || destination != "00000000")
+            continue;
+        try
+        {
             struct in_addr gateway;
             gateway.s_addr = std::stoul(gateway_hex, nullptr, 16);
             info.gateway = inet_ntoa(gateway);
-        } catch (...) {}
+        }
+        catch (...)
+        {
+        }
         break;
     }
 
-    if (!m_config.enabled) info.status = "未启用";
-    else if (!sim_ready) info.status = "SIM卡异常";
-    else if (ecm_active && (module_has_ip || !info.ip_address.empty())) info.status = "已连接";
-    else if (info.is_registered) info.status = "已注册未拨号";
-    else if (registration == 2) info.status = "正在注册";
-    else if (registration == 3) info.status = "注册被拒绝";
-    else if (!signal_detected) info.status = "无信号";
-    else info.status = "未注册";
+    if (!m_config.enabled)
+        info.status = "未启用";
+    else if (!sim_ready)
+        info.status = "SIM卡异常";
+    else if (ecm_active && (module_has_ip || !info.ip_address.empty()))
+        info.status = "已连接";
+    else if (info.is_registered)
+        info.status = "已注册未拨号";
+    else if (registration == 2)
+        info.status = "正在注册";
+    else if (registration == 3)
+        info.status = "注册被拒绝";
+    else if (!signal_detected)
+        info.status = "无信号";
+    else
+        info.status = "未注册";
 
     last_cached_info = info;
     return RET_OK;
@@ -1166,18 +1312,16 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
 
 #endif
 
-RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
-    if (init_status != RET_OK) return RET_ERR_CONFIG;
+RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config)
+{
+    if (init_status != RET_OK)
+        return RET_ERR_CONFIG;
 
-    if (!isSafeAtArgument(config.apn, 99) ||
-        !isSafeAtArgument(config.username, 200) ||
-        !isSafeAtArgument(config.password, 200) ||
-        config.network_mode < ::Network::NET_AUTO ||
-        config.network_mode > ::Network::NET_2G_ONLY ||
-        config.dial_mode < ::Network::DIAL_AUTO ||
-        config.dial_mode > ::Network::DIAL_MANUAL ||
-        config.auth_mode < ::Network::AUTH_NONE ||
-        config.auth_mode > ::Network::AUTH_PAP_CHAP) {
+    if (!isSafeAtArgument(config.apn, 99) || !isSafeAtArgument(config.username, 200) || !isSafeAtArgument(config.password, 200) ||
+        config.network_mode < ::Network::NET_AUTO || config.network_mode > ::Network::NET_2G_ONLY ||
+        config.dial_mode < ::Network::DIAL_AUTO || config.dial_mode > ::Network::DIAL_MANUAL || config.auth_mode < ::Network::AUTH_NONE ||
+        config.auth_mode > ::Network::AUTH_PAP_CHAP)
+    {
         dlog_error("[4G] Invalid web configuration");
         return RET_ERR_CONFIG;
     }
@@ -1188,23 +1332,24 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
     // configuration or trigger a reconnect on every page refresh.
     // 6073 echoes values returned by 6072. Treat a field as a user change only
     // when it is non-default and differs from the currently saved value.
-    const bool has_explicit_parameters =
-        (!config.apn.empty() && config.apn != m_config.apn) ||
-        (!config.username.empty() && config.username != m_config.username) ||
-        (!config.password.empty() && config.password != m_config.password) ||
-        (!config.phone_number.empty() && config.phone_number != m_config.phone_number) ||
-        (!config.call_number.empty() && config.call_number != "*99#" &&
-         config.call_number != m_config.call_number) ||
-        (config.mtu != 1500 && config.mtu != m_config.mtu) ||
-        (config.auth_mode != ::Network::AUTH_NONE && config.auth_mode != m_config.auth_mode) ||
-        (config.network_mode != ::Network::NET_AUTO && config.network_mode != m_config.network_mode) ||
-        (config.dial_mode != ::Network::DIAL_AUTO && config.dial_mode != m_config.dial_mode);
+    const bool has_explicit_parameters = (!config.apn.empty() && config.apn != m_config.apn) ||
+                                         (!config.username.empty() && config.username != m_config.username) ||
+                                         (!config.password.empty() && config.password != m_config.password) ||
+                                         (!config.phone_number.empty() && config.phone_number != m_config.phone_number) ||
+                                         (!config.call_number.empty() && config.call_number != "*99#" &&
+                                          config.call_number != m_config.call_number) ||
+                                         (config.mtu != 1500 && config.mtu != m_config.mtu) ||
+                                         (config.auth_mode != ::Network::AUTH_NONE && config.auth_mode != m_config.auth_mode) ||
+                                         (config.network_mode != ::Network::NET_AUTO && config.network_mode != m_config.network_mode) ||
+                                         (config.dial_mode != ::Network::DIAL_AUTO && config.dial_mode != m_config.dial_mode);
 
-    if (!has_explicit_parameters) {
+    if (!has_explicit_parameters)
+    {
         const bool enabled_changed = m_config.enabled != config.enabled;
         m_config.enabled = config.enabled;
 
-        if (Convert::write_file(NETWORK_4G_CONFIG_FILE, m_config) != OK) {
+        if (Convert::write_file(NETWORK_4G_CONFIG_FILE, m_config) != OK)
+        {
             dlog_error("[4G] Failed to save enable state");
             return RET_ERR_CONFIG;
         }
@@ -1212,15 +1357,17 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
         last_query_time = std::chrono::steady_clock::time_point();
         last_cached_info.set_config_ret = m_config;
 
-        if (!enabled_changed) {
-            dlog_info("[4G] Enable-only request ignored because state is unchanged: enabled=%d",
-                      m_config.enabled ? 1 : 0);
-            if (m_config.enabled && last_cached_info.status != "已连接") connectAsync();
+        if (!enabled_changed)
+        {
+            dlog_info("[4G] Enable-only request ignored because state is unchanged: enabled=%d", m_config.enabled ? 1 : 0);
+            if (m_config.enabled && last_cached_info.status != "已连接")
+                connectAsync();
             return RET_OK;
         }
 
         std::string response;
-        if (!m_config.enabled) {
+        if (!m_config.enabled)
+        {
             m_4gDataConnected.store(false);
             sendCommand("AT+ECMDUP=1,0", response, 5000);
             runSystemCommand("ifconfig usb0 down");
@@ -1234,13 +1381,17 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
     }
 
     bool need_close = false;
-    if (fd < 0) {
-        if (openPort() != RET_OK) return RET_ERR_OPEN_PORT;
+    if (fd < 0)
+    {
+        if (openPort() != RET_OK)
+            return RET_ERR_OPEN_PORT;
         need_close = true;
     }
 
-    const auto finish = [this, need_close]() {
-        if (need_close) closePort();
+    const auto finish = [this, need_close]()
+    {
+        if (need_close)
+            closePort();
     };
     std::string resp;
 
@@ -1249,25 +1400,32 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
     sendCommand("AT+ECMDUP=1,0", resp, 5000);
     m_4gDataConnected.store(false);
 
-    const char* rat = "00";
-    if (config.network_mode == ::Network::NET_4G_ONLY) rat = "03";
-    else if (config.network_mode == ::Network::NET_3G_ONLY) rat = "02";
-    else if (config.network_mode == ::Network::NET_2G_ONLY) rat = "01";
-    if (sendCommand(std::string("AT^SYSCFGEX=\"") + rat + "\"", resp, 10000) != RET_OK) {
+    const char *rat = "00";
+    if (config.network_mode == ::Network::NET_4G_ONLY)
+        rat = "03";
+    else if (config.network_mode == ::Network::NET_3G_ONLY)
+        rat = "02";
+    else if (config.network_mode == ::Network::NET_2G_ONLY)
+        rat = "01";
+    if (sendCommand(std::string("AT^SYSCFGEX=\"") + rat + "\"", resp, 10000) != RET_OK)
+    {
         dlog_error("[4G] AT^SYSCFGEX failed: %s", resp.c_str());
         finish();
         return RET_ERR_CONFIG;
     }
 
     ::Network::Network_4G_Config_t applied = config;
-    if (applied.apn.empty()) {
+    if (applied.apn.empty())
+    {
         m_config = applied;
         autoDetectOperator();
         applied.apn = m_config.apn;
     }
-    if (applied.apn.empty()) applied.apn = "cmnet";
+    if (applied.apn.empty())
+        applied.apn = "cmnet";
 
-    if (sendCommand("AT+CGDCONT=1,\"IP\",\"" + applied.apn + "\"", resp, 3000) != RET_OK) {
+    if (sendCommand("AT+CGDCONT=1,\"IP\",\"" + applied.apn + "\"", resp, 3000) != RET_OK)
+    {
         dlog_error("[4G] AT+CGDCONT failed: %s", resp.c_str());
         finish();
         return RET_ERR_CONFIG;
@@ -1277,18 +1435,21 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
     runSystemCommand("ip link set dev usb0 mtu " + std::to_string(applied.mtu));
 
     m_config = applied;
-    if (!applied.enabled) {
+    if (!applied.enabled)
+    {
         runSystemCommand("ifconfig usb0 down");
     }
     finish();
 
-    if (Convert::write_file(NETWORK_4G_CONFIG_FILE, m_config) != OK) {
+    if (Convert::write_file(NETWORK_4G_CONFIG_FILE, m_config) != OK)
+    {
         dlog_error("[4G] Failed to save configuration");
         return RET_ERR_CONFIG;
     }
     last_query_time = std::chrono::steady_clock::time_point();
     last_cached_info.set_config_ret = m_config;
-    if (m_config.enabled) connectAsync();
+    if (m_config.enabled)
+        connectAsync();
     return RET_OK;
 }
 
@@ -1297,7 +1458,7 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
 //         std::cerr << "[4G] Error: Module not initialized  !" << std::endl;
 //         return RET_ERR_CONFIG;
 //     }
-    
+
 //     bool need_close = false;
 //     if (fd < 0) {
 //         if (openPort() != RET_OK) {
@@ -1305,12 +1466,11 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
 //         }
 //         need_close = true;
 //     }
-    
+
 //     std::string resp;
 //     RetCode ret;
 //     m_config = config;
 
-    
 //     // ==========================================
 //     // 3. 设置 APN (AT+CGDCONT)
 //     // ==========================================
@@ -1363,14 +1523,14 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
 //         }
 //     }
 //     // 设置为 13 (仅 4G) 后，如果你所在的区域没有 4G 信号覆盖，模块将无法联网。
-//     std::string cmd_mode = "AT+CNMP=13"; 
+//     std::string cmd_mode = "AT+CNMP=13";
 //     if(config.network_mode == 1)
 //     {
 //         cmd_mode = "AT+CNMP=13";
 //     }else {
-//         cmd_mode = "AT+CNMP=2"; 
+//         cmd_mode = "AT+CNMP=2";
 //     }
-//     ret = sendCommand(cmd_mode, resp, 2000);  
+//     ret = sendCommand(cmd_mode, resp, 2000);
 //     if (ret != RET_OK) {
 //         std::cerr << "[4G] Failed to set network mode." << std::endl;
 //         // 注意：这里不直接返回，继续尝试重启，防止模块处于未知状态
@@ -1380,9 +1540,8 @@ RetCode FourGManager::setConfig(const ::Network::Network_4G_Config_t &config) {
 
 //     sendCommand("AT&W", resp, 1000); // 保存设置到模组
 
-
 //     std::this_thread::sleep_for(std::chrono::milliseconds(500));
-//     sendCommand("AT+CGACT=1,1", resp, 5000); 
+//     sendCommand("AT+CGACT=1,1", resp, 5000);
 
 //     if (need_close) {
 //         closePort();
@@ -1420,83 +1579,100 @@ RetCode FourGManager::connect() {
 // 检查 eth0 是否有 IP 地址且链路通
 #endif
 
-void FourGManager::connectAsync() {
+void FourGManager::connectAsync()
+{
     bool expected = false;
-    if (!m_dial_in_progress.compare_exchange_strong(expected, true)) {
+    if (!m_dial_in_progress.compare_exchange_strong(expected, true))
+    {
         dlog_info("[4G] Background dial already in progress");
         return;
     }
 
-    std::thread([this]() {
-                // Keep recovering independently of the web page and abnormal-event
-        // monitor. This also covers boot-time USB enumeration and delayed SIM
-        // registration. The saved enable switch remains authoritative.
-        while (m_config.enabled && !m_4gDataConnected.load()) {
-            RetCode ret = is_initialized ? connect() : init();
-            if (ret == RET_OK && m_4gDataConnected.load()) {
-                dlog_info("[4G] Background ECM dial succeeded");
-                // Do not wait for another subsystem's periodic callback to
-                // install the recovered default route.
-                updateRouteIfNeeded(!isWiredConnected());
-                break;
-            }
+    std::thread(
+        [this]()
+        {
+            // Keep recovering independently of the web page and abnormal-event
+            // monitor. This also covers boot-time USB enumeration and delayed SIM
+            // registration. The saved enable switch remains authoritative.
+            while (m_config.enabled && !m_4gDataConnected.load())
+            {
+                RetCode ret = is_initialized ? connect() : init();
+                if (ret == RET_OK && m_4gDataConnected.load())
+                {
+                    dlog_info("[4G] Background ECM dial succeeded");
+                    // Do not wait for another subsystem's periodic callback to
+                    // install the recovered default route.
+                    updateRouteIfNeeded(!isWiredConnected());
+                    break;
+                }
 
-            dlog_error("[4G] Background ECM recovery failed, ret=%d; retrying in 15 seconds",
-                       ret);
-            const long long now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now().time_since_epoch()).count();
-            m_nextAutoDialTimeMs.store(now_ms + 15000);
-            for (int second = 0; second < 15 && m_config.enabled; ++second)
-                std::this_thread::sleep_for(std::chrono::seconds(1));
-        }
-        m_dial_in_progress.store(false);
-    }).detach();
+                dlog_error("[4G] Background ECM recovery failed, ret=%d; retrying in 15 seconds", ret);
+                const long long now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                             std::chrono::steady_clock::now().time_since_epoch())
+                                             .count();
+                m_nextAutoDialTimeMs.store(now_ms + 15000);
+                for (int second = 0; second < 15 && m_config.enabled; ++second)
+                    std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
+            m_dial_in_progress.store(false);
+        })
+        .detach();
 }
 
-RetCode FourGManager::connect() {
+RetCode FourGManager::connect()
+{
     // A new dial attempt is not usable for routing until registration, ECM
     // activation and host-side DHCP have all completed successfully.
     m_4gDataConnected.store(false);
-    if (init_status != RET_OK) return init_status;
-    if (!m_config.enabled) return RET_ERR_CONFIG;
+    if (init_status != RET_OK)
+        return init_status;
+    if (!m_config.enabled)
+        return RET_ERR_CONFIG;
 
     bool need_close = false;
-    if (fd < 0) {
-        if (openPort() != RET_OK) return RET_ERR_OPEN_PORT;
+    if (fd < 0)
+    {
+        if (openPort() != RET_OK)
+            return RET_ERR_OPEN_PORT;
         need_close = true;
     }
 
     std::string apn = m_config.apn.empty() ? "cmnet" : m_config.apn;
     int auth_type = m_config.auth_mode;
-    if (auth_type == ::Network::AUTH_PAP_CHAP) {
+    if (auth_type == ::Network::AUTH_PAP_CHAP)
+    {
         // AT+ECMDUP supports PAP(1) or CHAP(2), not a combined value.
         auth_type = ::Network::AUTH_CHAP;
     }
 
     std::string resp;
-    if (sendCommand("AT+CFUN?", resp, 2000) != RET_OK ||
-        resp.find("+CFUN: 1") == std::string::npos) {
-        if (sendCommand("AT+CFUN=1", resp, 10000) != RET_OK) {
-            if (need_close) closePort();
+    if (sendCommand("AT+CFUN?", resp, 2000) != RET_OK || resp.find("+CFUN: 1") == std::string::npos)
+    {
+        if (sendCommand("AT+CFUN=1", resp, 10000) != RET_OK)
+        {
+            if (need_close)
+                closePort();
             return RET_ERR_FAILURE;
         }
         std::this_thread::sleep_for(std::chrono::seconds(2));
     }
 
     sendCommand("AT+CEREG=2", resp, 2000);
-    if (sendCommand("AT+CEREG?", resp, 2000) == RET_OK) {
+    if (sendCommand("AT+CEREG?", resp, 2000) == RET_OK)
+    {
         size_t pos = resp.find("+CEREG:");
         int report_mode = 0;
         int state = -1;
-        if (pos != std::string::npos &&
-            std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &state) == 2 &&
-            state == 0) {
+        if (pos != std::string::npos && std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &state) == 2 && state == 0)
+        {
             // COPS=0 returns CME ERROR 100 on this firmware. Restart RF once
             // and let the modem perform automatic registration itself.
             sendCommand("AT+CFUN=0", resp, 10000);
             std::this_thread::sleep_for(std::chrono::seconds(1));
-            if (sendCommand("AT+CFUN=1", resp, 10000) != RET_OK) {
-                if (need_close) closePort();
+            if (sendCommand("AT+CFUN=1", resp, 10000) != RET_OK)
+            {
+                if (need_close)
+                    closePort();
                 return RET_ERR_FAILURE;
             }
             std::this_thread::sleep_for(std::chrono::seconds(3));
@@ -1504,38 +1680,41 @@ RetCode FourGManager::connect() {
     }
 
     bool registered = false;
-    for (int retry = 0; retry < 5; ++retry) {
-        if (sendCommand("AT+CEREG?", resp, 2000) == RET_OK) {
+    for (int retry = 0; retry < 5; ++retry)
+    {
+        if (sendCommand("AT+CEREG?", resp, 2000) == RET_OK)
+        {
             size_t pos = resp.find("+CEREG:");
             int report_mode = 0;
             int state = -1;
-            if (pos != std::string::npos &&
-                std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &state) == 2 &&
-                (state == 1 || state == 5)) {
+            if (pos != std::string::npos && std::sscanf(resp.c_str() + pos + 7, " %d,%d", &report_mode, &state) == 2 &&
+                (state == 1 || state == 5))
+            {
                 registered = true;
                 break;
             }
         }
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-    if (!registered) {
+    if (!registered)
+    {
         dlog_error("[4G] Network registration timeout, ECM dial cancelled");
-        if (need_close) closePort();
+        if (need_close)
+            closePort();
         return RET_ERR_TIMEOUT;
     }
 
     // The short form is the most compatible form for a context already set
     // by CGDCONT. Private APNs with authentication use the full form.
     std::string cmd = "AT+ECMDUP=1,1";
-    if (auth_type == ::Network::AUTH_PAP || auth_type == ::Network::AUTH_CHAP) {
-        cmd = "AT+ECMDUP=1,1,0,\"" + apn + "\",\"" +
-               m_config.username + "\",\"" + m_config.password +
-               "\"," + std::to_string(auth_type);
+    if (auth_type == ::Network::AUTH_PAP || auth_type == ::Network::AUTH_CHAP)
+    {
+        cmd = "AT+ECMDUP=1,1,0,\"" + apn + "\",\"" + m_config.username + "\",\"" + m_config.password + "\"," + std::to_string(auth_type);
     }
 
-    const auto query_ecm_active = [this](std::string& response) {
-        return sendCommand("AT+ECMDUP?", response, 3000) == RET_OK &&
-               response.find("+ECMDUP: 1,1") != std::string::npos;
+    const auto query_ecm_active = [this](std::string &response)
+    {
+        return sendCommand("AT+ECMDUP?", response, 3000) == RET_OK && response.find("+ECMDUP: 1,1") != std::string::npos;
     };
 
     // ECMDUP start is not idempotent on SLM770A: when a session already
@@ -1543,47 +1722,58 @@ RetCode FourGManager::connect() {
     // The query result, not the start command's immediate return, is the
     // authoritative state.
     bool ecm_active = query_ecm_active(resp);
-    if (!ecm_active) {
+    if (!ecm_active)
+    {
         RetCode start_ret = sendCommand(cmd, resp, 30000);
         if (start_ret != RET_OK)
             dlog_warn("[4G] ECMDUP start returned %d; checking actual session state", start_ret);
 
-        for (int retry = 0; retry < 10 && !ecm_active; ++retry) {
+        for (int retry = 0; retry < 10 && !ecm_active; ++retry)
+        {
             std::this_thread::sleep_for(std::chrono::seconds(1));
             ecm_active = query_ecm_active(resp);
         }
-    } else {
+    }
+    else
+    {
         dlog_info("[4G] Existing ECM data session detected; reusing it");
     }
     RetCode ret = ecm_active ? RET_OK : RET_ERR_FAILURE;
 
     bool pdp_active = false;
-    for (int retry = 0; ret == RET_OK && retry < 10 && !pdp_active; ++retry) {
-        if (sendCommand("AT+CGCONTRDP=1", resp, 3000) == RET_OK) {
+    for (int retry = 0; ret == RET_OK && retry < 10 && !pdp_active; ++retry)
+    {
+        if (sendCommand("AT+CGCONTRDP=1", resp, 3000) == RET_OK)
+        {
             const size_t line = resp.find("+CGCONTRDP:");
             std::vector<std::string> quoted_fields;
             size_t cursor = line;
-            while (cursor != std::string::npos) {
+            while (cursor != std::string::npos)
+            {
                 const size_t begin = resp.find('"', cursor);
-                if (begin == std::string::npos) break;
+                if (begin == std::string::npos)
+                    break;
                 const size_t end = resp.find('"', begin + 1);
-                if (end == std::string::npos) break;
+                if (end == std::string::npos)
+                    break;
                 quoted_fields.push_back(resp.substr(begin + 1, end - begin - 1));
                 cursor = end + 1;
             }
-            pdp_active = quoted_fields.size() >= 2 &&
-                         quoted_fields[1] != "0.0.0.0" &&
-                         isValidIpv4(quoted_fields[1]);
+            pdp_active = quoted_fields.size() >= 2 && quoted_fields[1] != "0.0.0.0" && isValidIpv4(quoted_fields[1]);
         }
-        if (!pdp_active) std::this_thread::sleep_for(std::chrono::seconds(1));
+        if (!pdp_active)
+            std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-    if (ret == RET_OK && !pdp_active) {
+    if (ret == RET_OK && !pdp_active)
+    {
         dlog_error("[4G] ECMDUP is active but no cellular PDP address is available");
         ret = RET_ERR_FAILURE;
     }
 
-    if (need_close) closePort();
-    if (ret != RET_OK) return ret;
+    if (need_close)
+        closePort();
+    if (ret != RET_OK)
+        return ret;
 
     runSystemCommand("ifconfig usb0 up");
     // BusyBox -R releases the lease when udhcpc exits. Combined with -q it
@@ -1593,7 +1783,8 @@ RetCode FourGManager::connect() {
 
     std::string host_ip;
     std::string host_mask;
-    if (!getInterfaceIpv4("usb0", host_ip, host_mask)) {
+    if (!getInterfaceIpv4("usb0", host_ip, host_mask))
+    {
         dlog_error("[4G] ECM is active but usb0 has no usable host address");
         return RET_ERR_FAILURE;
     }
@@ -1602,20 +1793,26 @@ RetCode FourGManager::connect() {
     return RET_OK;
 }
 
-bool FourGManager::isWiredConnected() {
+bool FourGManager::isWiredConnected()
+{
     std::ifstream stateFile("/sys/class/net/eth0/operstate");
-    if (stateFile.is_open()) {
+    if (stateFile.is_open())
+    {
         std::string state;
         std::getline(stateFile, state);
         stateFile.close();
         // 如果状态是 "up"，说明物理链路连上了
-        if (state.find("up") != std::string::npos) {
+        if (state.find("up") != std::string::npos)
+        {
             std::ifstream addrFile("/proc/net/fib_trie");
-            if (addrFile.is_open()) {
+            if (addrFile.is_open())
+            {
                 std::string line;
                 // 简单检查是否存在 eth0 的 IP 路由条目 (这里可以简单化，检查 eth0 关键词)
-                while (std::getline(addrFile, line)) {
-                    if (line.find("eth0") != std::string::npos) {
+                while (std::getline(addrFile, line))
+                {
+                    if (line.find("eth0") != std::string::npos)
+                    {
                         addrFile.close();
                         std::cout << "[4G] Wired network (eth0) is UP and has IP." << std::endl;
                         return true;
@@ -1637,10 +1834,12 @@ bool FourGManager::isWiredConnected() {
  * @param outGateway 输出参数：存储提取的网关地址
  * @return 成功返回 true，失败返回 false
  */
- bool FourGManager::parseNetworkConfig(std::string& outIp, std::string& outGateway) {
-    std::ifstream file("/etc/init.d/S80network");
-    if (!file.is_open()) {
-        std::cerr << "[Config] Failed to open /etc/init.d/S80network" << std::endl;
+bool FourGManager::parseNetworkConfig(std::string &outIp, std::string &outGateway)
+{
+    std::ifstream file(NETWORK_INIT_SCRIPT);
+    if (!file.is_open())
+    {
+        std::cerr << "[Config] Failed to open " << NETWORK_INIT_SCRIPT << std::endl;
         return false;
     }
 
@@ -1648,16 +1847,20 @@ bool FourGManager::isWiredConnected() {
     bool ipFound = false;
     bool gwFound = false;
 
-    while (std::getline(file, line)) {
+    while (std::getline(file, line))
+    {
         // 1. 查找 IP 地址 (匹配: ifconfig eth0 172.16.25.83 netmask ...)
-        if (!ipFound && line.find("ifconfig eth0") != std::string::npos && line.find("netmask") != std::string::npos) {
+        if (!ipFound && line.find("ifconfig eth0") != std::string::npos && line.find("netmask") != std::string::npos)
+        {
             std::istringstream iss(line);
             std::string token;
             // 简单的令牌解析，假设格式固定
             // ifconfig(0) eth0(1) IP_ADDR(2) netmask(3) MASK(4)
             int count = 0;
-            while (iss >> token) {
-                if (count == 2) { // IP 地址通常在 eth0 后面
+            while (iss >> token)
+            {
+                if (count == 2)
+                { // IP 地址通常在 eth0 后面
                     outIp = token;
                     ipFound = true;
                     break;
@@ -1667,13 +1870,17 @@ bool FourGManager::isWiredConnected() {
         }
 
         // 2. 查找网关 (匹配: route add default gw 172.16.25.254 eth0)
-        if (!gwFound && line.find("route add default gw") != std::string::npos) {
+        if (!gwFound && line.find("route add default gw") != std::string::npos)
+        {
             std::istringstream iss(line);
             std::string token;
             // 查找 "gw" 后面的那个字符串
-            while (iss >> token) {
-                if (token == "gw") {
-                    if (iss >> token) {
+            while (iss >> token)
+            {
+                if (token == "gw")
+                {
+                    if (iss >> token)
+                    {
                         outGateway = token;
                         gwFound = true;
                     }
@@ -1681,9 +1888,10 @@ bool FourGManager::isWiredConnected() {
                 }
             }
         }
-        
+
         // 如果都找到了，提前退出循环
-        if (ipFound && gwFound) break;
+        if (ipFound && gwFound)
+            break;
     }
 
     file.close();
@@ -1694,18 +1902,23 @@ std::string getUsb0Gateway()
 {
     std::ifstream route("/proc/net/route");
     std::string line;
-    while (std::getline(route, line)) {
+    while (std::getline(route, line))
+    {
         std::istringstream fields(line);
         std::string iface, destination, gateway_hex;
         fields >> iface >> destination >> gateway_hex;
-        if (iface != "usb0" || destination != "00000000") continue;
+        if (iface != "usb0" || destination != "00000000")
+            continue;
 
-        try {
+        try
+        {
             unsigned long gateway = std::stoul(gateway_hex, nullptr, 16);
             struct in_addr addr;
             addr.s_addr = gateway;
             return inet_ntoa(addr);
-        } catch (...) {
+        }
+        catch (...)
+        {
             return "";
         }
     }
@@ -1713,9 +1926,11 @@ std::string getUsb0Gateway()
     // SLM770A ECM DHCP server uses the first address of the usb0 /24 subnet.
     std::string usb_ip;
     std::string usb_mask;
-    if (getInterfaceIpv4("usb0", usb_ip, usb_mask)) {
+    if (getInterfaceIpv4("usb0", usb_ip, usb_mask))
+    {
         size_t last_dot = usb_ip.rfind('.');
-        if (last_dot != std::string::npos) return usb_ip.substr(0, last_dot) + ".1";
+        if (last_dot != std::string::npos)
+            return usb_ip.substr(0, last_dot) + ".1";
     }
     return "";
 }
@@ -1831,16 +2046,18 @@ void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected) {
 }
 #endif
 
-void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected) {
-    if (m_config.enabled && !m_4gDataConnected.load() &&
-    !m_dial_in_progress.load()) {
-    const long long now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count();
-    if (now_ms >= m_nextAutoDialTimeMs.load()) {
-        dlog_info("[4G] Data link is down; scheduling automatic dial recovery");
-        connectAsync();
+void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected)
+{
+    if (m_config.enabled && !m_4gDataConnected.load() && !m_dial_in_progress.load())
+    {
+        const long long now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+                                     .count();
+        if (now_ms >= m_nextAutoDialTimeMs.load())
+        {
+            dlog_info("[4G] Data link is down; scheduling automatic dial recovery");
+            connectAsync();
+        }
     }
-}
     std::string wired_ip;
     std::string wired_gateway;
     parseNetworkConfig(wired_ip, wired_gateway);
@@ -1854,47 +2071,48 @@ void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected) {
     // usb0 can expose the modem management LAN even without a SIM/PDP
     // connection.  It is eligible as a default route only after connect()
     // confirms cellular registration, ECMDUP activation and host DHCP.
-    const bool fourg_available = m_config.enabled && m_4gDataConnected.load() &&
-                                 usb_has_ip && isValidIpv4(usb_gateway);
-    const bool availability_changed =
-        wired_available != m_lastWiredAvailable || fourg_available != m_last4gAvailable;
+    const bool fourg_available = m_config.enabled && m_4gDataConnected.load() && usb_has_ip && isValidIpv4(usb_gateway);
+    const bool availability_changed = wired_available != m_lastWiredAvailable || fourg_available != m_last4gAvailable;
     m_lastWiredAvailable = wired_available;
     m_last4gAvailable = fourg_available;
 
     // With 4G disabled/unavailable, always repair the wired default route.
     // This fixes the startup case where carrier was already up and the old
     // state-only comparison skipped route initialization.
-    if (!fourg_available) {
-        if (wired_available &&
-            (m_routePreference != ROUTE_ETH0 || !hasDefaultRoute("eth0"))) {
+    if (!fourg_available)
+    {
+        if (wired_available && (m_routePreference != ROUTE_ETH0 || !hasDefaultRoute("eth0")))
+        {
             applyDefaultRoutes(wired_gateway, "", false);
             m_routePreference = ROUTE_ETH0;
-            dlog_info("[4G-ROUTE] 4G unavailable, using eth0 gateway=%s",
-                      wired_gateway.c_str());
+            dlog_info("[4G-ROUTE] 4G unavailable, using eth0 gateway=%s", wired_gateway.c_str());
         }
         return;
     }
 
     // No wired carrier: 4G is the only default route, while any eth0 direct
     // subnet route remains untouched for local access if the link returns.
-    if (!wired_available) {
-        if (availability_changed || m_routePreference != ROUTE_4G || !hasDefaultRoute("usb0")) {
+    if (!wired_available)
+    {
+        if (availability_changed || m_routePreference != ROUTE_4G || !hasDefaultRoute("usb0"))
+        {
             applyDefaultRoutes("", usb_gateway, true);
             const bool changed = m_routePreference != ROUTE_4G;
             m_routePreference = ROUTE_4G;
-            dlog_info("[4G-ROUTE] wired unavailable, using 4G gateway=%s",
-                      usb_gateway.c_str());
-            if (changed) CPlatformManager::instance()->change_net_relogin();
+            dlog_info("[4G-ROUTE] wired unavailable, using 4G gateway=%s", usb_gateway.c_str());
+            if (changed)
+                CPlatformManager::instance()->change_net_relogin();
         }
         return;
     }
 
     // 4G is the normal default. eth0 keeps only its connected/static subnet
     // route and becomes the default only while 4G Internet is unhealthy.
-    if (m_routePreference == ROUTE_UNKNOWN) m_routePreference = ROUTE_4G;
-    const bool expected_default_exists = m_routePreference == ROUTE_4G
-        ? hasDefaultRoute("usb0") : hasDefaultRoute("eth0");
-    if (availability_changed || !expected_default_exists) {
+    if (m_routePreference == ROUTE_UNKNOWN)
+        m_routePreference = ROUTE_4G;
+    const bool expected_default_exists = m_routePreference == ROUTE_4G ? hasDefaultRoute("usb0") : hasDefaultRoute("eth0");
+    if (availability_changed || !expected_default_exists)
+    {
         const bool prefer_4g = m_routePreference == ROUTE_4G;
         applyDefaultRoutes(wired_gateway, usb_gateway, prefer_4g);
     }
@@ -1902,11 +2120,15 @@ void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected) {
     const bool eth_internet = checkInternetByInterface("eth0");
     const bool fourg_internet = checkInternetByInterface("usb0");
 
-    const auto update_counter = [](bool healthy, int& successes, int& failures) {
-        if (healthy) {
+    const auto update_counter = [](bool healthy, int &successes, int &failures)
+    {
+        if (healthy)
+        {
             successes = std::min(successes + 1, 3);
             failures = 0;
-        } else {
+        }
+        else
+        {
             failures = std::min(failures + 1, 3);
             successes = 0;
         }
@@ -1915,32 +2137,41 @@ void FourGManager::updateRouteIfNeeded(bool bWiredDisconnected) {
     update_counter(fourg_internet, m_4gInternetSuccess, m_4gInternetFailure);
 
     RoutePreference desired = m_routePreference;
-    if (m_routePreference == ROUTE_4G) {
+    if (m_routePreference == ROUTE_4G)
+    {
         if (m_4gInternetFailure >= 3 && m_ethInternetSuccess >= 2)
             desired = ROUTE_ETH0;
-    } else if (m_routePreference == ROUTE_ETH0) {
+    }
+    else if (m_routePreference == ROUTE_ETH0)
+    {
         // Return to the normal 4G default after it has recovered stably.
         if (m_4gInternetSuccess >= 3)
             desired = ROUTE_4G;
     }
 
     dlog_info("[4G-ROUTE] health eth0=%d(success=%d fail=%d), usb0=%d(success=%d fail=%d), preferred=%d",
-              eth_internet ? 1 : 0, m_ethInternetSuccess, m_ethInternetFailure,
-              fourg_internet ? 1 : 0, m_4gInternetSuccess, m_4gInternetFailure,
+              eth_internet ? 1 : 0,
+              m_ethInternetSuccess,
+              m_ethInternetFailure,
+              fourg_internet ? 1 : 0,
+              m_4gInternetSuccess,
+              m_4gInternetFailure,
               static_cast<int>(m_routePreference));
 
-    if (desired == m_routePreference) return;
+    if (desired == m_routePreference)
+        return;
 
     const bool prefer_4g = desired == ROUTE_4G;
-    if (!applyDefaultRoutes(wired_gateway, usb_gateway, prefer_4g)) return;
+    if (!applyDefaultRoutes(wired_gateway, usb_gateway, prefer_4g))
+        return;
 
     m_routePreference = desired;
-    dlog_info("[4G-ROUTE] default route switched to %s",
-              prefer_4g ? "usb0" : "eth0");
+    dlog_info("[4G-ROUTE] default route switched to %s", prefer_4g ? "usb0" : "eth0");
     CPlatformManager::instance()->change_net_relogin();
 }
 
-void* FourGManager::routeMonitorThread(void* arg) {
+void *FourGManager::routeMonitorThread(void *arg)
+{
     // FourGManager* pThis = static_cast<FourGManager*>(arg);
     // while (pThis->is_initialized) {
     //     pThis->updateRouteIfNeeded();

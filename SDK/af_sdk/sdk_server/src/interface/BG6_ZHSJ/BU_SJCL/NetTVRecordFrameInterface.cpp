@@ -9,7 +9,8 @@
  *                 直接调用 CRecordFrameServer 单例。
  *                 对外声明仍在 NetTVSDKServerInterface.h（共用头文件）。
  */
-
+#ifndef BU_SJCL_EXCLUDE
+/* 裁剪控制：BU_SJCL 被排除时整个文件不编入（CMake 目录过滤亦可排除） */
 #include "NetTVSDKServerInterface.h"
 #include "RecordFrameServer.h"
 
@@ -143,3 +144,4 @@ NET_serverRegisterRecordFrameStopCb(IN NET_serverRecordFrameStopCallBack cb,
 #ifdef __cplusplus
 }
 #endif
+#endif /* BU_SJCL_EXCLUDE */

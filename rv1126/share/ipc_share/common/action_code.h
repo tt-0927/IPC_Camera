@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2024-10-06 15:23:25
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-28 15:47:22
+ * @LastEditTime : 2026-12-02 09:35:29
  * @Description  : 通讯命令码
  */
 
@@ -41,7 +41,7 @@ const int IN_CONTROL_RECORD_PROT   = 9004;
 /* 对讲 通信端口 */
 const int IN_CONTROL_TALKBACK_PROT = 9005;
 /* hikvision->all 通讯端口 */
-const int IN_HIKVISION_SERVER_PORT = 9006;
+// const int IN_HIKVISION_SERVER_PORT = 9006;
 /* control->regIster 通信端口 */
 const int IN_CONTROL_REGISTER_PROT = 9007;
 /* control->SDK 通讯端口 */
@@ -102,7 +102,7 @@ typedef enum _RECORD_STREAM_PORT_E_
 // /**
 //  * @brief  国标协议内部转发流的端口
 //  * @author EasonLu
-//  * @note   
+//  * @note
 //  */
 // typedef enum _GB28181_STREAM_PORT_E_
 // {
@@ -380,14 +380,14 @@ typedef enum
     AC_PUSH_FACE_CAPTURE_INFO = 2523,
     /* 设置人脸抓拍推送信息 */
     AC_SET_PUSH_FACE_CAPTURE_INFO = 2524,
-    
+
     /* 设置行人抓拍推送信息 */
     AC_PUSH_PERSON_CAPTURE_INFO = 2525,
     /* 设置机动车抓拍推送信息 */
     AC_PUSH_MOTORVEHICLE_CAPTURE_INFO = 2526,
     /* 设置非机动车抓拍推送信息 */
     AC_PUSH_NONMOTORVEHICLE_CAPTURE_INFO = 2527,
-    
+
     /* 设置人脸比对配置 */
     AC_SET_FACE_COMPARE_INFO = 2528,
     AC_GET_FACE_COMPARE_INFO = 2529,
@@ -396,6 +396,12 @@ typedef enum
     AC_GET_FACE_RECOGNITION_INFO = 2530,
     /* 设置人脸识别配置 */
     AC_SET_FACE_RECOGNITION_INFO = 2531,
+#if CAP_AI_PET_LEASH
+    /* 获取人宠共存识别配置 */
+    AC_GET_PET_LEASH_INFO = 2532,
+    /* 设置人宠共存识别配置 */
+    AC_SET_PET_LEASH_INFO = 2533,
+#endif
 
     /**
     * @brief   : 场景智能分析
@@ -626,6 +632,16 @@ typedef enum
     AC_GET_MOUSE_DETECTION_INFO = 2828,
     /* 设置鼠患识别配置 */
     AC_SET_MOUSE_DETECTION_INFO = 2829,
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    /* 获取后厨清洗穿戴规范配置 */
+    AC_GET_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO = 2830,
+    /* 设置后厨清洗穿戴规范配置 */
+    AC_SET_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO = 2831,
+    /* 获取楼道拥挤配置 */
+    AC_GET_CORRIDOR_CROWDING_INFO = 2832,
+    /* 设置楼道拥挤配置 */
+    AC_SET_CORRIDOR_CROWDING_INFO = 2833,
+#endif
 
 #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
     /**
@@ -711,6 +727,11 @@ typedef enum
     AC_CLASSROOM_SET_STU_PRESENT = 2951,
     /* 课程报告（只读） */
     AC_CLASSROOM_GET_COURSE_REPORT = 2952,
+    /* 教师机讲台状态（平台经 TVSDK 下行查询；学生机 0x3060/0x3061 触发后主动来问） */
+    AC_CLASSROOM_GET_PODIUM_STATE = 2953,
+    /* 课程/名单（平台课前经 TVSDK 下行下发 SET 633 / 读回 GET 634） */
+    AC_CLASSROOM_SET_COURSE_INFO = 2954,
+    AC_CLASSROOM_GET_COURSE_INFO = 2955,
 #endif
 
     /**
@@ -888,6 +909,19 @@ typedef enum
     AC_GET_SSH_COUNTDOWN = 5020,
     /// @brief 下载升级包
     AC_DOWNLOAD_GRADEPACK = 5033,
+    /* 算法模型下载内部协议（control ↔ operation，仅进程间使用，不当网页响应） */
+    /// @brief control 请求 operation 查询模型包元数据
+    AC_MODEL_DOWNLOAD_RESOLVE = 5039,
+    /// @brief operation 返回模型包元数据
+    AC_MODEL_DOWNLOAD_META = 5040,
+    /// @brief control 批准并下发下载参数
+    AC_MODEL_DOWNLOAD_START = 5041,
+    /// @brief operation 上报下载进度
+    AC_MODEL_DOWNLOAD_PROGRESS = 5042,
+    /// @brief control 取消当前下载
+    AC_MODEL_DOWNLOAD_CANCEL = 5043,
+    /// @brief operation 返回下载结果
+    AC_MODEL_DOWNLOAD_RESULT = 5044,
     /// @brief ip地址过滤配置
     AC_GET_IP_FILTER_INFO = 5034,
     AC_SET_IP_FILTER_INFO = 5035,
@@ -1044,6 +1078,8 @@ typedef enum
     AC_CANCEL_BLE_PROVISIONING = 6088,
     /* 平台连接成功后提交BLE配网事务，禁止后续断开触发回滚。 */
     AC_COMMIT_BLE_PROVISIONING = 6089,
+   /* BLE查询当前已连接WiFi的实时信息，仅进程间使用。 */
+   AC_GET_BLE_WIFI_CURRENT_INFO = 6090,
 
     /// @brief 4G配置
     AC_GET_4G_INFO = 6072,
@@ -1134,6 +1170,22 @@ typedef enum
     /// @brief 获取全部算法配置
     AC_GET_ALL_ALGORITHM_CONFIG = 7109,
 
+    /* 算法模型管理（7110~7116）：本期步骤 1 只冻结码值，处理函数由后续步骤注册 */
+    /// @brief 查询算法模型目录与安装/运行状态
+    AC_GET_ALGO_MODEL_STATUS = 7110,
+    /// @brief 创建模型下载任务
+    AC_CREATE_ALGO_MODEL_DOWNLOAD = 7111,
+    /// @brief 查询模型任务
+    AC_GET_ALGO_MODEL_TASK = 7112,
+    /// @brief 取消模型任务
+    AC_CANCEL_ALGO_MODEL_TASK = 7113,
+    /// @brief 删除模型
+    AC_DELETE_ALGO_MODEL = 7114,
+    /// @brief 本地导入模型（交付助手经 9009 推送）
+    AC_IMPORT_ALGO_MODEL = 7115,
+    /// @brief 模型任务状态通知（异步推送，结构与 7112 的 Data 一致）
+    AC_NOTIFY_ALGO_MODEL_STATUS = 7116,
+
     /// @brief 添加目标库
     AC_ADD_TARGET_LIB = 7200,
     /// @brief 删除目标库
@@ -1171,6 +1223,81 @@ typedef enum
 #endif // ENABLE_AI_STUDENT
 
     /**
+     * @brief 产业园展厅场景能力
+     */
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    /// @brief SOP作业步骤识别配置
+    AC_GET_SOP_STEP_CFG = 7400,
+    AC_SET_SOP_STEP_CFG = 7401,
+    /// @brief 卡尺/直尺刻度识别配置
+    AC_GET_SCALE_READING_CFG = 7402,
+    AC_SET_SCALE_READING_CFG = 7403,
+    /// @brief 表面缺陷识别配置
+    AC_GET_SURFACE_DEFECT_CFG = 7404,
+    AC_SET_SURFACE_DEFECT_CFG = 7405,
+    /// @brief 仪表与设备显示状态识别配置
+    AC_GET_INSTRUMENT_DISPLAY_CFG = 7406,
+    AC_SET_INSTRUMENT_DISPLAY_CFG = 7407,
+    /// @brief 分类包裹分区管理配置
+    AC_GET_PACKAGE_ZONE_CFG = 7408,
+    AC_SET_PACKAGE_ZONE_CFG = 7409,
+    /// @brief 人宠牵引绳识别配置
+    AC_GET_PET_LEASH_CFG = 7410,
+    AC_SET_PET_LEASH_CFG = 7411,
+
+    /**
+     * @brief 产业园展厅场景推送能力
+     */
+    // @brief SOP作业步骤推送
+    AC_PUSH_SOP_STEP_INFO = 7414,
+    // @brief SOP作业步骤帧级检测目标推送
+    AC_PUSH_SOP_DETECT_INFO = 7415,
+#endif // CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+
+    /**
+     * @brief 智能仓储场景能力
+     */
+#if CAP_SCENE_SMART_WAREHOUSING
+    /// @brief 工服识别配置
+    AC_GET_WORK_UNIFORM_CFG = 7500,
+    AC_SET_WORK_UNIFORM_CFG = 7501,
+    /// @brief 库位货物检测配置
+    AC_GET_STORAGE_SLOT_GOODS_CFG = 7502,
+    AC_SET_STORAGE_SLOT_GOODS_CFG = 7503,
+    /// @brief 空托盘识别配置
+    AC_GET_EMPTY_PALLET_CFG = 7504,
+    AC_SET_EMPTY_PALLET_CFG = 7505,
+#endif // CAP_SCENE_SMART_WAREHOUSING
+
+    /**
+     * @brief 智慧零售场景能力
+     */
+#if CAP_SCENE_SMART_RETAIL
+    /// @brief 客流热力统计配置
+    AC_GET_FLOW_HEAT_STATISTICS_CFG = 7600,
+    AC_SET_FLOW_HEAT_STATISTICS_CFG = 7601,
+    /// @brief 吧台卫生情况检查配置
+    AC_GET_BAR_COUNTER_HYGIENE_CFG = 7602,
+    AC_SET_BAR_COUNTER_HYGIENE_CFG = 7603,
+    /// @brief 人员计数配置
+    AC_GET_PEOPLE_COUNTING_CFG = 7604,
+    AC_SET_PEOPLE_COUNTING_CFG = 7605,
+    /// @brief 区域停留识别配置
+    AC_GET_REGION_STAY_CFG = 7606,
+    AC_SET_REGION_STAY_CFG = 7607,
+    /// @brief 货架摆放识别配置（由产业园展厅场景迁入）
+    AC_GET_SHELF_PLACEMENT_CFG = 7412,
+    AC_SET_SHELF_PLACEMENT_CFG = 7413,
+#endif // CAP_SCENE_SMART_RETAIL
+
+    /* 产业园展厅与智能仓储共用能力 */
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    /// @brief 破损检测配置
+    AC_GET_DAMAGE_DETECT_CFG = 7510,
+    AC_SET_DAMAGE_DETECT_CFG = 7511,
+#endif // CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+
+    /**
      * @brief 录制相关
      */
     /// @brief 录制设置
@@ -1204,6 +1331,10 @@ typedef enum
     AC_NOTICE_DOWNLOAD_RECORD_PROGRESS = 8014,
     /// @brief 通知录制音频编码链路重启
     AC_NOTICE_RECORD_AUDIO_RESTART = 8015,
+    /// @brief 手动开始录像（仅记录操作日志，录像由网页/插件端执行，设备侧无录制动作）
+    AC_MANUAL_RECORD_START = 8016,
+    /// @brief 手动停止录像（仅记录操作日志，同上）
+    AC_MANUAL_RECORD_STOP = 8017,
 
     /// @brief 获取高级录制参数
     AC_GET_RECORD_ADVANCED_PARAM = 8100,
@@ -1241,6 +1372,8 @@ typedef enum
     AC_GET_CAPTURE_PARAM_INFO = 8202,
     /* 设置抓图参数 */
     AC_SET_CAPTURE_PARAM_INFO = 8203,
+    /* 手动抓图（仅记录操作日志，图片由网页/插件端从预览流截取，设备侧无媒体动作） */
+    AC_MANUAL_SNAPSHOT = 8204,
 
     /**
      * @brief 存储管理相关
@@ -1273,6 +1406,12 @@ typedef enum
     AC_GET_ACTIVATIONINFO = 9009,
     /// @brief 自动配置网络
     AC_AUTO_CONFIG_NETWORK = 9010,
+
+    /**
+     * @brief 内部进程控制
+     */
+    /// @brief 通知进程重新加载时区配置（复用控制通道，不回复）
+    AC_RELOAD_TIMEZONE = 9014,
 
     /**
      * @brief 产测管理

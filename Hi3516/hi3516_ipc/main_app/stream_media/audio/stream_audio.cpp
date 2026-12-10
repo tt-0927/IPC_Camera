@@ -14,7 +14,9 @@
 #include "RtpServer.h"
 #include "stream_server.h"
 #include "system_utils.h"
+#if CAP_LOCAL_STORAGE
 #include "record_ctrl.h"
+#endif
 #include "voice_com_capture_source.h"
 
 #include <chrono>
@@ -981,11 +983,13 @@ void CStreamAudio::deal_aencFrame_thr(int param)
                         /* 推给gb28181 */
                         // SIP::CRtpServer::instance()->sendAudioData(pAudioFrame);
                     }
+                    #if CAP_LOCAL_STORAGE
                     if (CRecordCtrl::instance()->get_record_status() == Record_NS::Status_E::RECORD_OPERATION)
                     {
                         /* 录制模块 */
                         CStreamServer::instance()->sendAudioData(pAudioFrame);
                     }
+                    #endif
                 }
 
                 /* 释放帧数据 */

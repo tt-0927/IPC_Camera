@@ -71,6 +71,19 @@ namespace SDKConvert
     void deal(Json::Object* pRootJson, NET_HoleProtectionBarCfg_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_ReflectiveClothingCfg_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_PetRecognitionInfo_S& stInfo, bool bOutStruct);
+
+    void deal(Json::Object* pRootJson, NET_DamageDetectCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_PackageZoneCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_ShelfPlacementCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_StorageSlotGoodsCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_EmptyPalletCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_WorkUniformCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_FlowHeatStatisticsCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_BarCounterHygieneRegion_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_BarCounterHygieneCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_ShelfPlacementRule_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_PeopleCountingCfg_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_RegionStayCfg_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_ClimbFenceInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_DimissionInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_IllegalLaneInfo_S& stInfo, bool bOutStruct);
@@ -86,6 +99,8 @@ namespace SDKConvert
     void deal(Json::Object* pRootJson, NET_KeyAreaAbnormalStayInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_OpenFlameLeaveInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_RooftopStayInfo_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_ClassroomPodiumState_S& stInfo, bool bOutStruct);
+    void deal(Json::Object* pRootJson, NET_ClassroomCourseInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_QueueCrowdingInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_KitchenUnrelatedPersonInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_AccessControlAbnormalInfo_S& stInfo, bool bOutStruct);

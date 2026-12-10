@@ -1,7 +1,7 @@
 /**
  * @Author: xushou
  * @Date: 2026-11-03
- * @Description: 人员聚集检测子检测器（复用 pmnm_detect 跟踪结果）
+ * @Description: 人员聚集检测子检测器
  */
 
 #pragma once
@@ -11,7 +11,7 @@
 #include <opencv2/opencv.hpp>
 #include "algorithm.hpp"
 #include "algorithm_define.hpp"
-#include "crowd_gathering_processor.hpp"
+#include "region_count_processor.hpp"
 #include "alarm_define.h"
 #include "event_define.h"
 
@@ -29,7 +29,7 @@ public:
                 int nChannel);
 
 private:
-    CCrowdGatheringProcessor m_processor;
+    CRegionCountProcessor m_processor;
     bool m_bEnable = false;
     std::mutex m_mutex;
     CAlarmStateMachine m_stateMachine;

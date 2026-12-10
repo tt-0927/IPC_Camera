@@ -24,6 +24,11 @@
 CAccessControlPassageDetect::CAccessControlPassageDetect()
  : m_dateQueue(QUEUE_MAX)
 {
+    /* 固定派发：接收器构造即创建并接入分发器，先于 run 线程启动无并发 */
+    m_pEventReceiver = std::make_shared<CEventLinkageReceiver>(
+        Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE);
+    m_resultDispatcher.attach(m_pEventReceiver);
+
     m_bRunning.store(true);
     m_thread = std::thread(&CAccessControlPassageDetect::run, this);
 }
@@ -62,17 +67,18 @@ void CAccessControlPassageDetect::recvMediaData(MediaData_S stMediaData)
 
 void CAccessControlPassageDetect::setAlgoEnCfg(const Event::AlgorithmConfig &stAlgoConfig)
 {
-    m_stCfg.bEnable = stAlgoConfig.nAccessControlAbnormalPassage;
+    bool bEnable = stAlgoConfig.nAccessControlAbnormalPassage != 0;
+    m_stCfg.bEnable = bEnable;
 
-    /* 启用时拉取详细配置并直接下发判定参数 */
-    if (stAlgoConfig.nAccessControlAbnormalPassage)
+    /* 启用时拉取详细配置下发判定参数 */
+    if (bEnable)
     {
         Alarm::AccessControlAbnormalPassage_S stInfo;
         CEventConfigure::instance()->get_configure(stInfo);
         setAlgoParamCfg(stInfo);
     }
 
-    m_bAlgoEnable.store(stAlgoConfig.nAccessControlAbnormalPassage != 0);
+    m_bAlgoEnable.store(bEnable);
 }
 
 void CAccessControlPassageDetect::setAlgoParamCfg(const Alarm::AccessControlAbnormalPassage_S &stAlgoCfg)
@@ -103,13 +109,12 @@ bool CAccessControlPassageDetect::init()
 
     dlog_info("ACCESS_PASSAGE_DETECT: 攀爬检测组件初始化成功 [%s]", CLIMB_DETECT_MODEL_CONFIG_PATH);
 
-    m_alarmStateMachine.reset();
-
     return true;
 }
 
 bool CAccessControlPassageDetect::unInit()
 {
+    /* 接收器与分发器为本对象成员，析构先 join run 线程，同生共死无需 detach */
     if (m_pDetectComponent != nullptr)
     {
         m_pDetectComponent->unInit();
@@ -173,14 +178,13 @@ void CAccessControlPassageDetect::run()
 
 void CAccessControlPassageDetect::processPassage(const std::vector<DetectedTarget_S> &vecResults, const cv::Mat &rgbMat)
 {
-    /* 事件未开启不参与判定 */
-    if (!m_stCfg.bEnable)
-    {
-        return;
-    }
+    /* 组装帧结果：仅保留置信度达门槛且脚点在区域内的命中目标 */
+    FrameDetectResult_S stFrameResult;
+    stFrameResult.stFrame.nChannelId = 0;
+    stFrameResult.stFrame.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    stFrameResult.stFrame.matPanoramaImage = rgbMat;
 
-    /* 置信度达门槛且脚点在区域内的首个攀爬目标作为触发目标 */
-    const DetectedTarget_S *pstHitTarget = nullptr;
     for (const auto &stResult : vecResults)
     {
         if (stResult.fConfidence < m_fConfGate)
@@ -193,47 +197,11 @@ void CAccessControlPassageDetect::processPassage(const std::vector<DetectedTarge
             continue;
         }
 
-        pstHitTarget = &stResult;
-        break;
+        stFrameResult.vstTargets.push_back(stResult);
     }
 
-#ifdef ENABLE_TVSDK_SRC
-    /* 组装触发上下文，状态机驱动事件开始/结束上报 */
-    EventTriggerContext_S stContext;
-    stContext.enEventType = Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE;
-    stContext.nChnId = 0;
-    stContext.llTimestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-    if (pstHitTarget != nullptr)
-    {
-        stContext.nObjectType = 1; /* 人 */
-        stContext.fConfidence = pstHitTarget->fConfidence;
-        stContext.nLeft   = static_cast<int>(pstHitTarget->fX1);
-        stContext.nTop    = static_cast<int>(pstHitTarget->fY1);
-        stContext.nRight  = static_cast<int>(pstHitTarget->fX2);
-        stContext.nBottom = static_cast<int>(pstHitTarget->fY2);
-
-        /* 命中携带人员大小图 小图按目标框裁剪 裁剪异常仅缺小图不影响上报 */
-        if (!rgbMat.empty())
-        {
-            encode_mat_to_tvsdk_image(rgbMat, stContext.stPanoramaImage, JPEG_QUALITY_PANORAMA);
-
-            const int nX1 = std::max(0, stContext.nLeft);
-            const int nY1 = std::max(0, stContext.nTop);
-            const int nX2 = std::min(rgbMat.cols, stContext.nRight);
-            const int nY2 = std::min(rgbMat.rows, stContext.nBottom);
-            if (nX2 > nX1 && nY2 > nY1)
-            {
-                cv::Mat targetMat = rgbMat(cv::Rect(nX1, nY1, nX2 - nX1, nY2 - nY1)).clone();
-                encode_mat_to_tvsdk_image(targetMat, stContext.stTargetImage, JPEG_QUALITY_TARGET);
-            }
-        }
-    }
-    m_alarmStateMachine.handleAlarmState(pstHitTarget != nullptr, stContext);
-#else
-    (void)rgbMat;
-    m_alarmStateMachine.handleAlarmState(pstHitTarget != nullptr, Event::Type::ACCESS_CONTROL_ABNORMAL_PASSAGE);
-#endif
+    /* 空结果也分发：状态机依赖"无目标"下降沿结束报警 */
+    m_resultDispatcher.dispatch(stFrameResult);
 }
 
 void CAccessControlPassageDetect::updateRegionPolygon()

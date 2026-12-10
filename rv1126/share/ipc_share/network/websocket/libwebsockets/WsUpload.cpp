@@ -1,9 +1,18 @@
 /**
- * @file WsUpload.cpp
- * @brief websocket文件上传处理（libwebsockets 后端，与 evws 版同构）
+ * @FilePath     : WsUpload.cpp
+ * @Author       : zhouzr@kfb.cn
+ * @Date         : 2026-09-20 11:12:27
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-12-02 09:40:00
+ * @Description  : websocket 上传的 libwebsockets 后端实现：参数解析、分片
+ *                 追加写、收齐落地和模型密文解密，与 evws 版同构。
  */
 
 #include "WsUpload.h"
+#if CAP_ALGO_MODEL
+#include "websocket_model_upload.h"
+#include "IpcRet.h"
+#endif
 
 #include "md5lib.h"
 #include "dlog.h"
@@ -37,6 +46,39 @@ int CWsUpload::parse_param(struct lws *wsi)
 {
     UploadInfo_S stUploadInfo;
     char args[512] = { 0 };
+#if CAP_ALGO_MODEL
+    {
+        const char *pType = lws_get_urlarg_by_name(wsi, "upload_type=", args, sizeof(args));
+        if (pType != NULL && std::string(pType) == "algo_model")
+        {
+            char taskArg[128] = { 0 };
+            char tokenArg[128] = { 0 };
+            char sizeArg[64] = { 0 };
+            const char *pTask = lws_get_urlarg_by_name(wsi, "task_id=", taskArg, sizeof(taskArg));
+            const char *pToken = lws_get_urlarg_by_name(wsi, "upload_token=", tokenArg, sizeof(tokenArg));
+            const char *pSize = lws_get_urlarg_by_name(wsi, "size=", sizeArg, sizeof(sizeArg));
+            std::string taskId = (pTask != NULL) ? pTask : "";
+            std::string token = (pToken != NULL) ? pToken : "";
+            unsigned long long size = (pSize != NULL) ? std::stoull(pSize) : 0;
+            UploadInfo_S stModelInfo;
+            stModelInfo.bAlgoModel = true;
+            stModelInfo.taskId = taskId;
+            stModelInfo.session.reset(new Net::CModelUploadSession());
+            std::string stagingPath;
+            if (stModelInfo.session->begin(taskId, token, size, &stagingPath) != 0)
+            {
+                dlog_error("模型上传凭证校验失败 wsi %p", wsi);
+                return -2;
+            }
+            stModelInfo.filename = stagingPath;
+            stModelInfo.chunkFilename = stagingPath;
+            stModelInfo.nFileSize = (int)size;
+            stModelInfo.nChunks = 1;
+            m_uploadInfoMap[wsi].push_back(stModelInfo);
+            return 0;
+        }
+    }
+#endif
     if (lws_get_urlarg_by_name(wsi, "filename=", args, sizeof(args)))
     {
         stUploadInfo.filename = std::string(args);
@@ -291,6 +333,21 @@ int CWsUpload::write_data(lws *wsi, const char *data, size_t nLen)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            /* 边收边解：密文交给会话，明文由会话追加到 .part，本层不留密文 */
+            const int nModelRet = stUploadInfo.session->feed(data, nLen);
+            stUploadInfo.nLen += (int)nLen;
+            if (nModelRet != 0)
+            {
+                set_error(wsi, "verify_error");
+                m_uploadInfoMap[wsi] = uploadInfos;
+                return -2;
+            }
+            break;
+        }
+#endif
         if (stUploadInfo.chunkFilename.empty())
         {
             dlog_warn("stUploadInfo.chunkFilename.empty()");
@@ -343,6 +400,12 @@ bool CWsUpload::is_eof(lws *wsi)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            return stUploadInfo.session && stUploadInfo.session->eof();
+        }
+#endif
         if (stUploadInfo.nChunk + 1 >= stUploadInfo.nChunks && stUploadInfo.nLen == stUploadInfo.nFileSize && stUploadInfo.nFileSize != 0)
         {
             dlog_info("已上传完成 stUploadInfo.nLen %d stUploadInfo.nChunks %d", stUploadInfo.nLen, stUploadInfo.nChunks);
@@ -366,6 +429,18 @@ int CWsUpload::merge(lws *wsi)
         {
             continue;
         }
+#if CAP_ALGO_MODEL
+        if (stUploadInfo.bAlgoModel)
+        {
+            if (stUploadInfo.session)
+            {
+                stUploadInfo.session->finish();
+            }
+            stUploadInfo.bMerge = true;
+            m_uploadInfoMap[wsi] = uploadInfos;
+            return 0;
+        }
+#endif
         /* 分片已按序直写 .part 单文件，同目录 rename 原子落地：
            中途断电不会残留"名字像完整包"的半个目标文件 */
         if (std::rename(stUploadInfo.chunkFilename.c_str(), stUploadInfo.filename.c_str()) != 0)
@@ -409,7 +484,16 @@ void CWsUpload::erase(lws *wsi)
            已落地的目标文件保留给升级/导入流程消费 */
         if (!stUploadInfo.bMerge && !stUploadInfo.chunkFilename.empty())
         {
-            std::remove(stUploadInfo.chunkFilename.c_str());
+#if CAP_ALGO_MODEL
+            if (stUploadInfo.bAlgoModel && stUploadInfo.session)
+            {
+                stUploadInfo.session->abort(ERR_MODEL_FORMAT, "上传连接中断");
+            }
+            else
+#endif
+            {
+                std::remove(stUploadInfo.chunkFilename.c_str());
+            }
         }
     }
     m_uploadInfoMap.erase(iter);

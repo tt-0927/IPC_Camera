@@ -117,7 +117,7 @@ void PumpStream(ipc_rtsp::Server *server, ipc_rtsp::StreamId stream_id, SourceT 
             break;
         }
         frame.pts_us = pts_us;
-        /* 与板端产品路径一致（has_pts=false，hub 内用单调钟兜底时间轴）。 */
+        /* 与板端产品路径一致（has_pts=false，邮箱入口补单调钟时间）。 */
         frame.has_pts = false;
         pts_us += frame_interval_us;
 

@@ -15,6 +15,8 @@
 #include "rtsp_server.h"
 
 #include <chrono>
+#include <cerrno>
+#include <unistd.h>
 #include <cstdio>
 #include <utility>
 
@@ -28,9 +30,38 @@
 #include "qos_manage.h"
 #include "system_define.h"
 
+namespace
+{
+#if CAP_VIDEO_MAX_4K
+/*
+ * 4K 档的单帧上限加 RTP 封装开销后必须放得进 TCP 输出护栏，否则大帧会在输出缓冲里被截断。
+ * 目前只有高内存型号支持 4K；以后给普通内存型号（护栏 4 MiB）上 4K 时在这里编译失败。
+ */
+static_assert(RTSP_APP_CLIENT_OUTPUT_GUARD_BYTES > Video_NS::MAX_FRAME_BYTES_4K + Video_NS::MAX_FRAME_BYTES_4K / 16U,
+              "4K frame limit does not fit the TCP output guard");
+#endif
+
+ipc_rtsp::BackpressureConfig MakeBackpressure(std::size_t videoQueueBytes)
+{
+    ipc_rtsp::BackpressureConfig config;
+    config.hub_max_video_frames = RTSP_VIDEO_QUEUE_DEPTH;
+    config.hub_max_video_bytes = videoQueueBytes;
+    config.hub_max_audio_frames = RTSP_AUDIO_QUEUE_DEPTH;
+    config.hub_max_audio_bytes = RTSP_AUDIO_QUEUE_MAX_BYTES;
+    config.client_max_pending_frames = RTSP_VIDEO_QUEUE_DEPTH;
+    config.client_max_pending_bytes = videoQueueBytes;
+    config.client_soft_backlog_ms = RTSP_APP_CLIENT_SOFT_BACKLOG_MS;
+    config.client_hard_backlog_ms = RTSP_APP_CLIENT_HARD_BACKLOG_MS;
+    config.client_output_guard_bytes = RTSP_APP_CLIENT_OUTPUT_GUARD_BYTES;
+    return config;
+}
+} // namespace
+
 /** 封装实现体：只保存在头文件里前向声明的库对象。 */
 struct CRtspServer::Impl
 {
+    ipc_rtsp::AuthMode auth_mode = ipc_rtsp::AuthMode::Digest;
+    ipc_rtsp::DigestAlgorithm auth_algorithm = ipc_rtsp::DigestAlgorithm::Md5;
     /* 服务实例 */
     std::unique_ptr<ipc_rtsp::Server> server;
     /* 每码流配置（用于按码率更新上限） */
@@ -58,11 +89,7 @@ IpcRet_E CRtspServer::buildStreamConfigs(std::vector<ipc_rtsp::StreamConfig> &vS
             stStream.fps = 25;
         }
 
-        /*
-         * 单帧上限按“1 秒码量、保底 512KiB”估算，与 live555 实现的 calcMaxFrameBytes
-         * 保持同一口径；队列字节预算取单帧上限的 2 倍且不低于固定基线。
-         */
-        const std::size_t unMaxFrameBytes = Video_NS::calcMaxFrameBytes(stVideoConfig);
+        const std::size_t unMaxFrameBytes = Video_NS::calcStreamMaxFrameBytes(stVideoConfig);
         stStream.max_frame_bytes = unMaxFrameBytes;
         m_unVideoMaxFrameBytes[i] = unMaxFrameBytes;
         const std::size_t unQueueBytes = unMaxFrameBytes * 2U;
@@ -121,6 +148,9 @@ IpcRet_E CRtspServer::buildStreamConfigs(std::vector<ipc_rtsp::StreamConfig> &vS
                   stStream.max_playing_clients,
                   stStream.audio_enabled ? 1 : 0);
     }
+    /* Subscriber 实际读取 client 预算；启动与热更新必须同时设置 hub 镜像。 */
+    stServerConfig.backpressure.client_max_pending_frames = stServerConfig.backpressure.hub_max_video_frames;
+    stServerConfig.backpressure.client_max_pending_bytes = stServerConfig.backpressure.hub_max_video_bytes;
     return OK;
 }
 
@@ -191,6 +221,12 @@ IpcRet_E CRtspServer::init()
         return ERR_PARAM;
     }
 
+    if (updateRtspDigestAlgorithm() != OK)
+    {
+        dlog_error("RTSP认证配置读取失败或值非法，服务未启动");
+        return ERR_PARAM;
+    }
+
     /* 网络信息：用于对外展示地址与 SDP 的 c= 行。 */
     CNetworkManage::instance()->get_system_networkInfo(m_stNetInfo);
     m_strAdvertisedIp = m_stNetInfo.stIp.ipv4Ip;
@@ -207,7 +243,8 @@ IpcRet_E CRtspServer::init()
 
     if (m_bAuthentication)
     {
-        stServerConfig.auth.mode = ipc_rtsp::AuthMode::Digest;
+        stServerConfig.auth.mode = m_pImpl->auth_mode;
+        stServerConfig.auth.algorithm = m_pImpl->auth_algorithm;
         stServerConfig.auth.user = m_strUser;
         stServerConfig.auth.password = m_strPwd;
     }
@@ -217,13 +254,7 @@ IpcRet_E CRtspServer::init()
     }
 
     /* 背压预算：时长制判定 + 内存护栏（见 21_资源预算与背压设计.md）。 */
-    stServerConfig.backpressure.hub_max_video_frames = RTSP_VIDEO_QUEUE_DEPTH;
-    stServerConfig.backpressure.hub_max_video_bytes = RTSP_VIDEO_QUEUE_MAX_BYTES;
-    stServerConfig.backpressure.hub_max_audio_frames = RTSP_AUDIO_QUEUE_DEPTH;
-    stServerConfig.backpressure.hub_max_audio_bytes = RTSP_AUDIO_QUEUE_MAX_BYTES;
-    stServerConfig.backpressure.client_soft_backlog_ms = RTSP_APP_CLIENT_SOFT_BACKLOG_MS;
-    stServerConfig.backpressure.client_hard_backlog_ms = RTSP_APP_CLIENT_HARD_BACKLOG_MS;
-    stServerConfig.backpressure.client_output_guard_bytes = RTSP_APP_CLIENT_OUTPUT_GUARD_BYTES;
+    stServerConfig.backpressure = MakeBackpressure(RTSP_VIDEO_QUEUE_MAX_BYTES);
 
     /* ---- 码流配置：枚举映射、单帧/队列预算与连接上限（同时抬高视频队列字节上限） ---- */
     std::vector<ipc_rtsp::StreamConfig> vStreams(static_cast<std::size_t>(RTSP_CHN_MAX));
@@ -439,9 +470,10 @@ int CRtspServer::setVideoConfig(const std::vector<Video_NS::VideoConfig_S> &vstV
 
     /* 运行中：只更新流级上限与单帧/队列预算，不重建会话（不踢已有客户端）。 */
     std::vector<ipc_rtsp::StreamConfig> vStreams = m_pImpl->streams;
+    std::size_t videoQueueBytes = RTSP_VIDEO_QUEUE_MAX_BYTES;
     for (int i = 0; i < RTSP_CHN_MAX; ++i)
     {
-        const std::size_t unMaxFrameBytes = Video_NS::calcMaxFrameBytes(m_vstVideoConfig[static_cast<std::size_t>(i)]);
+        const std::size_t unMaxFrameBytes = Video_NS::calcStreamMaxFrameBytes(m_vstVideoConfig[static_cast<std::size_t>(i)]);
         vStreams[static_cast<std::size_t>(i)].max_frame_bytes = unMaxFrameBytes;
         vStreams[static_cast<std::size_t>(i)].max_playing_clients = RTSP_STREAM_MAX_CLIENT;
         vStreams[static_cast<std::size_t>(i)].fps = static_cast<int>(m_vstVideoConfig[static_cast<std::size_t>(i)].getFrameRateAsFloat());
@@ -449,16 +481,25 @@ int CRtspServer::setVideoConfig(const std::vector<Video_NS::VideoConfig_S> &vstV
         {
             vStreams[static_cast<std::size_t>(i)].fps = 25;
         }
+        m_unVideoMaxFrameBytes[i] = unMaxFrameBytes;
+        m_unVideoQueueMaxBytes[i] = unMaxFrameBytes * 2U > RTSP_VIDEO_QUEUE_MAX_BYTES ? unMaxFrameBytes * 2U : RTSP_VIDEO_QUEUE_MAX_BYTES;
+        videoQueueBytes = m_unVideoQueueMaxBytes[i] > videoQueueBytes ? m_unVideoQueueMaxBytes[i] : videoQueueBytes;
     }
 
-    const ipc_rtsp::Result result = m_pImpl->server->UpdateStreamConfig(vStreams);
+    const ipc_rtsp::Result result = m_pImpl->server->UpdateStreamConfig(vStreams, MakeBackpressure(videoQueueBytes));
     if (!result.ok())
     {
         dlog_error("RTSP更新码流配置失败 status:%s", ipc_rtsp::StatusToString(result.code));
         return ERR;
     }
     m_pImpl->streams = vStreams;
-    dlog_info("RTSP更新视频配置完成 流级连接上限:%d 服务级总额:%d", RTSP_STREAM_MAX_CLIENT, RTSP_GLOBAL_MAX_CLIENT);
+    dlog_info("RTSP更新视频配置完成 主码流单帧上限:%zu 子码流单帧上限:%zu 视频队列上限:%zu 帧数:%zu 流级连接上限:%d 服务级总额:%d",
+              vStreams[RTSP_CHN_MAIN].max_frame_bytes,
+              vStreams[RTSP_CHN_SUB].max_frame_bytes,
+              videoQueueBytes,
+              RTSP_VIDEO_QUEUE_DEPTH,
+              RTSP_STREAM_MAX_CLIENT,
+              RTSP_GLOBAL_MAX_CLIENT);
     return OK;
 }
 
@@ -471,6 +512,12 @@ int CRtspServer::setAudioConfig(const Audio_NS::AudioConfig_S &stAudioConfig)
 }
 
 int CRtspServer::updateNetworkConfig(const Network::Info_S &stInfo)
+{
+    std::lock_guard<std::mutex> lock(m_mutexCtrl);
+    return updateNetworkConfigLocked(stInfo);
+}
+
+int CRtspServer::updateNetworkConfigLocked(const Network::Info_S &stInfo)
 {
     m_stNetInfo = stInfo;
     m_strAdvertisedIp = stInfo.stIp.ipv4Ip;
@@ -522,6 +569,19 @@ char *CRtspServer::getRtspUrl(int nChn, bool bAuth)
     if (nChn < 0 || nChn >= RTSP_CHN_MAX)
     {
         return nullptr;
+    }
+
+    std::lock_guard<std::mutex> lock(m_mutexCtrl);
+
+    /* IP自愈：缓存IP无效时重查网络，修复启动早于DHCP就绪导致地址缺IP的问题 */
+    if (m_strAdvertisedIp.empty() || m_strAdvertisedIp == "0.0.0.0")
+    {
+        Network::Info_S stNetInfo;
+        CNetworkManage::instance()->get_system_networkInfo(stNetInfo);
+        if (!stNetInfo.stIp.ipv4Ip.empty() && stNetInfo.stIp.ipv4Ip != "0.0.0.0")
+        {
+            (void) updateNetworkConfigLocked(stNetInfo);
+        }
     }
 
     const auto it = m_rtspUrlMap.find(nChn);
@@ -630,24 +690,44 @@ int CRtspServer::update_userInfo(std::string strUser, std::string strPwd, bool b
 
 int CRtspServer::updateRtspDigestAlgorithm()
 {
-    /* 与旧实现一致：从安全配置读取摘要算法；读不到时保持 MD5。 */
-    System::SecurityCert_S stSecurityCert;
-    (void) Convert::read_file(SECURITY_CERT_CONFIG_FILE, stSecurityCert);
-
-    const int nAlgorithm = static_cast<int>(stSecurityCert.enRtspDigestAlgorithm);
-    if (nAlgorithm != m_nRtspDigestAlgorithm)
+    System::SecurityCert_S config;
+    if (Convert::read_file(SECURITY_CERT_CONFIG_FILE, config) != OK)
     {
-        m_nRtspDigestAlgorithm = nAlgorithm;
-        dlog_debug("rtsp 摘要算法设置 %d", m_nRtspDigestAlgorithm);
+        // 首次启动可创建默认值；损坏或不可读的既有配置不能回退到 MD5。
+        if (::access(SECURITY_CERT_CONFIG_FILE, F_OK) == 0 || errno != ENOENT ||
+            Convert::write_file(SECURITY_CERT_CONFIG_FILE, config) != OK)
+            return ERR;
     }
-
-    if (m_pImpl != nullptr && m_pImpl->server != nullptr)
+    ipc_rtsp::AuthMode mode;
+    switch (config.enRtspAuth)
     {
-        /* v1 库只实现 MD5；传 SHA256 时库内会降级并告警。 */
-        const ipc_rtsp::DigestAlgorithm enAlgorithm = (m_nRtspDigestAlgorithm == 1) ? ipc_rtsp::DigestAlgorithm::Sha256
-                                                                                    : ipc_rtsp::DigestAlgorithm::Md5;
-        (void) m_pImpl->server->UpdateDigestAlgorithm(enAlgorithm);
+    case System::AuthMethod::DIGEST:
+        mode = ipc_rtsp::AuthMode::Digest;
+        break;
+    case System::AuthMethod::DIGEST_BASIC:
+        mode = ipc_rtsp::AuthMode::DigestBasic;
+        break;
+    default:
+        return ERR_PARAM;
     }
+    ipc_rtsp::DigestAlgorithm algorithm;
+    switch (config.enRtspDigestAlgorithm)
+    {
+    case System::DigestAlgorithm::MD5:
+        algorithm = ipc_rtsp::DigestAlgorithm::Md5;
+        break;
+    case System::DigestAlgorithm::SHA256:
+        algorithm = ipc_rtsp::DigestAlgorithm::Sha256;
+        break;
+    case System::DigestAlgorithm::MD5_SHA256:
+        algorithm = ipc_rtsp::DigestAlgorithm::Md5Sha256;
+        break;
+    default:
+        return ERR_PARAM;
+    }
+    // 两个字段一起保存，沿用调用方 reboot() 后生效的约定。
+    m_pImpl->auth_mode = mode;
+    m_pImpl->auth_algorithm = algorithm;
     return OK;
 }
 

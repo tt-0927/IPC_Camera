@@ -11,6 +11,7 @@
 
 #include "event_linkage_action_async.h"
 #include "event_linkage_action_direct.h"
+#include "event_gat1400_reporter.h"
 #include "event_linkage_dict.h"
 #include "event_linkage_dispatcher.h"
 #include "event_linkage_resolver.h"
@@ -193,6 +194,8 @@ bool CEventLinkage::handleEvent(const EventTriggerContext_S &stInputContext)
     /* 同步执行日志写入和TVSDK通知，这两类动作需要立刻完成 */
     m_directAction->write_log(stEventState.stEventInfo, stContext.bEventEnded);
     EventLinkageDict::push_tvsdk_event_alarm(stContext);
+    /* GAT1400 上报复用同一份事件上下文，内部异步入队不阻塞联动线程 */
+    EventLinkageDict::push_gat1400_event_alarm(stContext);
 
     /* 解析本次事件最终应该触发的联动，再交给调度器拆分执行 */
     ResolvedLinkagePlan_S stPlan;

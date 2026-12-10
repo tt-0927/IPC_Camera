@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-06-22 17:41:46
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-13 14:31:03
+ * @LastEditTime : 2026-11-16 13:54:59
  * @Description  : 网络配置任务
  */
 
@@ -242,7 +242,7 @@ bool build_ble_connection_info(std::string &strResult)
         return false;
     }
 
-    const std::string bluetoothName = std::string(MQTT_MODEL) + "-" + serial;
+    const std::string bluetoothName = bleProvisioningName(MQTT_MODEL, serial);
     cJSON_AddNumberToObject(response, "Version", BLE_PROVISIONING_PROTOCOL_VERSION);
     cJSON_AddStringToObject(response, "Model", MQTT_MODEL);
     cJSON_AddStringToObject(response, "SerialNumber", serial.c_str());
@@ -427,7 +427,7 @@ void Task::Network::GetBleConnectionInfo::handle()
 #endif
 }
 
-#if CAP_GARBAGE_STATION_PLATFORM
+
 /* 检查Mac地址是否符合规范 */
 void Task::Network::GetCheckMacValid::handle()
 {
@@ -443,52 +443,7 @@ void Task::Network::GetCheckMacValid::handle()
 
     result(Convert::to_string(stRetInfo), nRet);
 }
-#else
 
-/* 检查Mac地址是否符合规范 */
-void Task::Network::GetCheckMacValid::handle()
-{
-    ::Network::Info_S stInfo;
-    CNetworkManage::instance()->get_system_networkInfo(stInfo);
-
-    ::Network::CheckMacValid_S stRetInfo;
-
-    CBurnMacUdpServer::instance()->getMacValid(stRetInfo.bMacValid);
-
-    std::vector<std::string> vecMac;
-    std::string strMac = stInfo.stIp.physicalAddress;
-    std::string strDelimiter = ":";
-    size_t start = 0;
-    size_t end = strMac.find(strDelimiter);
-
-    while (end != std::string::npos) {
-        vecMac.push_back(strMac.substr(start, end - start));
-        start = end + strDelimiter.length();
-        end = strMac.find(strDelimiter, start);
-    }
-
-    vecMac.push_back(strMac.substr(start));
-
-    /* 判断mac地址是否有效 */
-    if(vecMac.size() > 3)
-    {
-        if(vecMac[0].compare("30") == 0 && 
-            ((vecMac[1].compare("3a") == 0 &&
-                vecMac[2].compare("ba") == 0) ||
-            (vecMac[1].compare("3A") == 0 &&
-                vecMac[2].compare("BA") == 0) 
-            ))
-        {
-            stRetInfo.bMacValid = true;
-        }
-    }
-    dlog_info("获取MAC烧录状态：网卡[%s] Mac:[%s] 状态:[%d]", 
-            stInfo.stIp.netName.c_str(), stInfo.stIp.physicalAddress.c_str(), 
-            stRetInfo.bMacValid);
-
-    result(Convert::to_string(stRetInfo));
-}
-#endif
 void Task::Network::GetNetworkInfo::handle()
 {
     ::Network::Info_S stInfo;
@@ -563,6 +518,16 @@ void Task::Network::SetNetworkInfo::handle()
     // }
 
 exit:
+    if (nRet >= 0)
+    {
+        /* 操作日志-远程配置 TCP/IP */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_TCPIP;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 void Task::Network::GetDdnsInfo::handle()
@@ -627,6 +592,17 @@ void Task::Network::SetPortInfo::handle()
 
     Convert::write_file(PORT_CONFIG_FILE, stPortConfig);
 
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置端口 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_PORT;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+
     result(nRet);
 }
 void Task::Network::GetPortMapInfo::handle()
@@ -641,6 +617,16 @@ void Task::Network::SetPortMapInfo::handle()
     ::Network::PortMapConfig_S stPortMapConfig;
     Convert::to_struct(m_taskData, stPortMapConfig);
     nRet = CUpnpManage::instance()->set_port_map(stPortMapConfig);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置端口映射 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_PORT_MAP;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 void Task::Network::GetLogServerInfo::handle()
@@ -671,7 +657,7 @@ void Task::Network::SetSnmpInfo::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_CONFIG_SNMP;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_SNMP;
     stLogInfo.host =  CWebServer::instance()->get_userclient_ip();
     LogHandler::instance()->write(stLogInfo);
 
@@ -694,7 +680,7 @@ void Task::Network::SetEamilInfo::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_CONFIG_EMAIL;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_EMAIL;
     stLogInfo.host =  CWebServer::instance()->get_userclient_ip();
     LogHandler::instance()->write(stLogInfo);
 
@@ -713,7 +699,7 @@ void Task::Network::SetGb28181Info::handle()
     Log::Info_S stLogInfo;
     stLogInfo.nType = Log::OPERATION;
     stLogInfo.user = m_user;
-    stLogInfo.nAction = Log::LOCAL_CONFIG_SIP_SERVER;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_SIP_SERVER;
     stLogInfo.host =  CWebServer::instance()->get_userclient_ip();
     LogHandler::instance()->write(stLogInfo);
 
@@ -777,6 +763,16 @@ void Task::Network::InstallTrustCert::handle()
 {
     ::Network::CertFileInfo_S stCertFileInfo;
     int nRet = CCaManage::instance()->dealUploadCaCert();
+    if (nRet == OK)
+    {
+        /* 操作日志-远程导入 CA 证书 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_IMPORT_CA_CERT;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -786,7 +782,17 @@ void Task::Network::DeleteTrustCert::handle()
     ::Network::CertFileInfo_S stCertFileInfo;
     Convert::to_struct(m_taskData, stCertFileInfo);
     int nRet = CCaManage::instance()->deleteTrustceCert(stCertFileInfo);
-    result(nRet);   
+    if (nRet == OK)
+    {
+        /* 操作日志-远程删除 CA 证书 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_DEL_CA_CERT;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 下载CA证书 */
@@ -810,6 +816,16 @@ void Task::Network::InstallDeviceCert::handle()
    ::Network::CertFileInfo_S stCertFileInfo;
     Convert::to_struct(m_taskData, stCertFileInfo);
     int nRet = CCaManage::instance()->installDeviceCert(stCertFileInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程导入客户端证书 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_IMPORT_CLIENT_CERT;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -819,7 +835,17 @@ void Task::Network::DeleteDeviceCert::handle()
      ::Network::CertFileInfo_S stCertFileInfo;
     Convert::to_struct(m_taskData, stCertFileInfo);
     int nRet = CCaManage::instance()->deleteDeviceCert(stCertFileInfo);
-    result(nRet);   
+    if (nRet == OK)
+    {
+        /* 操作日志-远程删除客户端证书 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_DEL_CLIENT_CERT;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 下载设备证书 */
@@ -867,6 +893,15 @@ void Task::Network::ConfigHttpsInfo::handle()
     ::Network::HttpsConfigInfo_S stHttpsConfigInfo;
     Convert::to_struct(m_taskData, stHttpsConfigInfo);
 
+    /* 操作日志-远程配置 HTTPS（记录用户发起，配置结果经异步回调返回） */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_HTTPS;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
+
     /* 是否开启rtsp */
     if (stHttpsConfigInfo.bEnRtsp && !CRtspServer::instance()->isInit())
     {
@@ -895,17 +930,67 @@ void Task::Network::GetAuthMethod::handle()
 /* 设置认证方式 */
 void Task::Network::SetAuthMethod::handle()
 {
-    ::System::SecurityCert_S stSecurityCert;
-    Convert::to_struct(m_taskData, stSecurityCert);
-    int nRet = Convert::write_file(SECURITY_CERT_CONFIG_FILE, stSecurityCert);
-    if (!nRet) {
-        nRet = CRtspServer::instance()->updateRtspDigestAlgorithm();
-        if (!nRet) {
-            CRtspServer::instance()->reboot();
+    ::System::SecurityCert_S previous;
+    if (Convert::read_file(SECURITY_CERT_CONFIG_FILE, previous) != OK)
+    {
+        result(ERR);
+        return;
+    }
+    // 缺省字段保留原值，单改 RTSP 不应重置 Web 的认证设置。
+    ::System::SecurityCert_S config = previous;
+    Json::Object *root = Json::init(m_taskData);
+    if (root == nullptr || !cJSON_IsObject(root))
+    {
+        Json::deinit(root);
+        result(ERR_PARAM);
+        return;
+    }
+    // cJSON 的整数读取会把字符串或小数转为 0，必须在枚举转换前拒绝。
+    for (const char *key : { "RtspAuth", "RtspDigestAlgorithm" })
+    {
+        Json::Object *value = Json::get(root, key);
+        if (value != nullptr && (!cJSON_IsNumber(value) || value->valuedouble != value->valueint))
+        {
+            Json::deinit(root);
+            result(ERR_PARAM);
+            return;
         }
     }
-
-    result(nRet);  
+    Convert::deal(root, config, true);
+    Json::deinit(root);
+    if ((config.enRtspAuth != ::System::AuthMethod::DIGEST && config.enRtspAuth != ::System::AuthMethod::DIGEST_BASIC) ||
+        (config.enRtspDigestAlgorithm != ::System::DigestAlgorithm::MD5 &&
+         config.enRtspDigestAlgorithm != ::System::DigestAlgorithm::SHA256 &&
+         config.enRtspDigestAlgorithm != ::System::DigestAlgorithm::MD5_SHA256))
+    {
+        result(ERR_PARAM);
+        return;
+    }
+    int ret = Convert::write_file(SECURITY_CERT_CONFIG_FILE, config);
+    if (ret != OK)
+    {
+        result(ret);
+        return;
+    }
+    ret = CRtspServer::instance()->updateRtspDigestAlgorithm();
+    if (ret == OK)
+        ret = CRtspServer::instance()->reboot();
+    if (ret != OK)
+    {
+        // 应用失败时恢复原文件与服务，仍向调用方报告本次失败。
+        if (Convert::write_file(SECURITY_CERT_CONFIG_FILE, previous) != OK || CRtspServer::instance()->updateRtspDigestAlgorithm() != OK ||
+            CRtspServer::instance()->reboot() != OK)
+            dlog_error("RTSP认证设置失败，原配置恢复也失败，请检查配置文件和服务状态");
+        result(ret);
+        return;
+    }
+    Log::Info_S info;
+    info.nType = Log::OPERATION;
+    info.user = m_user;
+    info.nAction = Log::REMOTE_CONFIG_AUTH_METHOD;
+    info.host = m_strUserIp;
+    LogHandler::instance()->write(info);
+    result(OK);
 }
 
 /* 获取onvif */
@@ -923,7 +1008,17 @@ void Task::Network::SetOnvifConfigInfo::handle()
     Convert::to_struct(m_taskData, stOnvifInfo);
     COnvifServer::instance()->set_config(stOnvifInfo);
     int nRet = Convert::write_file(ONVIF_CONFIG_FILE, stOnvifInfo);
-    result(nRet);  
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置集成协议（网页"集成协议"页调 AC_SET_ONVIF_INFO） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_INTEGRATION_PROTO;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 
 /* 获取QOS */
@@ -940,8 +1035,18 @@ void Task::Network::SetQosInfo::handle()
     ::Network::QosConfigInfo_S stQosInfo;
     Convert::to_struct(m_taskData, stQosInfo);
     nRet = CQosManage::instance()->set_qos_config(stQosInfo);
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置 QoS */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_QOS;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
 
-    result(nRet);  
+    result(nRet);
 }
 /* 获取BONJOUR */
 void Task::Network::GetBonjourInfo::handle()
@@ -1019,7 +1124,7 @@ exit:
         cleanup_failed_gm_cert_upload(strPath);
     }
     std::set<::Network::GmCertFileInfo_S> astInfo;
-    CGmCertConfigure::instance()->get_configure(astInfo);
+    CGmCertManage::instance()->get_cert_info_list(astInfo);
     result(Convert::to_string(astInfo), nRet);
 }
 
@@ -1053,7 +1158,7 @@ exit:
         cleanup_failed_gm_cert_upload(strPath);
     }
     std::set<::Network::GmCertFileInfo_S> astInfo;
-    CGmCertConfigure::instance()->get_configure(astInfo);
+    CGmCertManage::instance()->get_cert_info_list(astInfo);
     result(Convert::to_string(astInfo), nRet);
 }
 
@@ -1106,7 +1211,7 @@ exit:
         cleanup_failed_gm_cert_upload(strPath);
     }
     std::set<::Network::GmCertFileInfo_S> astInfo;
-    CGmCertConfigure::instance()->get_configure(astInfo);
+    CGmCertManage::instance()->get_cert_info_list(astInfo);
     result(Convert::to_string(astInfo), nRet);
 }
 
@@ -1156,7 +1261,7 @@ exit:
 void Task::Network::GmGetCertInfo::handle()
 {
     std::set<::Network::GmCertFileInfo_S> astInfo;
-    CGmCertConfigure::instance()->get_configure(astInfo);
+    CGmCertManage::instance()->get_cert_info_list(astInfo);
     result(Convert::to_string(astInfo));
 }
 
@@ -1214,7 +1319,7 @@ void Task::Network::GmDeleteCertFile::handle()
 
 exit:
     std::set<::Network::GmCertFileInfo_S> astInfo;
-    CGmCertConfigure::instance()->get_configure(astInfo);
+    CGmCertManage::instance()->get_cert_info_list(astInfo);
     result(Convert::to_string(astInfo), nRet);
 }
 #endif
@@ -1228,6 +1333,15 @@ void Task::Network::SetNetworkService::handle()
     {
         Convert::write_file(NETSERVICE_CONFIG_FILE, stInfo);
     }
+
+    /* 操作日志-远程配置网络服务 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_CONFIG_NET_SERVICE;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
+
     result(0);
 }
 
@@ -1309,11 +1423,61 @@ void Task::Network::ScanWifiSta::handle()
             continue;
         cJSON_AddStringToObject(item, "ssid", filtered[i].ssid.c_str());
         cJSON_AddStringToObject(item, "security", filtered[i].security_type.c_str());
+
+        /*
+         * security 继续保留旧值，避免已发布的 App 解析失败；mode/pairwise
+         * 是设备根据原始 scan flags 给出的连接建议。WPA/WPA2 Personal
+         * 一律建议 AUTO，App 不应把混合模式热点错误收窄成 RSN+CCMP。
+         */
+        cJSON_AddStringToObject(item, "mode",
+                                filtered[i].recommended_mode.c_str());
+        cJSON_AddStringToObject(item, "pairwise",
+                                filtered[i].recommended_pairwise.c_str());
+        cJSON_AddBoolToObject(item, "mixed", filtered[i].mixed_security);
         cJSON_AddItemToArray(list, item);
     }
     cJSON_AddNumberToObject(root, "count", static_cast<double>(count));
     cJSON_AddBoolToObject(root, "truncated", filtered.size() > count);
     cJSON_AddItemToObject(root, "list", list);
+
+    char *json = cJSON_PrintUnformatted(root);
+    if (!json)
+    {
+        cJSON_Delete(root);
+        result(-1);
+        return;
+    }
+    result(json);
+    cJSON_free(json);
+    cJSON_Delete(root);
+}
+
+void Task::Network::GetBleWifiCurrentInfo::handle()
+{
+    WifiCurrentInfo info;
+    if (!CWifiManager::instance()->getCurrentWifiInfo(info))
+    {
+        dlog_warn("BLE获取当前WiFi信息失败：wpa_supplicant状态不可用");
+        result(-1);
+        return;
+    }
+
+    cJSON *root = cJSON_CreateObject();
+    if (!root)
+    {
+        result(-1);
+        return;
+    }
+    cJSON_AddBoolToObject(root, "connected", info.connected);
+    cJSON_AddBoolToObject(root, "network_available", info.network_available);
+    cJSON_AddStringToObject(root, "ssid", info.ssid.c_str());
+    cJSON_AddStringToObject(root, "bssid", info.bssid.c_str());
+    cJSON_AddStringToObject(root, "security", info.security.c_str());
+    cJSON_AddNumberToObject(root, "frequency", info.frequency);
+    cJSON_AddStringToObject(root, "ip_address", info.ip_address.c_str());
+    cJSON_AddStringToObject(root, "subnet_mask", info.subnet_mask.c_str());
+    cJSON_AddStringToObject(root, "gateway", info.gateway.c_str());
+    cJSON_AddStringToObject(root, "dns", info.dns.c_str());
 
     char *json = cJSON_PrintUnformatted(root);
     if (!json)
@@ -1459,6 +1623,22 @@ void Task::Network::ConnectWifiSta::handle()
 #endif
     ::Network::WifiStaConncet_S stInfo;
     Convert::to_struct(m_taskData, stInfo);
+
+#if CAP_BLUETOOTH
+    if (owner == ::Network::WIFI_PROVISIONING_BLE &&
+        stInfo.mode == ::Network::WifiSecurityMode::WPA_PERSONAL)
+    {
+        /*
+         * 兼容旧 App：旧扫描响应只返回 WPA2，App 往往固定回传 CCMP，
+         * 会导致 WPA/WPA2、CCMP/TKIP 混合热点无法完成协商。BLE Personal
+         * 配网由设备统一交给 wpa_supplicant 自动协商；网页等原接口不变。
+         */
+        if (stInfo.pairwise != "AUTO")
+            dlog_info("BLE WiFi配网忽略固定pairwise[%s]，改用自动协商",
+                      stInfo.pairwise.c_str());
+        stInfo.pairwise = "AUTO";
+    }
+#endif
     
     ::Network::WifiConnectResult res  = CWifiManager::instance()-> connectToWifi(stInfo);
     result(Convert::to_string(res));
@@ -1634,6 +1814,13 @@ void Task::Network::Set4GInfo::handle()
     nRet = FourGManager::instance()-> setConfig(stInfo);
     if(nRet == 0)
     {
+        /* 操作日志-远程配置无线拨号 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_SET_DIAL_PARAM;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
         result(0);
     }
     else
@@ -1788,7 +1975,7 @@ void Task::Network::ConnPlatform::handle()
 {
     ::Network::Platform_Info_t stInfo;
     CPlatformManager::LoginResponse out_response;
-    
+
     Convert::to_struct(m_taskData, stInfo);
     CPlatformManager *pPlatformManager = CPlatformManager::instance();
    
@@ -2037,6 +2224,17 @@ void Task::Network::SetGat1400Info::handle()
     /* 设置的参数写入配置文件 */
     Convert::write_file(GAT1400_CONFIG_FILE, stInfo);
 
-    result(GAT1400::CGAT1400::instance()->init());
+    int nRet = GAT1400::CGAT1400::instance()->init();
+    if (nRet == OK)
+    {
+        /* 操作日志-远程配置智能平台（网页"智能平台"页调 AC_SET_GAT1400_INFO） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_PLATFORM;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+    result(nRet);
 }
 #endif

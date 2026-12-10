@@ -153,6 +153,7 @@ int CFirePersonDetector::process(const InData_S &stInData, std::vector<DetectedT
         stResult.fY2         = static_cast<float>(stBox.stBoxs.nY2);
         stResult.fConfidence = stBox.fConfidence;
         stResult.nLabel      = stBox.nLabel;
+        stResult.nObjectType = (stBox.nLabel == FIRE_PERSON_CLASS_PERSON) ? OBJECT_TYPE_PEOPLE : OBJECT_TYPE_UNKNOWN; /* 仅行人映射为人 */
         vecResults.push_back(stResult);
     }
     restoreCoords(vecResults, fScale, nPadX, nPadY, stInData.inMat.cols, stInData.inMat.rows);

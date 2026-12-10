@@ -89,10 +89,10 @@ extern "C" {
  ****************************************************************************/
  /* linear mode */
 #define SC533HAI_AGAIN_MIN    1024
-#define SC533HAI_AGAIN_MAX    85801
+#define SC533HAI_AGAIN_MAX    65801
 
 #define SC533HAI_DGAIN_MIN    1024
-#define SC533HAI_DGAIN_MAX    16128
+#define SC533HAI_DGAIN_MAX    1024
 
 #define INT_TIME_ACCURACY_LINEAR  1
 #define INT_TIME_ACCURACY_WDR     2

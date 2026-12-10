@@ -63,7 +63,8 @@ void GopCache::Configure(const GopCacheConfig &config, std::size_t stream_max_fr
     effective.max_frames = std::min(effective.max_frames, kMaxFramesHard);
 
     const bool config_changed = effective.max_bytes != config_.max_bytes || effective.max_frames != config_.max_frames ||
-                                effective.max_duration_ms != config_.max_duration_ms;
+                                effective.max_duration_ms != config_.max_duration_ms ||
+                                effective.max_replay_age_ms != config_.max_replay_age_ms;
     stream_max_frame_bytes_ = stream_max_frame_bytes;
 
     if (config_changed)
@@ -100,6 +101,7 @@ CacheUpdate GopCache::StartGop(const PendingFrame &pending, const CodecConfigSna
     gop->begin_sequence = pending.sequence;
     gop->end_sequence = pending.sequence;
     gop->bytes = pending.bytes;
+    gop->created_monotonic_us = NowMonotonicUs();
     gop->first_monotonic_us = pending.meta.pts_us;
     gop->last_monotonic_us = pending.meta.pts_us;
     gop->codec_config = codec_config;
@@ -194,8 +196,7 @@ void GopCache::OnAudioFrame(AudioPendingFrame &pending)
         return;
     }
 
-    /* 无真实 PTS 的音频与视频同口径：入队时刻的单调钟。live 发送与
-     * 回放从此共享同一条时间轴，发送侧不得再各自现取时钟。 */
+    /* 内部直接调用的缺省处理；生产路径已在邮箱入队前补好 PTS。 */
     if (!pending.has_pts)
     {
         pending.pts_us = NowMonotonicUs();
@@ -237,6 +238,11 @@ bool GopCache::SnapshotForReader(GopSnapshot *out) const
     }
     *out = GopSnapshot{};
     if (!enabled() || !current_)
+    {
+        return false;
+    }
+    if (config_.max_replay_age_ms != 0 &&
+        NowMonotonicUs() - current_->created_monotonic_us > static_cast<std::int64_t>(config_.max_replay_age_ms) * 1000)
     {
         return false;
     }

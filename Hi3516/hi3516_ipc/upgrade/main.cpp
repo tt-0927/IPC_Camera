@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-10-13 10:52:02
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-08-07 17:50:36
+ * @LastEditTime : 2026-11-20 16:28:00
  * @Description  : 升级包升级进程
  */
 
@@ -16,7 +16,6 @@
 #include "path_define.h"
 #include "upgrade_communicate.h"
 #include "upgrade_logic.h"
-#include "manifest_manage.h"
 #include "upgrade_define.h"
 #include "data_manage.h"
 #include "dlog.h"
@@ -80,7 +79,7 @@ int main(int argc, char *argv[])
 
     dlog_trace("启动升级程序");
 
-    /* 初始化进程时区运行时，收到 SIGHUP 后重新加载时区配置 */
+    /* 初始化进程时区：启动时加载一次，运行中由控制通道消息触发重载 */
     TimezoneRuntime_NS::init_timezone_runtime("upgrade");
 
     /* 初始化升级程序 */
@@ -89,27 +88,22 @@ int main(int argc, char *argv[])
     /* 清理上次升级中断残留的升级包（开机时刻无并发上传，清理安全） */
     upgrade_logic_cleanup_upload_leftover();
 
-    /* 网页目录对账：升级成功重启后即清理旧 html（不在清单中的一律删，
-       opt 软链豁免；板上无清单时跳过）。每次开机幂等执行 */
-    manifest_reconcile_web_directory(PATH_INSTALL_ROOT, MANIFEST_DIR_REL);
-
-
     /* 创建通讯 */
     UpgradeServer::instance()->init();
-    
+
     std::chrono::seconds sleepDuration(100);
-    
+
     /* 主循环 */
-    while(!g_bExit.load())
-	{
+    while (!g_bExit.load())
+    {
         // log_trace("升级程序运行中......");
         std::this_thread::sleep_for(sleepDuration);
-	}
+    }
 
     dlog_trace("升级程序退出");
 
-    /* 去初始化日志 */ 
+    /* 去初始化日志 */
     uninitLog();
-    
+
     return 0;
 }

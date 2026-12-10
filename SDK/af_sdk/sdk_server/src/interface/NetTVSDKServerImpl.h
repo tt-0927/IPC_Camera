@@ -113,10 +113,16 @@ private:
     std::unique_ptr<CServerModule> m_pServerModule;
     std::unique_ptr<CSessionModule> m_pSessionModule;
     std::unique_ptr<CRouteModule> m_pRouteModule;
+    /* BU_SJCL 裁剪：unique_ptr 成员与类型定义必须同生同灭——
+       否则析构函数展开时 CAlarmModule 不完整，触发 sizeof 静态断言失败 */
+#ifndef BU_SJCL_EXCLUDE
     std::unique_ptr<CAlarmModule> m_pAlarmModule;
+#endif
 
-    // 设备发现
+    // 设备发现（BG6_ZHSJ 群级裁剪时同类处理）
+#ifndef BG6_ZHSJ_EXCLUDE
     std::unique_ptr<CDiscoveryResponder> m_pDiscoveryResponder;
+#endif
     NET_CB_GetDiscoveryDeviceInfo m_cbDiscoveryDeviceInfo{nullptr};
     NET_CB_SetNetwork m_cbSetNetwork{nullptr};
 };

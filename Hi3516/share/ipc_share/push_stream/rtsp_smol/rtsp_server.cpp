@@ -15,6 +15,8 @@
 #include "rtsp_server.h"
 
 #include <chrono>
+#include <cerrno>
+#include <unistd.h>
 #include <cstdio>
 #include <utility>
 
@@ -31,6 +33,8 @@
 /** 封装实现体：只保存在头文件里前向声明的库对象。 */
 struct CRtspServer::Impl
 {
+    ipc_rtsp::AuthMode auth_mode = ipc_rtsp::AuthMode::Digest;
+    ipc_rtsp::DigestAlgorithm auth_algorithm = ipc_rtsp::DigestAlgorithm::Md5;
     /* 服务实例 */
     std::unique_ptr<ipc_rtsp::Server> server;
     /* 每码流配置（用于按码率更新上限） */
@@ -191,6 +195,12 @@ IpcRet_E CRtspServer::init()
         return ERR_PARAM;
     }
 
+    if (updateRtspDigestAlgorithm() != OK)
+    {
+        dlog_error("RTSP认证配置读取失败或值非法，服务未启动");
+        return ERR_PARAM;
+    }
+
     /* 网络信息：用于对外展示地址与 SDP 的 c= 行。 */
     CNetworkManage::instance()->get_system_networkInfo(m_stNetInfo);
     m_strAdvertisedIp = m_stNetInfo.stIp.ipv4Ip;
@@ -207,7 +217,8 @@ IpcRet_E CRtspServer::init()
 
     if (m_bAuthentication)
     {
-        stServerConfig.auth.mode = ipc_rtsp::AuthMode::Digest;
+        stServerConfig.auth.mode = m_pImpl->auth_mode;
+        stServerConfig.auth.algorithm = m_pImpl->auth_algorithm;
         stServerConfig.auth.user = m_strUser;
         stServerConfig.auth.password = m_strPwd;
     }
@@ -472,6 +483,12 @@ int CRtspServer::setAudioConfig(const Audio_NS::AudioConfig_S &stAudioConfig)
 
 int CRtspServer::updateNetworkConfig(const Network::Info_S &stInfo)
 {
+    std::lock_guard<std::mutex> lock(m_mutexCtrl);
+    return updateNetworkConfigLocked(stInfo);
+}
+
+int CRtspServer::updateNetworkConfigLocked(const Network::Info_S &stInfo)
+{
     m_stNetInfo = stInfo;
     m_strAdvertisedIp = stInfo.stIp.ipv4Ip;
 
@@ -522,6 +539,19 @@ char *CRtspServer::getRtspUrl(int nChn, bool bAuth)
     if (nChn < 0 || nChn >= RTSP_CHN_MAX)
     {
         return nullptr;
+    }
+
+    std::lock_guard<std::mutex> lock(m_mutexCtrl);
+
+    /* IP自愈：缓存IP无效时重查网络，修复启动早于DHCP就绪导致地址缺IP的问题 */
+    if (m_strAdvertisedIp.empty() || m_strAdvertisedIp == "0.0.0.0")
+    {
+        Network::Info_S stNetInfo;
+        CNetworkManage::instance()->get_system_networkInfo(stNetInfo);
+        if (!stNetInfo.stIp.ipv4Ip.empty() && stNetInfo.stIp.ipv4Ip != "0.0.0.0")
+        {
+            (void) updateNetworkConfigLocked(stNetInfo);
+        }
     }
 
     const auto it = m_rtspUrlMap.find(nChn);
@@ -619,8 +649,10 @@ int CRtspServer::update_userInfo(std::string strUser, std::string strPwd, bool b
     /*
      * bReboot 是 live555 后端遗留的兼容参数。smolrtsp 的凭据由鉴权控制面热更新，
      * 服务运行时无需关闭监听器；未运行时缓存值会在下次 init() 写入 ServerConfig。
+     * 凭据实际变化时，库会同步断开所有已用旧凭据认证成功的连接（NIST SP 800-63B
+     * 会话失效要求），在线拉流的客户端需带新密码重连。
      */
-    dlog_info("RTSP用户凭据已更新：%s（服务不重启）；兼容参数bReboot=%d已忽略",
+    dlog_info("RTSP用户凭据已更新：%s；凭据变化时旧密码已连接的客户端会被立即断开（服务不重启）；兼容参数bReboot=%d已忽略",
               bServerRunning ? "已热生效" : "服务未启动，缓存待下次启动生效",
               bReboot ? 1 : 0);
     return OK;
@@ -628,24 +660,44 @@ int CRtspServer::update_userInfo(std::string strUser, std::string strPwd, bool b
 
 int CRtspServer::updateRtspDigestAlgorithm()
 {
-    /* 与旧实现一致：从安全配置读取摘要算法；读不到时保持 MD5。 */
-    System::SecurityCert_S stSecurityCert;
-    (void) Convert::read_file(SECURITY_CERT_CONFIG_FILE, stSecurityCert);
-
-    const int nAlgorithm = static_cast<int>(stSecurityCert.enRtspDigestAlgorithm);
-    if (nAlgorithm != m_nRtspDigestAlgorithm)
+    System::SecurityCert_S config;
+    if (Convert::read_file(SECURITY_CERT_CONFIG_FILE, config) != OK)
     {
-        m_nRtspDigestAlgorithm = nAlgorithm;
-        dlog_debug("rtsp 摘要算法设置 %d", m_nRtspDigestAlgorithm);
+        // 首次启动可创建默认值；损坏或不可读的既有配置不能回退到 MD5。
+        if (::access(SECURITY_CERT_CONFIG_FILE, F_OK) == 0 || errno != ENOENT ||
+            Convert::write_file(SECURITY_CERT_CONFIG_FILE, config) != OK)
+            return ERR;
     }
-
-    if (m_pImpl != nullptr && m_pImpl->server != nullptr)
+    ipc_rtsp::AuthMode mode;
+    switch (config.enRtspAuth)
     {
-        /* v1 库只实现 MD5；传 SHA256 时库内会降级并告警。 */
-        const ipc_rtsp::DigestAlgorithm enAlgorithm = (m_nRtspDigestAlgorithm == 1) ? ipc_rtsp::DigestAlgorithm::Sha256
-                                                                                    : ipc_rtsp::DigestAlgorithm::Md5;
-        (void) m_pImpl->server->UpdateDigestAlgorithm(enAlgorithm);
+    case System::AuthMethod::DIGEST:
+        mode = ipc_rtsp::AuthMode::Digest;
+        break;
+    case System::AuthMethod::DIGEST_BASIC:
+        mode = ipc_rtsp::AuthMode::DigestBasic;
+        break;
+    default:
+        return ERR_PARAM;
     }
+    ipc_rtsp::DigestAlgorithm algorithm;
+    switch (config.enRtspDigestAlgorithm)
+    {
+    case System::DigestAlgorithm::MD5:
+        algorithm = ipc_rtsp::DigestAlgorithm::Md5;
+        break;
+    case System::DigestAlgorithm::SHA256:
+        algorithm = ipc_rtsp::DigestAlgorithm::Sha256;
+        break;
+    case System::DigestAlgorithm::MD5_SHA256:
+        algorithm = ipc_rtsp::DigestAlgorithm::Md5Sha256;
+        break;
+    default:
+        return ERR_PARAM;
+    }
+    // 两个字段一起保存，沿用调用方 reboot() 后生效的约定。
+    m_pImpl->auth_mode = mode;
+    m_pImpl->auth_algorithm = algorithm;
     return OK;
 }
 

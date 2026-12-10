@@ -7,8 +7,50 @@
 #include "face_attribute_model.hpp"
 
 #include <vector>
+#include <unistd.h>
 #include "Attribute.hpp"
 #include "dlog.h"
+
+/* 年龄标签名称（标签 1~4） */
+static const char *AGE_LABEL_NAME[] = {"未知", "小孩", "青年", "中年", "老年"};
+
+/* 表情标签名称（标签 8~14） */
+static const char *EMOTION_LABEL_NAME[] = {"中性", "愤怒", "快乐", "悲伤", "惊讶", "恐惧", "厌恶"};
+
+/* 年龄标签转名称 */
+static const char *ageLabelToString(int nLabel)
+{
+    if (nLabel < 1 || nLabel > 4)
+    {
+        return "未知";
+    }
+    return AGE_LABEL_NAME[nLabel];
+}
+
+/* 表情标签转名称 */
+static const char *emotionLabelToString(int nLabel)
+{
+    if (nLabel < 8 || nLabel > 14)
+    {
+        return "未知";
+    }
+    return EMOTION_LABEL_NAME[nLabel - 8];
+}
+
+/* 当系统中存在 /printAlgoResults 文件时打印分析结果 */
+static void printDetectResults(const FaceAttributeTarget_S &stResult)
+{
+    if (access("/printAlgoResults", F_OK))
+    {
+        return;
+    }
+
+    dlog_info("FACE_ATTRIBUTE: 性别=%s 年龄=%s(%d) 眼镜=%d 胡子=%d 口罩=%d 表情=%s(%d)",
+              stResult.bIsMale ? "男" : "女",
+              ageLabelToString(stResult.nAgeLabel), stResult.nAgeLabel,
+              stResult.bIsGlasses ? 1 : 0, stResult.bIsBeard ? 1 : 0, stResult.bIsMask ? 1 : 0,
+              emotionLabelToString(stResult.nEmotionLabel), stResult.nEmotionLabel);
+}
 
 CFaceAttributeModel::CFaceAttributeModel(const std::string &strJsonConfigPath)
     : m_strJsonConfigPath(strJsonConfigPath)
@@ -124,5 +166,7 @@ int CFaceAttributeModel::process(const InData_S &stInData, FaceAttributeTarget_S
             break;
         }
     }
+
+    printDetectResults(stResult);
     return 0;
 }

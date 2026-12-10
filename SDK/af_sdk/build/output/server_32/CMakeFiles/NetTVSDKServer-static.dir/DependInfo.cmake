@@ -82,6 +82,7 @@ set(CMAKE_C_TARGET_INCLUDE_PATH
   "/home/qinjt/workdir/sdk/af_sdk/build/environment/third-party/openssl/include"
   )
 set(CMAKE_DEPENDS_CHECK_CXX
+  "/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp" "/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o"
   "/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp" "/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o"
   "/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp" "/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o"
   "/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp" "/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o"

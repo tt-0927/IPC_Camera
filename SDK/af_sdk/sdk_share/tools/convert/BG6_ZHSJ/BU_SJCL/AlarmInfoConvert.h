@@ -37,7 +37,86 @@ namespace SDKConvert
     void deal(Json::Object* pRootJson, NET_AlarmExceptionInfo_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_AlarmStatisticsTarget_S& stInfo, bool bOutStruct);
     void deal(Json::Object* pRootJson, NET_AlarmStatisticsInfo_S& stInfo, bool bOutStruct);
+    /**
+     * @brief 多区域触发告警的区域明细转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 区域明细结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmRegionItem_S& stInfo, bool bOutStruct);
 
+    /**
+     * @brief 多区域触发告警报文（0x303B 明火离人 / 0x303E 排队拥堵）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmRegionTriggerInfo_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 智慧零售场景单个目标明细（类别、置信度、识别框）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 目标明细结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmRetailTarget_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 智慧零售场景单个区域明细（区域 id、区域坐标、文字类目）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 区域明细结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmRetailRegion_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 人员计数告警报文（0x3047）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmPeopleCountingInfo_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 区域停留识别告警报文（0x3048）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmRegionStayInfo_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 货架摆放识别告警报文（0x3049）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmShelfPlacementInfo_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 客流热力统计告警报文（0x3045）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmFlowHeatInfo_S& stInfo, bool bOutStruct);
+
+    /**
+     * @brief 吧台卫生情况检查告警报文（0x3046）转 JSON
+     * @param [in,out] pRootJson 目标 JSON 对象
+     * @param [in,out] stInfo 报文结构体
+     * @param [in] bOutStruct true=JSON 转结构体，false=结构体转 JSON
+     * @return 无
+     */
+    void deal(Json::Object* pRootJson, NET_AlarmBarCounterInfo_S& stInfo, bool bOutStruct);
     /**
      * @brief 课堂 AI 分析统计报文（0x6200 累计计数）转 JSON
      * @param [in,out] pRootJson 目标 JSON 对象

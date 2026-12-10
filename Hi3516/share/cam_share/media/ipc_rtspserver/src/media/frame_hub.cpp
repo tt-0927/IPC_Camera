@@ -255,17 +255,17 @@ void FrameHub::OnVideoFrame(const SharedVideoFrame &frame, const VideoFrameMeta 
     const std::uint32_t generation_before = codec_config_.Generation();
     if (info.has_parameter_set && frame.data != nullptr)
     {
-        (void) detail::ForEachNal(config_.codec,
-                                  frame.data.get(),
-                                  frame.size,
-                                  [&](const NalRange &nal)
-                                  {
-                                      if (IsParameterSet(nal.type))
-                                      {
-                                          codec_config_.Update(nal.type, nal.data, nal.size);
-                                      }
-                                      return true;
-                                  });
+        (void) detail::ForEachFrameNal(config_.codec,
+                                       frame,
+                                       info,
+                                       [&](const NalRange &nal)
+                                       {
+                                           if (IsParameterSet(nal.type))
+                                           {
+                                               codec_config_.Update(nal.type, nal.data, nal.size);
+                                           }
+                                           return true;
+                                       });
         parameter_set_updates_.fetch_add(1, std::memory_order_relaxed);
     }
     if (codec_config_.Generation() != generation_before)
@@ -286,10 +286,11 @@ void FrameHub::OnVideoFrame(const SharedVideoFrame &frame, const VideoFrameMeta 
     pending.info = info;
     pending.bytes = frame.size;
     pending.sequence = next_sequence_++;
-    /* 无真实 PTS 时统一用单调钟作为时间轴（估 GOP 时长与 RTP 时间戳兜底同源）。 */
+    /* 内部直接调用的缺省处理；生产路径已在邮箱入队前补好 PTS。 */
     if (!pending.meta.has_pts)
     {
         pending.meta.pts_us = NowMonotonicUs();
+        pending.meta.has_pts = true;
     }
 
     /* GOP cache 写入在扇出之前：cache 的 epoch 会随本帧滚动/失效，

@@ -27,6 +27,9 @@ namespace Task
         TaskSubClass(GetIntercomAndBroadcastStatus);
 #endif
         TaskSubClass(DeviceControl);
+        TaskSubClass(ManualSnapshot);
+        TaskSubClass(ManualRecordStart);
+        TaskSubClass(ManualRecordStop);
     } // namespace Preview
 
 } // namespace Task

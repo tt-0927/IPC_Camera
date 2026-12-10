@@ -519,7 +519,7 @@ int CIspControl::get_exposure_attr(ExposureAttr_S &stExpAttr) const
     return nRet;
 }
 
-int CIspControl::set_exposure_attr(const ExposureAttr_S &stExpAttr)
+int CIspControl::set_exposure_attr(const ExposureAttr_S &stExpAttr, bool bUseWhiteLightTable)
 {
     XCamReturn nRet =  XCAM_RETURN_NO_ERROR;
     #if 0
@@ -573,8 +573,13 @@ int CIspControl::set_exposure_attr(const ExposureAttr_S &stExpAttr)
         idx = 2;
     }
 
-    /*只更新 dynSetpoint 曲线*/
+    /* 只更新 dynSetpoint 曲线；白光表由平台适配器按运行场景选择。 */
+#if defined(DEVICE_TV_3882H) && 0
+    linExpAttr.dynSetpoint = bUseWhiteLightTable ? AE_DYN_SETPOINT_LIGHT_TABLE[idx] : AE_DYN_SETPOINT_TABLE[idx];
+#else
+    static_cast<void>(bUseWhiteLightTable);
     linExpAttr.dynSetpoint = AE_DYN_SETPOINT_TABLE[idx];
+#endif
 
     /*下发设置*/
     nRet = rk_aiq_user_api2_ae_setLinExpAttr(g_aiq_ctx, linExpAttr);

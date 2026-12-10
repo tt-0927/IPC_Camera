@@ -2,7 +2,7 @@
     "version": "v1.0.1",
     "model": "Yolov8n",
     "notes": "老鼠检测",
-    "model_path": "/opt/cam/model/Mouse_v1_yolov8n_640_v1_rv1126b.rknn",
+    "model_path": "/opt/cam/model/Mouse_v1_yolov8n_640_v1.2_rv1126b.rknn",
     "pre_process": {
         "size": [
             640,

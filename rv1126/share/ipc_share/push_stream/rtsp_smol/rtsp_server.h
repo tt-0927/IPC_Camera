@@ -78,8 +78,8 @@ constexpr std::uint32_t RTSP_APP_CLIENT_SOFT_BACKLOG_MS = 1500U;
 /* 客户端输出积压硬限（毫秒）：断开持续漏水但仍有发送进展的客户端。 */
 constexpr std::uint32_t RTSP_APP_CLIENT_HARD_BACKLOG_MS = 3000U;
 
-#if defined(DEVICE_TV_3882TI) || defined(DEVICE_TV_3881T)
-/* 高内存型号：更宽的内存护栏与队列深度。 */
+#if defined(DEVICE_TV_3882TI) || defined(DEVICE_TV_3881T) || defined(DEVICE_TV_3882H)
+/* 高内存型号：更宽的内存护栏与队列深度。护栏还须放得下 video_define.h 里 4K 档的单帧上限（rtsp_server.cpp 有编译期断言）。 */
 constexpr std::size_t RTSP_APP_CLIENT_OUTPUT_GUARD_BYTES = 6U * 1024U * 1024U;
 constexpr std::size_t RTSP_VIDEO_QUEUE_DEPTH = 32U;
 constexpr std::size_t RTSP_AUDIO_QUEUE_DEPTH = 16U;
@@ -91,7 +91,7 @@ constexpr std::size_t RTSP_APP_CLIENT_OUTPUT_GUARD_BYTES = 4U * 1024U * 1024U;
 /* memory: 普通设备保持6帧上限，避免用队列换取延迟时放大常驻内存。 */
 constexpr std::size_t RTSP_VIDEO_QUEUE_DEPTH = 6U;
 constexpr std::size_t RTSP_AUDIO_QUEUE_DEPTH = 6U;
-/* memory: 每路视频最多缓存1MiB，避免单个异常I帧突破板端内存预算。 */
+/* memory: 每客户端视频待发队列的字节基线；实际预算取 max(本值, 2×单帧上限)，单帧上限见 calcStreamMaxFrameBytes()。 */
 constexpr std::size_t RTSP_VIDEO_QUEUE_MAX_BYTES = 1U * 1024U * 1024U;
 constexpr std::size_t RTSP_AUDIO_QUEUE_MAX_BYTES = 64U * 1024U;
 #endif
@@ -289,7 +289,7 @@ public:
     int update_userInfo(std::string strUser, std::string strPwd, bool bReboot);
 
     /**
-     * @brief   : 更新rtsp摘要算法
+     * @brief   : 读取并校验 RTSP 认证方式和摘要算法，reboot 后生效
      * @return   {int} 0：成功 非0：失败
      */
     int updateRtspDigestAlgorithm();
@@ -310,6 +310,9 @@ private:
      */
     IpcRet_E buildStreamConfigs(std::vector<ipc_rtsp::StreamConfig> &vStreams, ipc_rtsp::ServerConfig &stServerConfig);
 
+    /* updateNetworkConfig 的持锁实现（调用方需已持有 m_mutexCtrl） */
+    int updateNetworkConfigLocked(const Network::Info_S &stInfo);
+
     /* 是否初始化 */
     std::atomic<bool> m_bInitFlag{ false };
     /* RTSP端口 */
@@ -319,8 +322,6 @@ private:
     /* 用户名/密码 */
     std::string m_strUser = USER_DEFAULT_NAME;
     std::string m_strPwd = USER_DEFAULT_PASSWD;
-    /* RTSP摘要算法 */
-    int m_nRtspDigestAlgorithm = 0;
     /* 媒体 DSCP */
     int m_nMediaDscp = 0;
     /* 视频配置 */

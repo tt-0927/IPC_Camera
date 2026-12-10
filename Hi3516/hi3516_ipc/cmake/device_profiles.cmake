@@ -123,6 +123,11 @@
 #   使用: hi3516_ipc/main_app/ai_app/common/common.cmake
 # - CAP_AI_FACE_COMPARE: 启用人脸比对能力
 #   使用: hi3516_ipc/main_app/ai_app/algorithm_mode/algorithm/face_detect/internal/processors/feature/face_feature_processor.cpp
+# - CAP_AI_FACE_ATTRIBUTE: 人脸属性识别能力（由 IPC_CAP_AI_FACE_ATTRIBUTE 转换），
+#   =1 时抓拍 best 帧人脸缩放 192x192 送 FaceAttribute 模型推理并打印结果。
+#   两级门控：仅在统一检测层总开关（CAP_UNIFIED_DETECTION=1）开启时编译。
+#   使用: hi3516_ipc/main_app/ai_app/algorithm_mode/detection/face_detect/attribute/,
+#         share/ai_share/AiModules/Inference/Hisilicon/Classification/Attribute
 # - CAP_IO_EXTERNAL_DDR_00S=1            #外置DDR适配io
 #   使用: /hi3516_ipc/hi3516_ipc/main_app/stream_media/audio/ao/stream_ao.h
 # - CAP_RTMP_PUSH: RTMP 推流能力（独立于平台接入，允许有平台接入但无 RTMP）
@@ -134,6 +139,12 @@
 #   使用: share/ipc_share/push_stream/rtsp/rtsp_server.h
 # - IPC_CAP_RTMP_PUSH: CMake 变量版 RTMP 推流能力
 #   使用: share/ipc_share/push_stream/push_stream.cmake
+# - IPC_CAP_GAT1400: CMake 变量版 GAT1400 接入协议能力
+#   使用: share/ipc_share/protocols/gat1400/gat1400.cmake
+# - IPC_CAP_LOCAL_STORAGE: CMake 变量版本地 SD 存储能力（0=裁剪 SD 卡管理/本地录制/抓拍落盘链路）
+#   使用: share/ipc_share/ipc_share.cmake,
+#         share/ipc_share/control/business/business.cmake,
+#         share/ipc_share/public_app/daemon/CMakeLists.txt
 
 set(DEVICE_PROFILE_KEYS
     TV_3852T
@@ -143,6 +154,7 @@ set(DEVICE_PROFILE_KEYS
     TV_3852TL4G
     TV_3852TLW
     TV_3852HZT
+    TV_3852B
 )
 
 set(DEVICE_PROFILE_TV_3852T_DEVICE_TYPE "TV-3852T")
@@ -184,21 +196,24 @@ set(DEVICE_PROFILE_TV_3852T_DEFINES
     CAP_AI_USE_SIMPLE_JSON=1             # AI 使用 simple Json 头（CVInferenceHISI.hpp）
     CAP_GPIO_IR_CUT_JSON=1               # gpio控制ir_cut方式（gpio_ctrl.cpp）
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=0                      # RTMP 推流能力
 )
 set(DEVICE_PROFILE_TV_3852T_CMAKE_VARS
+    IPC_CAP_GAT1400=1                        # GAT1400 接入协议能力（share 仓 gat1400.cmake 门控）
     IPC_CAP_RECORD_NEEDS_CAM_SHARE_INCLUDE=0 # record 额外 include（ipc.cmake / record/CMakeLists.txt）
     IPC_CAP_RECORD_LINK_FDK_AAC=0            # record 链接 fdk-aac（ipc.cmake / record/CMakeLists.txt）
     IPC_CAP_EXHIBITION_OSD_PANEL=0           # 展会版AI左上角汇总面板能力
     IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=1            # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0            # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 set(DEVICE_PROFILE_TV_3852H_DEVICE_TYPE "TV-3852H")
@@ -241,20 +256,23 @@ set(DEVICE_PROFILE_TV_3852H_DEFINES
     CAP_AI_USE_SIMPLE_JSON=1
     CAP_GPIO_IR_CUT_JSON=0
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=0                      # RTMP 推流能力
 )
 set(DEVICE_PROFILE_TV_3852H_CMAKE_VARS
+    IPC_CAP_GAT1400=1                        # GAT1400 接入协议能力（share 仓 gat1400.cmake 门控）
     IPC_CAP_RECORD_NEEDS_CAM_SHARE_INCLUDE=0
     IPC_CAP_RECORD_LINK_FDK_AAC=0
     IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=1            # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0            # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 # ========== 智能垃圾站系列型号 ==========
@@ -300,14 +318,14 @@ set(DEVICE_PROFILE_TV_3852TL_DEFINES
     CAP_AI_FACE_COMPARE=1                # 人脸比对检测能力
     CAP_AI_USE_SIMPLE_JSON=1
     CAP_GPIO_IR_CUT_JSON=1
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_NETWORK_4G=0                     # 4G网络（预留）
     CAP_NETWORK_WIFI=0                   # WIFI网络（预留）
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
     CAP_GARBAGE_STATION_PLATFORM=1       # 垃圾站平台接入能力
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_IO_EXTERNAL_DDR_00S=0            #外置DDR适配io
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=0                      # RTMP 推流能力（TL 型号不需要 RTMP）
@@ -319,9 +337,11 @@ set(DEVICE_PROFILE_TV_3852TL_CMAKE_VARS
     IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=0             # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0             # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 set(DEVICE_PROFILE_TV_3852HL_DEVICE_TYPE "TV-3852HL")
@@ -368,6 +388,8 @@ set(DEVICE_PROFILE_TV_3852HL_DEFINES
     CAP_NETWORK_WIFI=0                   # WIFI网络（预留）
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
     CAP_GARBAGE_STATION_PLATFORM=1       # 垃圾站平台接入能力
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_IO_EXTERNAL_DDR_00S=0            #外置DDR适配io
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=0                      # RTMP 推流能力（HL 型号不需要 RTMP）
@@ -378,15 +400,18 @@ set(DEVICE_PROFILE_TV_3852HL_CMAKE_VARS
     IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=0             # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0             # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 set(DEVICE_PROFILE_TV_3852TL4G_DEVICE_TYPE "TV-3852TL4G")
 # TV-3852TL4G 设备能力画像（智能垃圾站筒型海螺型4G）
 # - 继承 852T 基线
 # - 差异点：开启垃圾检测能力，4G网络能力宏预留
+# - 差异点：统一检测层切新链路（IPC_CAP_UNIFIED_DETECTION=1），开启人脸属性识别
 set(DEVICE_PROFILE_TV_3852TL4G_DEFINES
     DEVICE_TV_3852TL4G
     CAP_ALARM_IO=0
@@ -428,8 +453,8 @@ set(DEVICE_PROFILE_TV_3852TL4G_DEFINES
     CAP_NETWORK_WIFI=0                   # WIFI网络（预留）
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
     CAP_GARBAGE_STATION_PLATFORM=1       # 垃圾站平台接入能力
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_IO_EXTERNAL_DDR_00S=1            #外置DDR适配io
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=1                      # RTMP 推流能力
@@ -442,9 +467,11 @@ set(DEVICE_PROFILE_TV_3852TL4G_CMAKE_VARS
     IPC_CAP_RTMP_PUSH=1                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=0            # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0            # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 set(DEVICE_PROFILE_TV_3852TLW_DEVICE_TYPE "TV-3852TLW")
@@ -492,8 +519,8 @@ set(DEVICE_PROFILE_TV_3852TLW_DEFINES
     CAP_NETWORK_WIFI=1                   # WIFI网络（预留）
     CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
     CAP_GARBAGE_STATION_PLATFORM=1       # 垃圾站平台接入能力
-    CAP_NETWORK_TELNET_SERVICE=0         # telnet 服务能力；发布版本不启动 telnetd
-    CAP_NETWORK_FTP_SERVICE=0            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
     CAP_IO_EXTERNAL_DDR_00S=1            #外置DDR适配io
     CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
     CAP_RTMP_PUSH=1                      # RTMP 推流能力
@@ -506,9 +533,11 @@ set(DEVICE_PROFILE_TV_3852TLW_CMAKE_VARS
     IPC_CAP_RTMP_PUSH=1                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=0            # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0            # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
 
 # 展厅特殊版本
@@ -565,15 +594,85 @@ set(DEVICE_PROFILE_TV_3852HZT_CMAKE_VARS
     IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
     IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=1        # 人流统计新框架迁移管线（0=Legacy，1=New）
     IPC_CAP_UNIFIED_DETECTION=1             # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_FACE_ATTRIBUTE=0             # 人脸属性识别（抓拍best帧属性推理；仅统一检测新链路，1=开启）
     IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=1      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
     IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=1     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
     IPC_CAP_UNIFIED_EVENT_PIPELINE=1         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=1                  # 本地 SD 存储能力（SD 卡管理/本地录制/抓拍落盘）
 )
+
+
+set(DEVICE_PROFILE_TV_3852B_DEVICE_TYPE "TV-3852B")
+# TV-3852B 设备能力画像（3516CV610 基线）
+set(DEVICE_PROFILE_TV_3852B_DEFINES
+    DEVICE_TV_3852B
+    CAP_ALARM_IO=1                       # 报警IO能力（event_task.cpp / event_alarm.cpp / share_define.h）
+    CAP_AUDIO_INPUT_LINEIN=1             # LineIn 输入能力（stream_audio.cpp）
+    CAP_AUDIO_OUTPUT_LINEOUT=1           # LineOut 输出能力（stream_audio.cpp）
+    CAP_AUDIO_FMT_AAC=1                  # AAC 编码能力（av_configure.cpp）
+    CAP_AUDIO_FMT_G711U=1                # G.711ulaw 编码能力（av_configure.cpp）
+    CAP_AUDIO_FMT_G711A=1                # G.711alaw 编码能力（av_configure.cpp）
+    CAP_AUDIO_FMT_PCM=1                  # PCM 编码能力（av_configure.cpp）
+    CAP_AUDIO_FMT_G726=0                 # G.726 编码能力（av_configure.cpp）
+    CAP_MOTION_REGION_GRID=1             # 移动侦测网格能力（alarm_define.h）
+    CAP_VIDEO_MAX_2_5K=1                 # 视频最大分辨率 2.5K（video_config_compat.h）
+    CAP_VIDEO_MAX_4K=0                   # 视频最大分辨率 4K（video_config_compat.h）
+    CAP_SMART_EVENT_PERF_LIMIT=1         # 智能事件性能限制（system_task.cpp）
+    CAP_ISP_IR_SWITCH=1                  # ISP 红外切换（isp_manage.cpp）
+    CAP_GPIO_LAYOUT_3852_SERIES=1         # 3852 系列 GPIO 布局（gpio_ctrl.h）
+    CAP_GPIO_LAYOUT_RV1126=0             # RV1126 系列 GPIO 布局（gpio_ctrl.h）
+    CAP_LIGHT_WHITE_ONLY=0               # 仅白光灯能力（peripheral_profile_builder.cpp）
+    CAP_PWM_NEED_POLARITY=0              # PWM 极性配置（pwm_utils.cpp）
+    CAP_EVENT_AUDIO_PLAYBACK_V2=0        # 事件音频播放 V2（event_linkage.cpp）
+    CAP_AUDIO_PLAYBACK_SLEEP_HALF=1      # 音频播放 half-sleep（event_linkage.cpp）
+    CAP_SYSTEM_REBOOT_MUTE=0             # 系统重启静音处理（system_manage.cpp / event_resource.cpp）
+    CAP_STORAGE_MMCBLK1=0                # 存储 mmcblk1 路径逻辑（storage_manage.cpp）
+    CAP_PROCESS_USE_PS_GREP=0            # 进程探测 ps|grep（process_manager.cpp）
+    CAP_PROCESS_KILL_CROND_BEFORE_STREAM=0  # 拉流前处理 crond（process_manager.cpp）
+    CAP_DAEMON_LOG_BY_SIZE=1             # 守护进程按大小滚动日志（daemon/main.cpp）
+    CAP_PROCESS_LOG_SWITCH=0             # 进程日志级别切换（0=开发模式/TRACE，1=发布模式/WARN）
+    CAP_RECORD_NEEDS_CAM_SHARE_INCLUDE=0 # record 额外 include（ipc.cmake / record/CMakeLists.txt）
+    CAP_RECORD_LINK_FDK_AAC=0            # record 链接 fdk-aac（ipc.cmake / record/CMakeLists.txt）
+    CAP_AI_GARBAGE_DETECT=0              # 垃圾暴露/垃圾满溢检测能力（garbage_detect.hpp / algo_stream_deal.cpp / event_define.h）
+    CAP_AI_PEOPLE_STATISTICS=0           # 人流统计/人员密度公共协议与配置能力
+    CAP_AI_PEOPLE_DENSITY_LEGACY=0       # 旧版人员密度，人头模型实现
+    CAP_AI_PEOPLE_DENSITY_V2=0           # 新版人员密度，HVF 人形模型实现
+    CAP_EXHIBITION_OSD_PANEL=0           # 展会版AI左上角汇总面板能力
+    CAP_AI_USE_SIMPLE_JSON=1             # AI 使用 simple Json 头（CVInferenceHISI.hpp）
+    CAP_GPIO_IR_CUT_JSON=1               # gpio控制ir_cut方式（gpio_ctrl.cpp）
+    CAP_RECORD_USE_MAIN_STREAM=0         # 录制使用主码流
+    CAP_NETWORK_TELNET_SERVICE=1         # telnet 服务能力；发布版本不启动 telnetd
+    CAP_NETWORK_FTP_SERVICE=1            # ftp 服务能力；发布版本不启动 uftpd
+    CAP_RTSP_HIGH_CONCURRENCY=0          # RTSP 高并发能力（普通 Hi3516）
+    CAP_RTMP_PUSH=0                      # RTMP 推流能力
+)
+set(DEVICE_PROFILE_TV_3852B_CMAKE_VARS
+    IPC_CAP_RECORD_NEEDS_CAM_SHARE_INCLUDE=0 # record 额外 include（ipc.cmake / record/CMakeLists.txt）
+    IPC_CAP_RECORD_LINK_FDK_AAC=0            # record 链接 fdk-aac（ipc.cmake / record/CMakeLists.txt）
+    IPC_CAP_EXHIBITION_OSD_PANEL=0           # 展会版AI左上角汇总面板能力
+    IPC_CAP_RTMP_PUSH=0                      # RTMP 推流能力
+    IPC_CAP_AI_PEOPLE_FLOW_PIPELINE=0        # 人流统计新框架迁移管线（0=Legacy，1=New）
+    IPC_CAP_UNIFIED_DETECTION=0            # 统一检测层新链路总开关（0=Legacy 全走旧链路，1=MD/OD/FACE 一并切新链路）
+    IPC_CAP_AI_EXHIBITION_PEOPLE_FLOW=0      # 展馆人流统计自研模型（0=HVF，1=展馆YOLO）
+    IPC_CAP_AI_PEOPLE_DENSITY_PIPELINE=0     # 人员密度新框架迁移（0=HVF V2，1=展馆YOLO head）
+    IPC_CAP_UNIFIED_EVENT_PIPELINE=0         # 全局事件链路（新事件结构）总开关（0=Legacy，1=New）
+    IPC_CAP_LOCAL_STORAGE=0                  # 防爆摄像机无SD卡相关功能
+)
+
 
 # 画像能力宏校验并下发编译定义（IPC_CAP_* -> CAP_*）。
 # 供 apply_device_profile 末尾调用：此时画像变量已 set 到调用者作用域（macro 无独立作用域）。
 # 新增画像能力宏时在此追加校验与下发，ipc.cmake 不再需要同步修改。
 macro(validate_and_export_caps)
+    # GAT1400 接入协议能力（share 仓 gat1400.cmake 门控读取）
+    # 未显式声明的型号默认关闭
+    if(NOT DEFINED IPC_CAP_GAT1400)
+        set(IPC_CAP_GAT1400 0)
+    endif()
+    if(NOT IPC_CAP_GAT1400 EQUAL 0 AND NOT IPC_CAP_GAT1400 EQUAL 1)
+        message(FATAL_ERROR "IPC_CAP_GAT1400 取值非法: ${IPC_CAP_GAT1400}，只允许 0/1")
+    endif()
+
     # 蓝牙/GATT 配网能力
     # 唯一配置入口是 DEVICE_PROFILE_*_CMAKE_VARS 中的 IPC_CAP_BLUETOOTH。
     # 未显式声明的型号默认关闭；缓存值同时供固件打包脚本读取。
@@ -613,6 +712,21 @@ macro(validate_and_export_caps)
         message(FATAL_ERROR "IPC_CAP_UNIFIED_DETECTION 取值非法: ${IPC_CAP_UNIFIED_DETECTION}，只允许 0/1")
     endif()
     add_compile_definitions(CAP_UNIFIED_DETECTION=${IPC_CAP_UNIFIED_DETECTION})
+
+    # 人脸属性识别（抓拍 best 帧属性推理）
+    # 语义：=0 不编译属性处理器与 Attribute 模块（零符号开销）；=1 抓拍 best 帧送
+    # FaceAttribute 模型推理并打印结果。两级门控：属性处理器仅在统一检测层
+    # 总开关开启（IPC_CAP_UNIFIED_DETECTION=1）时编译。
+    if(NOT DEFINED IPC_CAP_AI_FACE_ATTRIBUTE)
+        message(FATAL_ERROR "IPC_CAP_AI_FACE_ATTRIBUTE 未在设备画像 DEVICE_PROFILE_*_CMAKE_VARS 中定义，请检查 device_profiles.cmake")
+    endif()
+    if(NOT IPC_CAP_AI_FACE_ATTRIBUTE EQUAL 0 AND NOT IPC_CAP_AI_FACE_ATTRIBUTE EQUAL 1)
+        message(FATAL_ERROR "IPC_CAP_AI_FACE_ATTRIBUTE 取值非法: ${IPC_CAP_AI_FACE_ATTRIBUTE}，只允许 0/1")
+    endif()
+    if(IPC_CAP_AI_FACE_ATTRIBUTE EQUAL 1 AND NOT IPC_CAP_UNIFIED_DETECTION EQUAL 1)
+        message(FATAL_ERROR "IPC_CAP_AI_FACE_ATTRIBUTE=1 要求 IPC_CAP_UNIFIED_DETECTION=1，请检查设备画像配置")
+    endif()
+    add_compile_definitions(CAP_AI_FACE_ATTRIBUTE=${IPC_CAP_AI_FACE_ATTRIBUTE})
 
     # 展馆人流统计自研模型
     # 语义：=0 人流统计走 HVF（现状）；=1 展馆 YOLO 模型接入统一检测层并编译关闭 HVF 人流统计

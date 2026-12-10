@@ -48,17 +48,30 @@ set(CMAKE_SHARED_LINKER_FLAGS_INIT "-fno-use-linker-plugin")
 message(STATUS "Fullhan toolchain root = ${FULLHAN_TOOLCHAIN_ROOT}")
 message(STATUS "Fullhan toolchain prefix = ${_fullhan_prefix}")
 
-# openssl 静态库：优先使用 fullhan 专用目录，缺失时回退到 arm32 通用目录。
-# 注意：静态库必须与工具链 ABI（glibc/uclibc、浮点 ABI）一致，否则链接或运行会失败。
-set(_fullhan_ssl_dir "${CMAKE_CURRENT_LIST_DIR}/third-party/fullhan/openssl/lib")
-if(NOT EXISTS "${_fullhan_ssl_dir}/libssl.a")
-    set(_fullhan_ssl_dir "${CMAKE_CURRENT_LIST_DIR}/third-party/openssl/lib")
+# openssl 链接方式：ON 动态链接（libssl.so/libcrypto.so），OFF 静态链接（libssl.a/libcrypto.a）。
+# 动态方式要求目标机（或交付包）自带 libssl.so.3、libcrypto.so.3 以及它们依赖的 libatomic.so.1；
+# 静态方式要求 .a 与工具链 ABI（glibc/uclibc、浮点 ABI）一致，否则链接或运行会失败。
+# 临时回退静态：cmake -DFULLHAN_OPENSSL_SHARED=OFF ...
+set(FULLHAN_OPENSSL_SHARED ON CACHE BOOL "fullhan 平台 openssl 采用动态链接")
+
+if(FULLHAN_OPENSSL_SHARED)
+    set(_fullhan_ssl_mode "shared")
+    set(_fullhan_ssl_dir "${CMAKE_CURRENT_LIST_DIR}/third-party/fullhan/openssl/lib")
+    set(LIB_SSL "${_fullhan_ssl_dir}/libssl.so")
+    set(LIB_CRYPTO "${_fullhan_ssl_dir}/libcrypto.so")
+else()
+    # 静态库优先使用 fullhan 专用目录，缺失时回退到 arm32 通用目录。
+    set(_fullhan_ssl_mode "static")
+    set(_fullhan_ssl_dir "${CMAKE_CURRENT_LIST_DIR}/third-party/fullhan/openssl/lib")
+    if(NOT EXISTS "${_fullhan_ssl_dir}/libssl.a")
+        set(_fullhan_ssl_dir "${CMAKE_CURRENT_LIST_DIR}/third-party/openssl/lib")
+    endif()
+    set(LIB_SSL "${_fullhan_ssl_dir}/libssl.a")
+    set(LIB_CRYPTO "${_fullhan_ssl_dir}/libcrypto.a")
 endif()
 
-set(LIB_SSL "${_fullhan_ssl_dir}/libssl.a")
-set(LIB_CRYPTO "${_fullhan_ssl_dir}/libcrypto.a")
 if(NOT EXISTS "${LIB_SSL}" OR NOT EXISTS "${LIB_CRYPTO}")
-    message(FATAL_ERROR "Fullhan openssl 静态库不存在：${_fullhan_ssl_dir}")
+    message(FATAL_ERROR "Fullhan openssl ${_fullhan_ssl_mode} 库不存在：${_fullhan_ssl_dir}")
 endif()
 
 set(INCLUDE_SSL "${CMAKE_CURRENT_LIST_DIR}/third-party/fullhan/openssl/include")
@@ -66,5 +79,6 @@ if(NOT IS_DIRECTORY "${INCLUDE_SSL}")
     set(INCLUDE_SSL "${CMAKE_CURRENT_LIST_DIR}/third-party/openssl/include")
 endif()
 
+message(STATUS "Fullhan openssl mode = ${_fullhan_ssl_mode}")
 message(STATUS "Fullhan openssl lib dir = ${_fullhan_ssl_dir}")
 message(STATUS "Fullhan openssl include dir = ${INCLUDE_SSL}")

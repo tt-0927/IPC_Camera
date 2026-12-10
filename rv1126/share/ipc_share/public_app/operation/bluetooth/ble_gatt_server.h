@@ -5,6 +5,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <set>
 #include <string>
@@ -64,6 +66,20 @@ private:
 
     /** BLE 后台线程入口：创建 GLib上下文，初始化失败时循环重试并运行主循环。 */
     void threadMain();
+    /** 4G款串口蓝牙线程：初始化AT模块，然后以透明传输方式收发同一套协议帧。 */
+    void atUartThreadMain();
+    /** 打开并设置115200/8N1串口，配置模块角色、UUID、广播和透明传输。 */
+    bool initializeAtUart();
+    /** 关闭AT串口并清理当前协议会话。 */
+    void cleanupAtUart();
+    /** 向AT模块发送一条CRLF命令并等待OK；response可接收命令完整响应。 */
+    bool executeAtCommand(const std::string &command, std::string *response = NULL,
+                          unsigned int timeoutMs = 1000);
+    /** 在透明传输模式下按模块MTU安全分片写出一条完整协议响应。 */
+    bool sendAtUartFrame(const std::vector<uint8_t> &encoded,
+                         uint16_t command, uint16_t sequence);
+    /** 配网完成后退出透明模式并通过AT+DISC断开手机，模块保持广播。 */
+    void disconnectAtUartClient();
     /** 初始化安全模块、连接 system D-Bus、导出对象并向 BlueZ 注册服务。 */
     bool initializeBluez();
     /** 注销广播和 GATT Application，清理连接状态、残包、敏感数据及 D-Bus对象。 */
@@ -86,6 +102,8 @@ private:
      CommandResult handleWifiCancel(const CommandFrame &frame);
     /** 处理0x0105，启动异步 Wi-Fi扫描并阻止扫描任务并发。 */
     CommandResult handleWifiScan(const CommandFrame &frame);
+     /** 处理0x0106，异步读取当前关联Wi-Fi及wlan0实时网络信息。 */
+     CommandResult handleWifiCurrentInfo(const CommandFrame &frame);
     /** 处理0x0201，在 Wi-Fi成功后异步投递平台连接参数。 */
     CommandResult handlePlatformConnect(const CommandFrame &frame);
     /** 处理0x0202，返回当前平台连接流程状态和描述。 */
@@ -163,6 +181,9 @@ private:
     std::atomic<bool> m_running;
     std::atomic<bool> m_stopRequested;
     std::thread m_thread;
+    int m_atUartFd;
+    std::atomic<bool> m_atCommandMode;
+    mutable std::mutex m_atUartMutex;
     GMainContext *m_context;
     GMainLoop *m_loop;
     GDBusConnection *m_connection;
@@ -198,6 +219,7 @@ private:
      bool m_provisionCommitted;
     PendingRequest m_pendingWifiRequest;
     PendingRequest m_pendingWifiScanRequest;
+    PendingRequest m_pendingWifiInfoRequest;
     PendingRequest m_pendingPlatformRequest;
     PendingRequest m_pendingPlatformStatusRequest;
     PendingRequest m_pending4GStatusRequest;

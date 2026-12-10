@@ -39,7 +39,7 @@ struct FaceTargetResult_S
  * @brief  : 人脸识别事件子检测器
  * @note   : 特化分析（属性/表情）模型自持 lazy 加载（业务上与后厨无关人员
  *           进入不同时布防，属性模型各自持有实例）；规则过滤后驱动
- *           OSD/抓拍落盘/属性推送/GAT1400/事件组图等业务输出；
+ *           OSD/抓拍落盘/属性推送/事件组图等业务输出；
  *           配置自订阅，无线程，由算法线程串行驱动
  */
 class CFaceRecognitionSubDetector : public IFaceSubDetector
@@ -107,18 +107,19 @@ private:
                                const std::vector<FaceTargetResult_S> &vstTargets,
                                const Alarm::FaceRecognition_S &stConfig);
 
-    /* 按需落盘并写数据库：抓拍联动配置要求或属性推送需要图片时执行 */
+    /* 按需落盘并写数据库：抓拍与属性链路统一受联动"上报SD卡"门控
+       （AC 属性推送不依赖存图） */
     void saveAlarmImages(const FrameContext_S &stContext,
                          const std::vector<FaceTargetResult_S> &vstTargets,
                          const Alarm::FaceRecognition_S &stConfig,
-                         const std::vector<bool> &vbPushFlags,
+                         const std::vector<bool> &vbAttributeOutput,
                          FrameCaptureResult_S &stResult);
 
-    /* 输出人脸属性分析结果（推送消息，图片路径取自保存记录） */
+    /* 输出人脸属性分析结果（AC 推送不受"上报SD卡"联动限制，
+       图片路径取自保存记录，未存图时为空） */
     void processAttributeResult(const FrameContext_S &stContext,
                                 const std::vector<FaceTargetResult_S> &vstTargets,
-                                const Alarm::FaceRecognition_S &stConfig,
-                                const std::vector<bool> &vbPushFlags,
+                                const std::vector<bool> &vbAttributeOutput,
                                 const FrameCaptureResult_S &stSaveResult);
 
 #ifdef ENABLE_TVSDK_SRC
@@ -130,13 +131,9 @@ private:
                                    const Alarm::FaceRecognition_S &stConfig);
 #endif
 
-    /* 输出 GAT1400 人脸结果 */
-    void processGat1400Result(const FrameContext_S &stContext,
-                              const std::vector<FaceTargetResult_S> &vstTargets);
-
-    /* 更新属性推送去重基线并输出各目标推送标志 */
+    /* 更新属性推送去重基线并输出各目标推送标志（新出现人脸为真，
+       属性未就绪时标志全 false、基线重建为空，无需配置开关早退） */
     void updateAttributePushFlags(const std::vector<FaceTargetResult_S> &vstTargets,
-                                  const Alarm::FaceRecognition_S &stConfig,
                                   std::vector<bool> &vbPushFlags);
 
     /* 按需裁剪单个目标 BGR 小图（不缓存，调用方自行持有） */
@@ -165,7 +162,7 @@ private:
     /* 对抓拍全景图叠加人脸抓拍信息 */
     void addCaptureOverlay(cv::Mat &stBgrImage) const;
 
-    /* 推送单个人脸目标的属性结果 */
+    /* 推送单个人脸目标的属性结果（无图时路径为空、bIsDownLoad 为 false） */
     void pushAttributeResult(const FrameContext_S &stContext,
                              const FaceTargetResult_S &stTarget,
                              const CaptureRecord_S &stPanoramaRecord,
@@ -182,8 +179,7 @@ private:
     /* 处理统一人脸识别事件，按联动选项附加全景图和同一目标的小图 */
     void processFaceRecognitionEvent(const FrameContext_S &stContext,
                                      const std::vector<FaceTargetResult_S> &vstTargets,
-                                     const Alarm::FaceRecognition_S &stConfig,
-                                     const FrameCaptureResult_S &stSaveResult);
+                                     const Alarm::FaceRecognition_S &stConfig);
 
 private:
     static constexpr int CAPTURE_INTERVAL_DEFAULT_MS = 1000; /* 抓拍节拍默认窗口，毫秒 */

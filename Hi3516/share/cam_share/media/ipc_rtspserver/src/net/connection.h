@@ -156,6 +156,12 @@ public:
         return auth_;
     }
 
+    /** 是否已通过 Digest 认证（凭据变更断开等控制面判断使用）。 */
+    bool authenticated() const
+    {
+        return auth_.authenticated;
+    }
+
     /** 请求的原始 URI（本次请求期间有效）。 */
     const std::string &request_uri() const
     {
@@ -204,6 +210,18 @@ public:
 
     /** @brief 释放全部 track（TEARDOWN / 断连）。 @return {void} */
     void TeardownTracks();
+
+    /**
+     * @brief 注销 UDP track RTCP socket 的读事件（不动 socket 本身）。
+     *
+     * @param track 目标 track 运行时
+     * @return {void}
+     * @note 生命周期契约：必须在 ::close(rtcp_fd)（即 TrackRuntime::Release()）
+     *       之前调用；EventLoop 以 fd 数值为键，先 close 后注销的话，fd 数值被
+     *       新 socket 复用后读回调会打到错误对象（悬空 this 或误刷别的连接）。
+     *       仅对 kind==Udp 且 rtcp_fd>=0 的 track 生效；其余为无害 no-op。
+     */
+    void UnregisterUdpRtcpWatch(TrackRuntime &track);
 
     /**
      * @brief PLAY：注册订阅者并请求关键帧（或从 GOP cache 快照起播）。
@@ -305,9 +323,9 @@ public:
      * @param track 目标 track（须已建立 sender）
      * @param raw_ts RTP 时间戳（与关键 AU 一致）
      * @param snapshot GOP 回放路径绑定的参数集快照；空则取 hub 当前参数集
-     * @return {void}
+     * @return 全部参数集发送成功或无参数集返回 true，失败返回 false。
      */
-    void SendParameterSets(StreamId stream, TrackRuntime &track, std::uint32_t raw_ts, const CodecConfigSnapshot *snapshot = nullptr);
+    bool SendParameterSets(StreamId stream, TrackRuntime &track, std::uint32_t raw_ts, const CodecConfigSnapshot *snapshot = nullptr);
 
 private:
     friend class Controller;
@@ -316,6 +334,8 @@ private:
     void OnWritable();
     void ProcessInput();
     void HandleInterleaved(std::uint8_t channel, const std::uint8_t *payload, std::size_t size);
+    /** UDP track 的 RTCP socket 读回调：排空并按 RFC 7826 刷新会话保活（见实现）。 */
+    void OnUdpRtcpReadable(int fd);
     void FlushOutput();
     void UpdateInterest();
     void ResetIdleTimer();
@@ -338,11 +358,17 @@ private:
      *
      * @param track 目标 track（须已建立 sender）
      * @param pending 待发送帧
-     * @return true 表示本帧已处理完（含 MJPEG 解析失败丢帧的情形）；false 的全部情形：
+     * @return true 表示本帧已处理或已保存为 UDP 待发帧（含 MJPEG 解析失败丢帧的情形）；false 的全部情形：
      *         track 无 sender、hub 缺失、帧数据为空，或 RTP 打包/发送失败（含输出
      *         护栏不足等背压原因）
      */
     bool SendOneFrame(TrackRuntime &track, const PendingFrame &pending);
+    /** 每次最多发送 16 个 UDP 视频包；短暂拥塞后由定时器继续。 */
+    void FlushUdpFrame(TrackRuntime &track);
+    /** 丢弃无法发完的帧及后续参考帧，限频请求新关键帧。 */
+    void AbortUdpFrame(TrackRuntime &track, int error);
+    /** 每连接最多一个续发定时器，保证没有新媒体到达时仍能发完当前帧。 */
+    void ScheduleUdpFlush();
 
     /** 所属服务实现（memory: 非拥有，生命周期须覆盖本连接）。 */
     ServerImpl *server_ = nullptr;
@@ -390,6 +416,7 @@ private:
     EventLoop::TimerId idle_timer_ = 0;
     /** 挂起 DESCRIBE 的超时定时器 id；0 表示无定时器。 */
     EventLoop::TimerId describe_timer_ = 0;
+    EventLoop::TimerId udp_timer_ = 0; /**< UDP 分片续发；Close/TEARDOWN 时撤销。 */
     /** 最近一次缓存的单调钟毫秒（CLOCK_MONOTONIC）。 */
     std::int64_t now_ms_ = 0;
     /** 最近活动时刻，单调钟毫秒；空闲/会话超时判定的基准。 */
@@ -419,6 +446,8 @@ private:
 
     /** 本连接是否已 PLAY 过（用于日志/统计）。 */
     bool ever_played_ = false;
+    /** UDP RTCP 保活生效日志已打过（每连接最多一条 DEBUG，防高频刷屏）。 */
+    bool udp_rtcp_keepalive_logged_ = false;
     /** 发送侧 Debug 日志预算（仅用于短时间诊断，避免刷屏）。 */
     int tx_log_budget_ = 40;
     /** TCP 发送进展跟踪（拥塞无进展超时判定用）。 */

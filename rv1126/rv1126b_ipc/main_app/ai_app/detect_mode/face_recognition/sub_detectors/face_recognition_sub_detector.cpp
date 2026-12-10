@@ -9,9 +9,11 @@
 #include "action_code.h"
 #include "algorithm_define.hpp" /* 模型配置路径宏 */
 #include "capture_database.h"
+#include "common_process.h" /* encode_mat_to_tvsdk_image */
 #include "convert_interface.h"
 #include "dlog.h"
 #include "event_configure.h"
+#include "event_linkage_types.h" /* linkage_list_contains */
 #include "storage_manage.h"
 #include "task_publish.h"
 #include "time_utils.h"
@@ -19,10 +21,6 @@
 #ifdef ENABLE_TVSDK_SRC
 #include "control_manage.h"
 #include "NetTVSDKServer.h"
-#endif
-
-#ifdef ENABLE_GAT1400_SRC
-#include "gat1400.h"
 #endif
 
 #include <algorithm>
@@ -49,35 +47,6 @@ constexpr int FACE_CLOSEUP_MAX_SIDE = 640;
 #ifdef ENABLE_TVSDK_SRC
 constexpr int FACE_CAPTURE_REGION_POINT_COUNT = 4;
 constexpr float FACE_CAPTURE_REGION_SCALE = 100.0F;
-
-/**
- * @brief 按输入颜色格式编码抓拍图片，并校验 SDK 协议允许的图片长度。
- * @param [in] stImage RGB 全景图或 BGR 目标图。
- * @param [in] nQuality JPEG 编码质量。
- * @param [in] bInputRgb 输入是否为 RGB，目标小图必须为 false。
- * @param [out] stEncodedImage 持有 JPEG 内存的图片对象。
- * @return JPEG 非空且未超限返回 true，编码失败或异常返回 false。
- */
-static bool face_recognition_encode_capture_image(const cv::Mat &stImage,
-                                                   int nQuality,
-                                                   bool bInputRgb,
-                                                   EventTvSdkImage_S &stEncodedImage)
-{
-    try
-    {
-        if (!encode_mat_to_tvsdk_image(stImage, stEncodedImage, nQuality, bInputRgb))
-        {
-            return false;
-        }
-    }
-    catch (const cv::Exception &stException)
-    {
-        dlog_warn("人脸抓拍编码异常: %s", stException.what());
-        return false;
-    }
-    return !stEncodedImage.vecJpeg.empty() &&
-           stEncodedImage.vecJpeg.size() <= static_cast<size_t>(NET_PIC_DATA_MAX_LEN);
-}
 
 /**
  * @brief 将检测目标框裁剪到全景边界，拒绝无效浮点值和退化区域。
@@ -282,21 +251,22 @@ int CFaceRecognitionSubDetector::process(const DetectContext_S &stDetectContext)
         m_vstLastAttributeTargets.clear();
     }
 
-    /* 基础目标 → 富目标（特化分析结果仅本子检测器内部流转，与基础目标同序） */
-    std::vector<FaceTargetResult_S> vstTargets;
-    vstTargets.reserve(stDetectContext.vstDetectResult.size());
-    for (const auto &stBase : stDetectContext.vstDetectResult)
-    {
-        vstTargets.emplace_back(stBase);
-    }
-
-    /* 特化分析：属性/表情按配置逐帧执行 */
-    processAttributeAnalysis(stDetectContext.stFrame.matPanoramaImage, vstTargets, stConfig);
-    processExpressionAnalysis(stDetectContext.stFrame.matPanoramaImage, vstTargets, stConfig);
-
-    /* 人脸识别事件按抓拍间隔节拍消费 */
+    /* 人脸识别事件按抓拍间隔节拍消费：仅节拍帧构造富目标并执行特化分析
+       （分析结果只在节拍帧被消费，非节拍帧推理无收益） */
     if (m_faceCaptureManager.handleEvent(stDetectContext.stFrame.nChannelId))
     {
+        /* 基础目标 → 富目标（特化分析结果仅本子检测器内部流转，与基础目标同序） */
+        std::vector<FaceTargetResult_S> vstTargets;
+        vstTargets.reserve(stDetectContext.vstDetectResult.size());
+        for (const auto &stBase : stDetectContext.vstDetectResult)
+        {
+            vstTargets.emplace_back(stBase);
+        }
+
+        /* 特化分析：属性/表情按配置在节拍帧执行 */
+        processAttributeAnalysis(stDetectContext.stFrame.matPanoramaImage, vstTargets, stConfig);
+        processExpressionAnalysis(stDetectContext.stFrame.matPanoramaImage, vstTargets, stConfig);
+
         processBusinessOutput(stDetectContext.stFrame, stDetectContext.vstDetectResult,
                               vstTargets, stConfig);
     }
@@ -364,21 +334,27 @@ void CFaceRecognitionSubDetector::processBusinessOutput(
         outputOsd(stFrame, vstRuleTargets);
     }
 
-    // 判断是否需要保存数据库
+    // 属性输出标志（存图与 AC 推送共用同一判定）：
+    // 属性就绪 + 抓拍开启(全量)或新出现人脸(去重)
     std::vector<bool> vbPushFlags;
-    updateAttributePushFlags(vstRuleTargets, stConfig, vbPushFlags);
+    updateAttributePushFlags(vstRuleTargets, vbPushFlags);
+    std::vector<bool> vbAttributeOutput(vstRuleTargets.size(), false);
+    for (size_t i = 0; i < vstRuleTargets.size(); ++i)
+    {
+        vbAttributeOutput[i] = vstRuleTargets[i].bAttributeReady &&
+                               (stConfig.bCaptureEnable || vbPushFlags[i]);
+    }
+
+    // 判断是否需要保存数据库
     FrameCaptureResult_S stSaveResult;
-    saveAlarmImages(stFrame, vstRuleTargets, stConfig, vbPushFlags, stSaveResult);
+    saveAlarmImages(stFrame, vstRuleTargets, stConfig, vbAttributeOutput, stSaveResult);
     // 判断是否需要推送属性信息
-    processAttributeResult(stFrame, vstRuleTargets, stConfig,
-                           vbPushFlags, stSaveResult);
+    processAttributeResult(stFrame, vstRuleTargets, vbAttributeOutput, stSaveResult);
 #ifdef ENABLE_TVSDK_SRC
-    processTvSdkCaptureResult(stFrame, vstTargets, stConfig);
+    processTvSdkCaptureResult(stFrame, vstRuleTargets, stConfig);
 #endif
-    // GAT1400推送
-    processGat1400Result(stFrame, vstRuleTargets);
     // 处理人脸识别事件
-    processFaceRecognitionEvent(stFrame, vstRuleTargets, stConfig, stSaveResult);
+    processFaceRecognitionEvent(stFrame, vstRuleTargets, stConfig);
 }
 
 bool CFaceRecognitionSubDetector::initAttributeModel()
@@ -489,15 +465,10 @@ const FaceTargetResult_S *CFaceRecognitionSubDetector::getBestTarget(
 
 void CFaceRecognitionSubDetector::updateAttributePushFlags(
     const std::vector<FaceTargetResult_S> &vstTargets,
-    const Alarm::FaceRecognition_S &stConfig,
     std::vector<bool> &vbPushFlags)
 {
+    /* 属性未就绪时标志全 false、基线重建为空，无需配置开关早退 */
     vbPushFlags.assign(vstTargets.size(), false);
-    if (!stConfig.bEnable || !stConfig.bAttributeAnalysisEnable)
-    {
-        m_vstLastAttributeTargets.clear();
-        return;
-    }
 
     std::vector<bool> vbMatchedTargets(
         m_vstLastAttributeTargets.size(),
@@ -918,7 +889,7 @@ void CFaceRecognitionSubDetector::saveAlarmImages(
     const FrameContext_S &stContext,
     const std::vector<FaceTargetResult_S> &vstTargets,
     const Alarm::FaceRecognition_S &stConfig,
-    const std::vector<bool> &vbPushFlags,
+    const std::vector<bool> &vbAttributeOutput,
     FrameCaptureResult_S &stResult)
 {
     /* 空目标帧不落盘，避免无意义的图片和数据库记录 */
@@ -929,37 +900,33 @@ void CFaceRecognitionSubDetector::saveAlarmImages(
 
     stResult.vstTargets.assign(vstTargets.size(), CaptureRecord_S{});
 
-    /* 属性需推送的目标：抓拍开启时全推，关闭时仅新出现人脸 */
-    std::vector<bool> vbAttributePush(vstTargets.size(), false);
-    bool bAnyAttributePush = false;
-    for (size_t i = 0; i < vstTargets.size(); ++i)
+    const bool bLinkagePanorama =
+        linkage_list_contains(stConfig.stLinkageList, Alarm::UPLOAD_PANORAMIC_IMAGE);
+    const bool bLinkageTarget =
+        linkage_list_contains(stConfig.stLinkageList, Alarm::UPLOAD_TARGET_IMAGE);
+    const bool bLinkageSdCard =
+        linkage_list_contains(stConfig.stLinkageList, Alarm::UPLOAD_SD_CARD);
+
+    /* 抓拍与属性链路的存图、入库统一受"上报SD卡"联动门控：
+       未勾选时不落盘不入库（AC 属性推送不受影响，消息图片路径为空） */
+    if (!bLinkageSdCard)
     {
-        vbAttributePush[i] = vstTargets[i].bAttributeReady &&
-                             (stConfig.bCaptureEnable || vbPushFlags[i]);
-        bAnyAttributePush = bAnyAttributePush || vbAttributePush[i];
+        return;
     }
 
-    const auto &vstLinkage = stConfig.stLinkageList.tradition;
-    const bool bLinkagePanorama = std::find(
-                                      vstLinkage.begin(),
-                                      vstLinkage.end(),
-                                      static_cast<int>(Alarm::UPLOAD_PANORAMIC_IMAGE)) !=
-                                  vstLinkage.end();
-    const bool bLinkageTarget = std::find(
-                                    vstLinkage.begin(),
-                                    vstLinkage.end(),
-                                    static_cast<int>(Alarm::UPLOAD_TARGET_IMAGE)) !=
-                                vstLinkage.end();
+    const bool bAnyAttributeOutput =
+        std::find(vbAttributeOutput.begin(), vbAttributeOutput.end(), true) !=
+        vbAttributeOutput.end();
 
-    /* 抓拍链路按联动配置保存，属性推送需要消息附带图片路径 */
+    /* 抓拍链路按全景/小图联动保存，属性链路供 AC 推送附带图片路径 */
     const bool bNeedPanorama =
-        (stConfig.bCaptureEnable && bLinkagePanorama) || bAnyAttributePush;
-    bool bAnyTargetSave = bAnyAttributePush;
+        (stConfig.bCaptureEnable && bLinkagePanorama) || bAnyAttributeOutput;
+    bool bAnyTargetSave = bAnyAttributeOutput;
     std::vector<bool> vbNeedTargetSave(vstTargets.size(), false);
     for (size_t i = 0; i < vstTargets.size(); ++i)
     {
         vbNeedTargetSave[i] =
-            (stConfig.bCaptureEnable && bLinkageTarget) || vbAttributePush[i];
+            (stConfig.bCaptureEnable && bLinkageTarget) || vbAttributeOutput[i];
         bAnyTargetSave = bAnyTargetSave || vbNeedTargetSave[i];
     }
     if (!bNeedPanorama && !bAnyTargetSave)
@@ -1036,13 +1003,8 @@ void CFaceRecognitionSubDetector::pushAttributeResult(
     const CaptureRecord_S &stPanoramaRecord,
     const CaptureRecord_S &stTargetRecord) const
 {
-    if (!stTarget.bAttributeReady ||
-        (stPanoramaRecord.strImagePath.empty() &&
-         stTargetRecord.strImagePath.empty()))
-    {
-        return;
-    }
-
+    /* AC 属性推送不依赖存图结果：未勾选"上报SD卡"或落盘失败时
+       消息图片路径为空、bIsDownLoad 为 false */
     const FaceAttributeTarget_S &stAttribute = stTarget.stAttributeResult;
     Alarm::FaceAlarmInfo_S stFaceAlarmInfo;
     stFaceAlarmInfo.stFaceAlarmAttribute.bIsMale = stAttribute.bIsMale;
@@ -1091,26 +1053,21 @@ void CFaceRecognitionSubDetector::pushAttributeResult(
 void CFaceRecognitionSubDetector::processAttributeResult(
     const FrameContext_S &stContext,
     const std::vector<FaceTargetResult_S> &vstTargets,
-    const Alarm::FaceRecognition_S &stConfig,
-    const std::vector<bool> &vbPushFlags,
+    const std::vector<bool> &vbAttributeOutput,
     const FrameCaptureResult_S &stSaveResult)
 {
-    /* 抓拍开启时目标组已过滤为抓拍候选，属性就绪即推送；
-       关闭时仅推送相对上一帧新出现的人脸；图片路径取自保存记录 */
-    const bool bPushAll = stConfig.bCaptureEnable;
-
+    /* 属性就绪 + 抓拍开启(全量)或新出现人脸(去重)的目标逐个推送；
+       推送不受"上报SD卡"联动限制，图片路径取自保存记录（未存图时为空） */
     for (size_t i = 0; i < vstTargets.size(); ++i)
     {
-        const FaceTargetResult_S &stTarget = vstTargets[i];
-        if (!stTarget.bAttributeReady ||
-            (!bPushAll && !vbPushFlags[i]))
+        if (!vbAttributeOutput[i])
         {
             continue;
         }
 
         pushAttributeResult(
             stContext,
-            stTarget,
+            vstTargets[i],
             stSaveResult.stPanorama,
             stSaveResult.vstTargets[i]);
     }
@@ -1118,12 +1075,13 @@ void CFaceRecognitionSubDetector::processAttributeResult(
 
 #ifdef ENABLE_TVSDK_SRC
 /**
- * @brief 沿用旧人脸抓拍协议直接组包，通过统一告警接口同步提交到 SDK。
+ * @brief 沿用旧人脸抓拍协议直接组包，通过统一告警接口同步提交到 SDK
+ *        （目标经处理器规则过滤，与存图/事件链路口径一致）。
  * @param [in] stContext 当前帧信息，提供全景图与通道时间戳。
- * @param [in] vstTargets 当前帧检测目标。
+ * @param [in] vstTargets 规则过滤后的当前帧检测目标。
  * @param [in] stConfig 人脸识别运行配置快照。
  * @param [out] 无。
- * @return 无，单个目标失败不阻断其余目标或网页、GAT1400 输出。
+ * @return 无，单个目标失败不阻断其余目标或网页输出。
  */
 void CFaceRecognitionSubDetector::processTvSdkCaptureResult(
     const FrameContext_S &stContext,
@@ -1139,10 +1097,10 @@ void CFaceRecognitionSubDetector::processTvSdkCaptureResult(
 
     /* 算法工作线程每帧只编码一次全景，局部容器保持到所有同步推送完成。 */
     EventTvSdkImage_S stPanoramaImage{};
-    if (!face_recognition_encode_capture_image(stContext.matPanoramaImage,
-                                               JPEG_QUALITY_PANORAMA, true, stPanoramaImage))
+    if (!encode_mat_to_tvsdk_image(stContext.matPanoramaImage, stPanoramaImage,
+                                   JPEG_QUALITY_PANORAMA, true))
     {
-        dlog_warn("人脸抓拍全景图编码失败或超限: channel[%d]", stContext.nChannelId);
+        dlog_warn("人脸抓拍全景图编码失败: channel[%d]", stContext.nChannelId);
         return;
     }
     const cv::Size stPanoramaSize = stContext.matPanoramaImage.size();
@@ -1168,10 +1126,9 @@ void CFaceRecognitionSubDetector::processTvSdkCaptureResult(
             continue;
         }
         EventTvSdkImage_S stTargetImage{};
-        if (!face_recognition_encode_capture_image(matTargetImage,
-                                                   JPEG_QUALITY_TARGET, false, stTargetImage))
+        if (!encode_mat_to_tvsdk_image(matTargetImage, stTargetImage, JPEG_QUALITY_TARGET, false))
         {
-            dlog_warn("人脸抓拍目标图编码失败或超限: target[%zu]", nTargetIndex);
+            dlog_warn("人脸抓拍目标图编码失败: target[%zu]", nTargetIndex);
             continue;
         }
 
@@ -1251,148 +1208,6 @@ void CFaceRecognitionSubDetector::processTvSdkCaptureResult(
 }
 #endif
 
-void CFaceRecognitionSubDetector::processGat1400Result(
-    const FrameContext_S &stContext,
-    const std::vector<FaceTargetResult_S> &vstTargets)
-{
-#ifdef ENABLE_GAT1400_SRC
-    if (vstTargets.empty())
-    {
-        return;
-    }
-
-    Network::Gat1400Client_S stGat1400Config;
-    GAT1400::CGAT1400::instance()->getGat1400Config(stGat1400Config);
-    if (!stGat1400Config.enableGat1400 || !stGat1400Config.enableFace)
-    {
-        return;
-    }
-
-    if (stContext.matPanoramaImage.empty())
-    {
-        dlog_error("ai_app: GAT1400人脸全景图为空");
-        return;
-    }
-
-    const auto encodeBgrImage = [](
-                                    const cv::Mat &stBgrImage,
-                                    int nJpegQuality,
-                                    const char *pImageType,
-                                    security_subimage_info_t &stImageInfo) {
-        if (stBgrImage.empty())
-        {
-            return false;
-        }
-
-        std::vector<unsigned char> vstJpegData;
-        const std::vector<int> vstJpegParams = {
-            cv::IMWRITE_JPEG_QUALITY,
-            nJpegQuality};
-        if (!cv::imencode(".jpg", stBgrImage, vstJpegData, vstJpegParams))
-        {
-            return false;
-        }
-
-        stImageInfo.Data.assign(
-            reinterpret_cast<const char *>(vstJpegData.data()),
-            vstJpegData.size());
-        stImageInfo.FileFormat = "Jpeg";
-        stImageInfo.Width = stBgrImage.cols;
-        stImageInfo.Height = stBgrImage.rows;
-        stImageInfo.Type = pImageType;
-        return true;
-    };
-
-    cv::Mat stPanoramaBgrImage;
-    cv::cvtColor(
-        stContext.matPanoramaImage,
-        stPanoramaBgrImage,
-        cv::COLOR_RGB2BGR);
-    security_subimage_info_t stPanoramaImage;
-    if (!encodeBgrImage(
-            stPanoramaBgrImage,
-            JPEG_QUALITY_PANORAMA,
-            IMAGE_TYPE_SCENE,
-            stPanoramaImage))
-    {
-        dlog_error("ai_app: GAT1400人脸全景图编码失败");
-        return;
-    }
-
-    security_faces_t vstFaces;
-    for (const auto &stTarget : vstTargets)
-    {
-        security_face_t stFace;
-        stFace.InfoKind = SecurityInfoType::Auto;
-        const FaceDetectedTarget_S &stResult = stTarget.stDetectResult;
-        const int nFrameWidth = stContext.matPanoramaImage.cols;
-        const int nFrameHeight = stContext.matPanoramaImage.rows;
-        stFace.LeftTopX = std::max(
-            0,
-            std::min(nFrameWidth, static_cast<int>(std::lround(stResult.fX1))));
-        stFace.LeftTopY = std::max(
-            0,
-            std::min(nFrameHeight, static_cast<int>(std::lround(stResult.fY1))));
-        stFace.RightBtmX = std::max(
-            stFace.LeftTopX,
-            std::min(nFrameWidth, static_cast<int>(std::lround(stResult.fX2))));
-        stFace.RightBtmY = std::max(
-            stFace.LeftTopY,
-            std::min(nFrameHeight, static_cast<int>(std::lround(stResult.fY2))));
-
-        if (stTarget.bAttributeReady)
-        {
-            const FaceAttributeTarget_S &stAttribute =
-                stTarget.stAttributeResult;
-            stFace.GenderCode = stAttribute.bIsMale ? "1" : "2";
-            if (stAttribute.nAgeLabel > 0 &&
-                static_cast<size_t>(stAttribute.nAgeLabel) <=
-                    g_vAgeLabelList.size())
-            {
-                const auto &stAgeRange =
-                    g_vAgeLabelList[stAttribute.nAgeLabel - 1];
-                stFace.AgeLowerLimit = stAgeRange.first;
-                stFace.AgeUpLimit = stAgeRange.second;
-            }
-            stFace.GlassStyle = stAttribute.bIsGlasses ? "99" : "";
-            stFace.GlassColor = stAttribute.bIsGlasses ? "99" : "";
-            stFace.MustacheStyle = stAttribute.bIsBeard ? "留有胡子" : "";
-            stFace.RespiratorColor = stAttribute.bIsMask ? "99" : "";
-        }
-
-        stFace.SubImageList.push_back(stPanoramaImage);
-        const cv::Mat stTargetBgrImage = cropTargetImage(stContext, stTarget);
-        if (!stTargetBgrImage.empty())
-        {
-            security_subimage_info_t stTargetImage;
-            if (encodeBgrImage(
-                    stTargetBgrImage,
-                    JPEG_QUALITY_TARGET,
-                    IMAGE_TYPE_FACE,
-                    stTargetImage))
-            {
-                stFace.SubImageList.push_back(std::move(stTargetImage));
-            }
-            else
-            {
-                dlog_warn("ai_app: GAT1400人脸目标图编码失败");
-            }
-        }
-
-        vstFaces.push_back(std::move(stFace));
-    }
-
-    const int nRet = GAT1400::CGAT1400::instance()->uploadFaces(vstFaces);
-    if (nRet != 0)
-    {
-        dlog_warn("ai_app: GAT1400人脸推送失败[%d]", nRet);
-    }
-#else
-    (void)stContext;
-    (void)vstTargets;
-#endif
-}
-
 
 void CFaceRecognitionSubDetector::outputOsd(
     const FrameContext_S &stContext,
@@ -1421,15 +1236,13 @@ void CFaceRecognitionSubDetector::outputOsd(
  * @param [in] stContext 当前帧信息。
  * @param [in] vstTargets 当前帧检测目标。
  * @param [in] stConfig 人脸识别运行配置快照。
- * @param [in] stSaveResult 本帧图片保存记录，事件附带路径取自全景记录。
  * @param [out] 无，图片由事件上下文的容器持有，不向异步联动传递临时图片指针。
  * @return 无，小图处理失败仅记录日志，不中断全景图及事件状态处理。
  */
 void CFaceRecognitionSubDetector::processFaceRecognitionEvent(
     const FrameContext_S &stContext,
     const std::vector<FaceTargetResult_S> &vstTargets,
-    const Alarm::FaceRecognition_S &stConfig,
-    const FrameCaptureResult_S &stSaveResult)
+    const Alarm::FaceRecognition_S &stConfig)
 {
     const FaceTargetResult_S *pBestTarget = getBestTarget(vstTargets);
 
@@ -1442,12 +1255,19 @@ void CFaceRecognitionSubDetector::processFaceRecognitionEvent(
     {
         const FaceDetectedTarget_S &stDetectResult = pBestTarget->stDetectResult;
         stEventContext.nTargetId = -1;
-        stEventContext.nObjectType = 1;
+        stEventContext.nObjectType = OBJECT_TYPE_FACE;
         stEventContext.fConfidence = stDetectResult.fConfidence;
         stEventContext.nLeft = static_cast<int>(stDetectResult.fX1);
         stEventContext.nTop = static_cast<int>(stDetectResult.fY1);
         stEventContext.nRight = static_cast<int>(stDetectResult.fX2);
         stEventContext.nBottom = static_cast<int>(stDetectResult.fY2);
+        /* 附带全景大图供 GAT1400 上报，编码失败保持空图 */
+        encode_mat_to_tvsdk_image(stContext.matPanoramaImage, stEventContext.stPanoramaImage,
+                                  JPEG_QUALITY_PANORAMA, true);
+        /* 附带人脸小图，GAT1400 Face 上报 Scene+Face 两张子图；裁剪或编码失败仅保留全景 */
+        const cv::Mat matTargetBgrImage = cropTargetImage(stContext, *pBestTarget);
+        encode_mat_to_tvsdk_image(matTargetBgrImage, stEventContext.stTargetImage,
+                                  JPEG_QUALITY_TARGET, false);
     }
     m_stateMachine.handleAlarmState(
         !vstTargets.empty(),

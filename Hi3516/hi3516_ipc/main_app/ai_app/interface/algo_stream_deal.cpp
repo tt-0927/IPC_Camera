@@ -19,7 +19,9 @@
 #include "jpeg_encode_service.hpp"
 #endif
 #if CAP_AI_GARBAGE_DETECT
+#if CAP_LOCAL_STORAGE
 #include "capture_ctrl.h"
+#endif
 #include "time_utils.h"
 #endif
 
@@ -784,6 +786,7 @@ void CAlgoStreamDeal::snapshot_garbage_detect(void *pData)
         /* 按命中的事件类型落盘，命名与入库与正常垃圾事件抓图一致。 */
         if (!stSnapshot.vecJpeg.empty())
         {
+            #if CAP_LOCAL_STORAGE
             const int nSaveRet = CCaptureCtrl::instance()->save_event_image(stSnapshot.vecJpeg.data(),
                                                                             static_cast<int>(stSnapshot.vecJpeg.size()),
                                                                             enEventType,
@@ -801,6 +804,7 @@ void CAlgoStreamDeal::snapshot_garbage_detect(void *pData)
                           nSaveRet,
                           strImagePath.c_str());
             }
+            #endif
         }
         else
         {
@@ -917,6 +921,7 @@ void CAlgoStreamDeal::snapshot_smoke_fire_detect(void *pData)
         /* 按事件类型落盘，命名与入库与正常烟火事件抓图一致。 */
         if (!stSnapshot.vecJpeg.empty())
         {
+            #if CAP_LOCAL_STORAGE
             const int nSaveRet = CCaptureCtrl::instance()->save_event_image(stSnapshot.vecJpeg.data(),
                                                                             static_cast<int>(stSnapshot.vecJpeg.size()),
                                                                             enEventType,
@@ -934,6 +939,7 @@ void CAlgoStreamDeal::snapshot_smoke_fire_detect(void *pData)
                           nSaveRet,
                           strImagePath.c_str());
             }
+            #endif
         }
         else
         {

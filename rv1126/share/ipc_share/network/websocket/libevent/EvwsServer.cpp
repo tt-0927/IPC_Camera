@@ -111,10 +111,8 @@ bool EvwsServer::setup_http()
     }
 #endif
 
-    /* 对齐 lws 行为：LibWSServer 仅使用 port（未设置 iface），绑定所有接口；
-       Param_S.ip 在旧后端即未生效，此处不按其收窄绑定范围，避免外部
-       （前端直连设备 IP）连接被拒 */
-    if (evhttp_bind_socket(m_pHttp, nullptr, (ev_uint16_t) m_stParam.stInitParam.nPort) < 0)
+    /* 只接受本机nginx转发，外部IP过滤由nginx执行。 */
+    if (evhttp_bind_socket(m_pHttp, "127.0.0.1", (ev_uint16_t) m_stParam.stInitParam.nPort) < 0)
     {
         dlog_error("evhttp_bind_socket 失败 port[%d]", m_stParam.stInitParam.nPort);
         return false;
@@ -284,7 +282,13 @@ bool EvwsServer::is_file_upload_request(struct evhttp_request *pReq)
 
 void EvwsServer::setup_ws_session(struct evhttp_request *pReq, bool bUpload)
 {
+    const char *pPeerIp = nullptr;
+    ev_uint16_t nPeerPort = 0;
+    evhttp_connection_get_peer(evhttp_request_get_connection(pReq), &pPeerIp, &nPeerPort);
+    const char *pClientIp = evhttp_find_header(evhttp_request_get_input_headers(pReq), "X-Forwarded-For");
     ConnCtx_S *pCtx = new ConnCtx_S();
+    /* nginx覆盖该请求头；必须在evws_new_session释放request之前复制。 */
+    pCtx->strIp = pClientIp && *pClientIp ? pClientIp : (pPeerIp ? pPeerIp : "");
     pCtx->pServer = this;
     pCtx->bUpload = bUpload;
     /* evws_new_session 成功后 request 即被释放，query 必须在升级前提取 */
@@ -311,7 +315,7 @@ void EvwsServer::setup_ws_session(struct evhttp_request *pReq, bool bUpload)
         dlog_info("file-upload 会话已建立 conn %p", pCtx);
     }
 
-    register_conn(pEvws, pCtx);
+    register_conn(pCtx);
 
     if (!bUpload)
     {
@@ -320,29 +324,8 @@ void EvwsServer::setup_ws_session(struct evhttp_request *pReq, bool bUpload)
     }
 }
 
-void EvwsServer::register_conn(struct evws_connection *pEvws, ConnCtx_S *pCtx)
+void EvwsServer::register_conn(ConnCtx_S *pCtx)
 {
-    pCtx->strIp.clear();
-    struct bufferevent *pBev = evws_connection_get_bufferevent(pEvws);
-    if (nullptr != pBev)
-    {
-        evutil_socket_t fd = bufferevent_getfd(pBev);
-        struct sockaddr_storage ssAddr;
-        socklen_t nAddrLen = sizeof(ssAddr);
-        if (fd >= 0 && getpeername(fd, reinterpret_cast<struct sockaddr *>(&ssAddr), &nAddrLen) == 0)
-        {
-            char achIp[INET6_ADDRSTRLEN] = { 0 };
-            if (ssAddr.ss_family == AF_INET)
-            {
-                inet_ntop(AF_INET, &reinterpret_cast<struct sockaddr_in *>(&ssAddr)->sin_addr, achIp, sizeof(achIp));
-            }
-            else if (ssAddr.ss_family == AF_INET6)
-            {
-                inet_ntop(AF_INET6, &reinterpret_cast<struct sockaddr_in6 *>(&ssAddr)->sin6_addr, achIp, sizeof(achIp));
-            }
-            pCtx->strIp = achIp;
-        }
-    }
     set_conn_dscp(pCtx);
 
     std::lock_guard<std::mutex> lock(m_mutex);

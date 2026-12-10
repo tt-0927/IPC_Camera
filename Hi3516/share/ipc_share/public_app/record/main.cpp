@@ -79,7 +79,7 @@ int main()
 
     dlog_trace("启动录制程序");
 
-    /* 初始化进程时区运行时，收到 SIGHUP 后重新加载时区配置 */
+    /* 初始化进程时区：启动时加载一次，运行中由控制通道消息触发重载 */
     TimezoneRuntime_NS::init_timezone_runtime("record");
 
     /* 实例化录制管理类 */

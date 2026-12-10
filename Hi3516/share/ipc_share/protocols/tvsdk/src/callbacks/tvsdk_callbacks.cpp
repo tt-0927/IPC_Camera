@@ -11,6 +11,9 @@
  * @Change       : 2026-10-08 按能力宏适配 246/247，合并人脸配置并保留旧版任务分支。
  * @Change       : 2026-10-10，报警输入预读现有配置并返回业务结果，普通联动开关严格校验。
  * @Change       : 2026-10-10，497/499 的业务范围在设备回调校验，补充时间关系、字符串及通道编号检查。
+ * @Change       : 2026-11-24，新增 635~638 破损检测 / 分类包裹分区管理配置的读写回调，按场景能力宏门控。
+ * @Change       : 2026-11-24，新增 639~642 库位货物检测 / 空托盘识别配置的读写回调，按智能仓储能力宏门控。
+ * @Change       : 2026-11-30，I帧间隔与码率设置补充取值范围校验，越界参数在适配层拦截，避免编码通道重建失败导致码流中断。
  */
 
 #include "tvsdk_callbacks.h"
@@ -217,15 +220,26 @@ static int execute_get_result(int actionCode, const std::string &inJson, std::st
 static NET_COMMON_ECODE_E validate_video_resolution(const NET_VideoEncodeOption_S &stConfig);
 
 static const char *kDefaultUpgradeDir = "/opt/course/";
-static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_MILLISECONDS = 86400000U;
-static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_SECONDS = 86400U;
-static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_MINUTES = 1440U;
-static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_HOURS = 24U;
-static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_DAYS = 365U;
+/* 各时间单位上下限与网页端可选范围一致 */
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MIN_MILLISECONDS = 1000U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MIN_DEFAULT = 1U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_MILLISECONDS = 65536U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_SECONDS = 65U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_MINUTES = 10080U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_HOURS = 168U;
+static constexpr UINT32 TVSDK_CAPTURE_INTERVAL_MAX_DAYS = 7U;
 
 /* 预览图像参数取值范围，与 NET_PreviewImageParam_S 的字段定义保持一致。 */
 static constexpr INT32 TVSDK_PREVIEW_IMAGE_PARAM_MIN = 0;
 static constexpr INT32 TVSDK_PREVIEW_IMAGE_PARAM_MAX = 100;
+
+/* 视频编码数值字段取值范围，与 Video_NS::VideoConfig_S 各字段声明的 min/max 保持一致 */
+static constexpr INT32 TVSDK_IFRAME_INTERVAL_MIN = 1;
+static constexpr INT32 TVSDK_IFRAME_INTERVAL_MAX = 400;
+static constexpr INT32 TVSDK_BITRATE_UPPER_LIMIT_MIN = 256;
+static constexpr INT32 TVSDK_BITRATE_UPPER_LIMIT_MAX = 16384;
+static constexpr INT32 TVSDK_AVERAGE_BITRATE_MIN = 32;
+static constexpr INT32 TVSDK_AVERAGE_BITRATE_MAX = 16384;
 
 static bool is_absolute_path(const std::string &path)
 {
@@ -749,9 +763,10 @@ static bool tvsdk_valid_event_rule(const NET_LoiteringRule_S &stRule, int nActio
  */
 static bool tvsdk_valid_event_rule(const NET_SmartRegionRule_S &stRule, int nActionCode)
 {
-    /* 翻越围栏与攀爬识别没有时间阈值字段，跳过阈值校验。 */
+    /* 翻越围栏、攀爬识别与排队拥挤没有时间阈值字段，跳过阈值校验。 */
     const bool bIgnoreTime = nActionCode == AC_SET_CLIMB_FENCE_INFO ||
-                             nActionCode == AC_SET_CLIMB_DETECTION_INFO;
+                             nActionCode == AC_SET_CLIMB_DETECTION_INFO ||
+                             nActionCode == AC_SET_QUEUE_CROWDING_INFO;
     return tvsdk_valid_polygon(stRule) && stRule.nSensitivity >= 1 && stRule.nSensitivity <= 100 &&
            (bIgnoreTime || (stRule.nTimeThreshold >= tvsdk_rule_min_time(nActionCode) &&
                             stRule.nTimeThreshold <= tvsdk_rule_max_time(nActionCode)));
@@ -1161,6 +1176,38 @@ static NET_COMMON_ECODE_E validate_set_stream_cfg(const NET_VideoEncodeOption_S 
     if (!is_valid_sdk_frame_rate(cfg.enFrameRate))
     {
         dlog_warn("TVSDK设置视频编码参数失败: 非法帧率[%d]", cfg.enFrameRate);
+        return NET_E_INVALID_PARAM;
+    }
+
+    /*
+     * I帧间隔与码率会直接进入 MPP 的码控参数，越界时 ss_mpi_venc_create_chn 返回 ILLEGAL_PARAM
+     * （I帧间隔为 0 时为 0xA0088007）；此时设备已先做了编码去初始化，重建失败会使码流长时间中断，
+     * 必须在下发前拦截。
+     */
+    if (cfg.nIFrameInterval < TVSDK_IFRAME_INTERVAL_MIN || cfg.nIFrameInterval > TVSDK_IFRAME_INTERVAL_MAX)
+    {
+        dlog_warn("TVSDK设置视频编码参数失败: I帧间隔[%d]超出范围[%d, %d]",
+                  cfg.nIFrameInterval,
+                  TVSDK_IFRAME_INTERVAL_MIN,
+                  TVSDK_IFRAME_INTERVAL_MAX);
+        return NET_E_INVALID_PARAM;
+    }
+
+    if (cfg.nBitrateUpperLimit < TVSDK_BITRATE_UPPER_LIMIT_MIN || cfg.nBitrateUpperLimit > TVSDK_BITRATE_UPPER_LIMIT_MAX)
+    {
+        dlog_warn("TVSDK设置视频编码参数失败: 码率上限[%d]超出范围[%d, %d]",
+                  cfg.nBitrateUpperLimit,
+                  TVSDK_BITRATE_UPPER_LIMIT_MIN,
+                  TVSDK_BITRATE_UPPER_LIMIT_MAX);
+        return NET_E_INVALID_PARAM;
+    }
+
+    if (cfg.nAverageBitrate < TVSDK_AVERAGE_BITRATE_MIN || cfg.nAverageBitrate > TVSDK_AVERAGE_BITRATE_MAX)
+    {
+        dlog_warn("TVSDK设置视频编码参数失败: 平均码率[%d]超出范围[%d, %d]",
+                  cfg.nAverageBitrate,
+                  TVSDK_AVERAGE_BITRATE_MIN,
+                  TVSDK_AVERAGE_BITRATE_MAX);
         return NET_E_INVALID_PARAM;
     }
 
@@ -4504,6 +4551,486 @@ static NET_COMMON_ECODE_E cb_set_pet_recognition_info(INT32 dwChannelID, LPVOID 
     return tvsdk_set_event_config(AC_SET_PET_RECOGNITION_INFO, inJson);
 }
 
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @brief 读取破损检测配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_DamageDetectCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_damage_detect_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_DamageDetectCfg_S pOut = (pNET_DamageDetectCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_DAMAGE_DETECT_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::DamageDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillDamageDetectCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存破损检测配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_DamageDetectCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_damage_detect_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_DamageDetectCfg_S *pIn = (const NET_DamageDetectCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、区域、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_DAMAGE_DETECT_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_DAMAGE_DETECT_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 破损检测参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::DamageDetection_S stCfg;
+    TvSdkConvert::ToDamageDetect(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_DAMAGE_DETECT_CFG, inJson);
+}
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+/**
+ * @brief 读取分类包裹分区管理配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_PackageZoneCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_package_zone_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_PackageZoneCfg_S pOut = (pNET_PackageZoneCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_PACKAGE_ZONE_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::PackageZoneDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillPackageZoneCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存分类包裹分区管理配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_PackageZoneCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_package_zone_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_PackageZoneCfg_S *pIn = (const NET_PackageZoneCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、区域、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_PACKAGE_ZONE_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_PACKAGE_ZONE_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 分类包裹分区管理参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::PackageZoneDetection_S stCfg;
+    TvSdkConvert::ToPackageZone(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_PACKAGE_ZONE_CFG, inJson);
+}
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @brief 读取库位货物检测配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_StorageSlotGoodsCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_storage_slot_goods_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_StorageSlotGoodsCfg_S pOut = (pNET_StorageSlotGoodsCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_STORAGE_SLOT_GOODS_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::StorageSlotGoodsDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillStorageSlotGoodsCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存库位货物检测配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_StorageSlotGoodsCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_storage_slot_goods_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_StorageSlotGoodsCfg_S *pIn = (const NET_StorageSlotGoodsCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、区域、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_STORAGE_SLOT_GOODS_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_STORAGE_SLOT_GOODS_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 库位货物检测参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::StorageSlotGoodsDetection_S stCfg;
+    TvSdkConvert::ToStorageSlotGoods(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_STORAGE_SLOT_GOODS_CFG, inJson);
+}
+
+/**
+ * @brief 读取空托盘识别配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_EmptyPalletCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_empty_pallet_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_EmptyPalletCfg_S pOut = (pNET_EmptyPalletCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_EMPTY_PALLET_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::EmptyPalletDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillEmptyPalletCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存空托盘识别配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_EmptyPalletCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_empty_pallet_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_EmptyPalletCfg_S *pIn = (const NET_EmptyPalletCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、区域、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_EMPTY_PALLET_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_EMPTY_PALLET_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 空托盘识别参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::EmptyPalletDetection_S stCfg;
+    TvSdkConvert::ToEmptyPallet(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_EMPTY_PALLET_CFG, inJson);
+}
+
+/**
+ * @brief 读取工服识别配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_WorkUniformCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_work_uniform_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_WorkUniformCfg_S pOut = (pNET_WorkUniformCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_WORK_UNIFORM_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::WorkUniformDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillWorkUniformCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存工服识别配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_WorkUniformCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_work_uniform_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_WorkUniformCfg_S *pIn = (const NET_WorkUniformCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、区域、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_WORK_UNIFORM_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_WORK_UNIFORM_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 工服识别参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::WorkUniformDetection_S stCfg;
+    TvSdkConvert::ToWorkUniform(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_WORK_UNIFORM_CFG, inJson);
+}
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief 读取客流热力统计配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_FlowHeatStatisticsCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_flow_heat_statistics_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_FlowHeatStatisticsCfg_S pOut = (pNET_FlowHeatStatisticsCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_FLOW_HEAT_STATISTICS_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::FlowHeatStatisticsDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillFlowHeatStatisticsCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存客流热力统计配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_FlowHeatStatisticsCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ */
+static NET_COMMON_ECODE_E cb_set_flow_heat_statistics_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_FlowHeatStatisticsCfg_S *pIn = (const NET_FlowHeatStatisticsCfg_S *)lpInBuffer;
+
+    /* 开关、灵敏度、识别框、布防时间与联动在转换前校验，非法参数不写配置。 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_FLOW_HEAT_STATISTICS_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_FLOW_HEAT_STATISTICS_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 客流热力统计参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::FlowHeatStatisticsDetection_S stCfg;
+    TvSdkConvert::ToFlowHeatStatistics(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_FLOW_HEAT_STATISTICS_CFG, inJson);
+}
+
+/**
+ * @brief 读取吧台卫生情况检查配置并转换为 SDK 结构。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [out] lpOutBuffer 指向 NET_BarCounterHygieneCfg_S 的输出缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数或读取失败返回对应错误码。
+ */
+static NET_COMMON_ECODE_E cb_get_bar_counter_hygiene_cfg(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+    pNET_BarCounterHygieneCfg_S pOut = (pNET_BarCounterHygieneCfg_S)lpOutBuffer;
+
+    std::string outJson;
+    std::string strJson;
+    if (execute_get_result(AC_GET_BAR_COUNTER_HYGIENE_CFG, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::BarCounterHygieneDetection_S stCfg;
+    strJson = normalize_data_json(outJson);
+    Convert::to_struct(strJson, stCfg);
+    TvSdkConvert::FillBarCounterHygieneCfg(stCfg, *pOut);
+    /* IPC 为单通道设备，通道号固定填 0，与其它事件回调保持一致。 */
+    pOut->uChannel = 0;
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 校验并保存吧台卫生情况检查配置。
+ * @author ITC
+ * @param [in] dwChannelID SDK 通道编号，IPC 单通道设备忽略。
+ * @param [in] lpInBuffer 指向 NET_BarCounterHygieneCfg_S 的配置缓冲区。
+ * @return 成功返回 NET_E_SUCCEED，参数非法返回 NET_E_INVALID_PARAM，保存失败返回 NET_E_SET_CFG_FAILED。
+ * @note 区域数量超过 NET_BAR_COUNTER_HYGIENE_RULE_MAX 或任一区域多边形非法时整体拒绝，
+ *       避免平台下发的部分区域被静默丢弃。
+ */
+static NET_COMMON_ECODE_E cb_set_bar_counter_hygiene_cfg(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_BarCounterHygieneCfg_S *pIn = (const NET_BarCounterHygieneCfg_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < tvsdk_rule_min_sens(AC_SET_BAR_COUNTER_HYGIENE_CFG) ||
+        pIn->nSensitivity > tvsdk_rule_max_sens(AC_SET_BAR_COUNTER_HYGIENE_CFG) ||
+        pIn->nRuleCount < 0 || pIn->nRuleCount > NET_BAR_COUNTER_HYGIENE_RULE_MAX ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 吧台卫生情况检查参数非法: enable[%d] sensitivity[%d] ruleCount[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity, pIn->nRuleCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    for (INT32 nIndex = 0; nIndex < pIn->nRuleCount; ++nIndex)
+    {
+        if (!tvsdk_valid_polygon(pIn->stRule[nIndex]))
+        {
+            dlog_warn("TVSDK 吧台卫生情况检查区域非法: index[%d]", nIndex);
+            return NET_E_INVALID_PARAM;
+        }
+    }
+
+    Alarm::BarCounterHygieneDetection_S stCfg;
+    TvSdkConvert::ToBarCounterHygiene(*pIn, stCfg);
+    std::string inJson = Convert::to_string(stCfg);
+    return tvsdk_set_event_config(AC_SET_BAR_COUNTER_HYGIENE_CFG, inJson);
+}
+#endif
+
 #ifdef SCENE_INTELLIGENCE
 static NET_COMMON_ECODE_E cb_get_climb_fence_info(INT32 dwChannelID, LPVOID lpOutBuffer)
 {
@@ -5363,26 +5890,505 @@ static NET_COMMON_ECODE_E cb_get_open_flame_leave_info(INT32 dwChannelID, LPVOID
 
 static NET_COMMON_ECODE_E cb_set_open_flame_leave_info(INT32 dwChannelID, LPVOID lpInBuffer)
 {
-    (void)dwChannelID;
     if (!lpInBuffer)
         return NET_E_INVALID_PARAM;
     const NET_OpenFlameLeaveInfo_S *pIn = (const NET_OpenFlameLeaveInfo_S *)lpInBuffer;
+    NET_OpenFlameLeaveInfo_S stNormalized = *pIn;
 
-    /* 开关、规则区域、灵敏度、时间阈值、布防与联动全部校验通过后才写配置。 */
+    /* 开关、规则数量、布防与联动先校验，逐条规则的区域、灵敏度与离人时间由
+       tvsdk_preserve_event_rules 校验，无效规则回退旧值或默认空规则。 */
+    if ((stNormalized.bEnable != 0 && stNormalized.bEnable != 1) ||
+        stNormalized.uRuleCount < 0 || stNormalized.uRuleCount > TVSDK_IPC_RULE_MAX ||
+        !tvsdk_valid_alarm_schedule(stNormalized.stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(stNormalized.stLinkageList))
+    {
+        dlog_warn("TVSDK 明火离人参数非法: enable[%d] rules[%d]",
+                  static_cast<int>(stNormalized.bEnable), stNormalized.uRuleCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    const NET_COMMON_ECODE_E enResult = tvsdk_preserve_event_rules(
+        dwChannelID, stNormalized, AC_SET_OPEN_FLAME_LEAVE_CFG, cb_get_open_flame_leave_info);
+    if (enResult != NET_E_SUCCEED)
+        return enResult;
+
+    Alarm::OpenFlameLeaveDetection_S stCfg = {};
+    TvSdkConvert::ToOpenFlameLeave(stNormalized, stCfg);
+    return tvsdk_set_event_config(AC_SET_OPEN_FLAME_LEAVE_CFG, Convert::to_string(stCfg));
+}/* 排队拥挤 */
+/**
+ * @brief 获取排队拥挤配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_QueueCrowdingInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_queue_crowding_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_QUEUE_CROWDING_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::QueueCrowdingDetection_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillQueueCrowdingInfo(stCfg, *(pNET_QueueCrowdingInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置排队拥挤配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_QueueCrowdingInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_queue_crowding_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_QueueCrowdingInfo_S *pIn = (const NET_QueueCrowdingInfo_S *)lpInBuffer;
+    NET_QueueCrowdingInfo_S stNormalized = *pIn;
+
+    /* 开关、规则数量、布防与联动先校验，逐条规则的区域与面积占比由
+       tvsdk_preserve_event_rules 校验，无效规则回退旧值或默认空规则。 */
+    if ((stNormalized.bEnable != 0 && stNormalized.bEnable != 1) ||
+        stNormalized.uRuleCount < 0 || stNormalized.uRuleCount > TVSDK_IPC_RULE_MAX ||
+        !tvsdk_valid_alarm_schedule(stNormalized.stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(stNormalized.stLinkageList))
+    {
+        dlog_warn("TVSDK 排队拥挤参数非法: enable[%d] rules[%d]",
+                  static_cast<int>(stNormalized.bEnable), stNormalized.uRuleCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    const NET_COMMON_ECODE_E enResult = tvsdk_preserve_event_rules(
+        dwChannelID, stNormalized, AC_SET_QUEUE_CROWDING_INFO, cb_get_queue_crowding_info);
+    if (enResult != NET_E_SUCCEED)
+        return enResult;
+
+    Alarm::QueueCrowdingDetection_S stCfg = {};
+    TvSdkConvert::ToQueueCrowding(stNormalized, stCfg);
+    return tvsdk_set_event_config(AC_SET_QUEUE_CROWDING_INFO, Convert::to_string(stCfg));
+}
+
+/* 后厨无关人员进入（IPC 侧无区域） */
+/**
+ * @brief 获取后厨无关人员进入配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_KitchenUnrelatedPersonInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_kitchen_unrelated_person_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_KITCHEN_UNRELATED_PERSON_ENTRY_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::KitchenUnrelatedPersonEntry_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillKitchenUnrelatedPersonInfo(stCfg, *(pNET_KitchenUnrelatedPersonInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置后厨无关人员进入配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_KitchenUnrelatedPersonInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_kitchen_unrelated_person_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_KitchenUnrelatedPersonInfo_S *pIn = (const NET_KitchenUnrelatedPersonInfo_S *)lpInBuffer;
+
     if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
-        !tvsdk_valid_event_rule(pIn->stRule, AC_SET_OPEN_FLAME_LEAVE_CFG) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
         !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
         !tvsdk_valid_linkage_list(pIn->stLinkageList))
     {
-        dlog_warn("TVSDK 明火离人参数非法: enable[%d] sensitivity[%d] time[%d] points[%d]",
+        dlog_warn("TVSDK 后厨无关人员进入参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::KitchenUnrelatedPersonEntry_S stCfg = {};
+    TvSdkConvert::ToKitchenUnrelatedPerson(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_KITCHEN_UNRELATED_PERSON_ENTRY_INFO, Convert::to_string(stCfg));
+}
+
+/* 门禁异常通行 */
+/**
+ * @brief 获取门禁异常通行配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_AccessControlAbnormalInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_access_control_abnormal_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_ACCESS_CONTROL_ABNORMAL_PASSAGE_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::AccessControlAbnormalPassage_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillAccessControlAbnormalInfo(stCfg, *(pNET_AccessControlAbnormalInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置门禁异常通行配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_AccessControlAbnormalInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_access_control_abnormal_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_AccessControlAbnormalInfo_S *pIn = (const NET_AccessControlAbnormalInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 门禁异常通行参数非法: enable[%d] sensitivity[%d] points[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity, pIn->stRegion.uPointCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::AccessControlAbnormalPassage_S stCfg = {};
+    TvSdkConvert::ToAccessControlAbnormal(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_ACCESS_CONTROL_ABNORMAL_PASSAGE_INFO, Convert::to_string(stCfg));
+}
+
+/* 社交关系分析（IPC 侧无区域） */
+/**
+ * @brief 获取社交关系分析配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_SocialRelationshipInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_social_relationship_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_SOCIAL_RELATIONSHIP_ANALYSIS_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::SocialRelationshipAnalysis_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillSocialRelationshipInfo(stCfg, *(pNET_SocialRelationshipInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置社交关系分析配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_SocialRelationshipInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_social_relationship_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_SocialRelationshipInfo_S *pIn = (const NET_SocialRelationshipInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 社交关系分析参数非法: enable[%d] sensitivity[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::SocialRelationshipAnalysis_S stCfg = {};
+    TvSdkConvert::ToSocialRelationship(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_SOCIAL_RELATIONSHIP_ANALYSIS_INFO, Convert::to_string(stCfg));
+}
+
+/* 后厨穿戴规范 */
+/**
+ * @brief 获取后厨穿戴规范配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_KitchenClothingInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_kitchen_clothing_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_KITCHEN_CLOTHING_COMPLIANCE_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::KitchenClothingCompliance_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillKitchenClothingInfo(stCfg, *(pNET_KitchenClothingInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置后厨穿戴规范配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_KitchenClothingInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_kitchen_clothing_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_KitchenClothingInfo_S *pIn = (const NET_KitchenClothingInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 后厨穿戴规范参数非法: enable[%d] sensitivity[%d] points[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity, pIn->stRegion.uPointCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::KitchenClothingCompliance_S stCfg = {};
+    TvSdkConvert::ToKitchenClothing(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_KITCHEN_CLOTHING_COMPLIANCE_INFO, Convert::to_string(stCfg));
+}
+
+/* 消防设施异常 */
+/**
+ * @brief 获取消防设施异常配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_FireEquipmentAbnormalInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_fire_equipment_abnormal_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_FIRE_EQUIPMENT_ABNORMAL_CFG, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::FireEquipmentAbnormalDetection_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillFireEquipmentAbnormalInfo(stCfg, *(pNET_FireEquipmentAbnormalInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置消防设施异常配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_FireEquipmentAbnormalInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_fire_equipment_abnormal_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_FireEquipmentAbnormalInfo_S *pIn = (const NET_FireEquipmentAbnormalInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 消防设施异常参数非法: enable[%d] sensitivity[%d] points[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity, pIn->stRegion.uPointCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::FireEquipmentAbnormalDetection_S stCfg = {};
+    TvSdkConvert::ToFireEquipmentAbnormal(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_FIRE_EQUIPMENT_ABNORMAL_CFG, Convert::to_string(stCfg));
+}
+
+/* 打架斗殴（额外校验持续时间阈值） */
+/**
+ * @brief 获取打架斗殴配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_FightDetectionInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_fight_detection_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_FIGHT_DETECTION_CFG, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::FightDetection_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillFightDetectionInfo(stCfg, *(pNET_FightDetectionInfo_S)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置打架斗殴配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_FightDetectionInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_fight_detection_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_FightDetectionInfo_S *pIn = (const NET_FightDetectionInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        pIn->nTimeThreshold < tvsdk_rule_min_time(AC_SET_FIGHT_DETECTION_CFG) ||
+        pIn->nTimeThreshold > tvsdk_rule_max_time(AC_SET_FIGHT_DETECTION_CFG) ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 打架斗殴参数非法: enable[%d] sensitivity[%d] time[%d] points[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity,
+                  pIn->nTimeThreshold, pIn->stRegion.uPointCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::FightDetection_S stCfg = {};
+    TvSdkConvert::ToFightDetection(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_FIGHT_DETECTION_CFG, Convert::to_string(stCfg));
+}
+
+/* 鼠患识别 */
+/**
+ * @brief 获取鼠患识别配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_MouseDetectionInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_mouse_detection_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_MOUSE_DETECTION_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::MouseDetection_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillMouseDetectionInfo(stCfg, *(NET_MouseDetectionInfo_S *)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置鼠患识别配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_MouseDetectionInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_mouse_detection_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_MouseDetectionInfo_S *pIn = (const NET_MouseDetectionInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        pIn->nSensitivity < 1 || pIn->nSensitivity > 100 ||
+        !tvsdk_valid_polygon(pIn->stRegion) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 鼠患识别参数非法: enable[%d] sensitivity[%d] points[%d]",
+                  static_cast<int>(pIn->bEnable), pIn->nSensitivity, pIn->stRegion.uPointCount);
+        return NET_E_INVALID_PARAM;
+    }
+
+    Alarm::MouseDetection_S stCfg = {};
+    TvSdkConvert::ToMouseDetection(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_MOUSE_DETECTION_INFO, Convert::to_string(stCfg));
+}
+
+/* 天台滞留 */
+/**
+ * @brief 获取天台滞留配置。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [out] lpOutBuffer 输出 NET_RooftopStayInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 入参为空；NET_E_GET_CFG_FAILED 读取或解析失败。
+ */
+static NET_COMMON_ECODE_E cb_get_rooftop_stay_info(INT32 dwChannelID, LPVOID lpOutBuffer)
+{
+    (void)dwChannelID;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    std::string outJson;
+    if (!execute_get_success_data(AC_GET_ROOFTOP_STAY_INFO, "{}", outJson))
+        return NET_E_GET_CFG_FAILED;
+
+    Alarm::RooftopStayDetection_S stCfg = {};
+    Convert::to_struct(outJson, stCfg);
+    TvSdkConvert::FillRooftopStayInfo(stCfg, *(NET_RooftopStayInfo_S *)lpOutBuffer);
+    return NET_E_SUCCEED;
+}
+
+/**
+ * @brief 设置天台滞留配置，校验通过后同步下发并落盘。
+ * @param [in] dwChannelID 通道号，IPC 单通道设备忽略该参数。
+ * @param [in] lpInBuffer 输入 NET_RooftopStayInfo_S。
+ * @return NET_E_SUCCEED 成功；NET_E_INVALID_PARAM 参数非法；NET_E_SET_CFG_FAILED 下发失败。
+ */
+static NET_COMMON_ECODE_E cb_set_rooftop_stay_info(INT32 dwChannelID, LPVOID lpInBuffer)
+{
+    (void)dwChannelID;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+    const NET_RooftopStayInfo_S *pIn = (const NET_RooftopStayInfo_S *)lpInBuffer;
+
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        !tvsdk_valid_event_rule(pIn->stRule, AC_SET_ROOFTOP_STAY_INFO) ||
+        !tvsdk_valid_alarm_schedule(pIn->stAlarmSchedule) ||
+        !tvsdk_valid_linkage_list(pIn->stLinkageList))
+    {
+        dlog_warn("TVSDK 天台滞留参数非法: enable[%d] sensitivity[%d] time[%d] points[%d]",
                   static_cast<int>(pIn->bEnable), pIn->stRule.nSensitivity,
                   pIn->stRule.nTimeThreshold, pIn->stRule.uPointCount);
         return NET_E_INVALID_PARAM;
     }
 
-    Alarm::OpenFlameLeaveDetection_S stCfg = {};
-    TvSdkConvert::ToOpenFlameLeave(*pIn, stCfg);
-    return tvsdk_set_event_config(AC_SET_OPEN_FLAME_LEAVE_CFG, Convert::to_string(stCfg));
+    Alarm::RooftopStayDetection_S stCfg = {};
+    TvSdkConvert::ToRooftopStay(*pIn, stCfg);
+    return tvsdk_set_event_config(AC_SET_ROOFTOP_STAY_INFO, Convert::to_string(stCfg));
 }
 #endif
 
@@ -7222,10 +8228,13 @@ static NET_COMMON_ECODE_E cb_get_face_capture_info(INT32 dwChannelID, LPVOID lpO
     Alarm::FaceCapture_S stCaptureConfig;
     Convert::to_struct(strJson, stCaptureConfig);
     TvSdkConvert::FillFaceCaptureInfo(stCaptureConfig, *pOut);
+    /* 旧版抓拍链路没有总开关语义，bCaptureEnable 同取抓拍开关 */
+    pOut->bCaptureEnable = stCaptureConfig.bEnable ? TRUE : FALSE;
 #endif
     pOut->uChannel = 0;
     return NET_E_SUCCEED;
 }
+
 /**
  * @brief 设置旧版人脸抓拍配置，新人脸能力先读取当前配置并保留协议未暴露的开关。
  * @param [in] dwChannelID SDK通道号，沿用单通道设备处理方式。
@@ -7241,6 +8250,20 @@ static NET_COMMON_ECODE_E cb_set_face_capture_info(INT32 dwChannelID, LPVOID lpI
         return NET_E_INVALID_PARAM;
     }
     const NET_FaceCaptureInfo_S *pIn = static_cast<const NET_FaceCaptureInfo_S *>(lpInBuffer);
+    /* 人脸识别各开关只接受 0/1 */
+    if ((pIn->bEnable != 0 && pIn->bEnable != 1) ||
+        (pIn->bCaptureEnable != 0 && pIn->bCaptureEnable != 1) ||
+        (pIn->bAttributeAnalysisEnable != 0 && pIn->bAttributeAnalysisEnable != 1) ||
+        (pIn->bDynamicAnalysisEnable != 0 && pIn->bDynamicAnalysisEnable != 1) ||
+        (pIn->bFaceExpressionEnable != 0 && pIn->bFaceExpressionEnable != 1))
+    {
+        dlog_warn("TVSDK 人脸识别开关非法: enable[%d] capture[%d] attribute[%d] dynamic[%d] expression[%d]",
+                  static_cast<int>(pIn->bEnable), static_cast<int>(pIn->bCaptureEnable),
+                  static_cast<int>(pIn->bAttributeAnalysisEnable),
+                  static_cast<int>(pIn->bDynamicAnalysisEnable),
+                  static_cast<int>(pIn->bFaceExpressionEnable));
+        return NET_E_INVALID_PARAM;
+    }
 #if CAP_AI_FACE_RECOGNITION
     const int nSetActionCode = AC_SET_FACE_RECOGNITION_INFO;
     std::string strCurrentJson;
@@ -7259,6 +8282,9 @@ static NET_COMMON_ECODE_E cb_set_face_capture_info(INT32 dwChannelID, LPVOID lpI
     const int nSetActionCode = AC_SET_FACE_CAPTURE_INFO;
     Alarm::FaceCapture_S stCaptureConfig;
     TvSdkConvert::ToFaceCapture(*pIn, stCaptureConfig);
+    /* 旧版抓拍链路没有人脸识别总开关语义：Enable 或 CaptureEnable 任一为 1
+     * 都视为开启抓拍，兼容只发 Enable 的旧 NVR 与发 CaptureEnable 的新 NVR。 */
+    stCaptureConfig.bEnable = (pIn->bEnable == TRUE) || (pIn->bCaptureEnable == TRUE);
     const std::string strConfigJson = Convert::to_string(stCaptureConfig);
 #endif
     std::string strResult;
@@ -7921,6 +8947,111 @@ static NET_COMMON_ECODE_E cb_get_replay_url(pNET_ReplayUrlInfo_S pInfo)
     return NET_E_SUCCEED;
 }
 
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+/* ---------- 通用配置获取回调：按命令码分发无专用回调的命令 ----------
+   讲台状态查询（NET_GET_CLASSROOM_PODIUM_STATE=632）经此通用回调下发：平台收到学生机
+   0x3060/0x3061 后主动查询教师机讲台，empty⇒指导成立、occupied⇒互动成立。 */
+static NET_COMMON_ECODE_E cb_get_dev_config(INT32 dwChannelID, INT32 dwCommand, LPVOID lpOutBuffer)
+{
+    if (NET_GET_CLASSROOM_PODIUM_STATE != dwCommand &&
+        NET_GET_CLASSROOM_COURSE_INFO != dwCommand)
+        return NET_E_NOT_SUPPORT;
+    if (!lpOutBuffer)
+        return NET_E_INVALID_PARAM;
+
+    /* 课程/名单读回（634）：把设备落档的课程 JSON 原样填回信封 */
+    if (NET_GET_CLASSROOM_COURSE_INFO == dwCommand)
+    {
+        pNET_ClassroomCourseInfo_S pOut = (pNET_ClassroomCourseInfo_S)lpOutBuffer;
+        std::memset(pOut, 0, sizeof(*pOut));
+        pOut->uChannel = (UINT32)dwChannelID;
+        std::string outJson;
+        if (execute_get_result(AC_CLASSROOM_GET_COURSE_INFO, "{}", outJson) != 0 || outJson.empty())
+            return NET_E_GET_CFG_FAILED;
+        int nRet = -1;
+        Json::get(outJson.c_str(), "Return", nRet);
+        if (nRet != 0)
+            return NET_E_GET_CFG_FAILED;
+        const std::string strData = normalize_data_json(outJson);
+        /* 信封定长（预编译库 ABI 钉死 NET_CLASSROOM_COURSE_JSON_MAX，不可扩）：toJson 会比下发原文
+           多出 valid/recv_ms/student_count 等元字段，满员名单（256 学生 + 照片地址）可能
+           SET 收得下、读回却超信封。超了宁可诚实报失败，也不 strncpy 静默截断成半截坏 JSON 让平台
+           解析错。 */
+        if (strData.size() >= NET_CLASSROOM_COURSE_JSON_MAX)
+        {
+            dlog_error("classroom course: 读回 JSON %zuB 超信封 %d，诚实报失败不截断（课程身份见 statusJson）",
+                       strData.size(), NET_CLASSROOM_COURSE_JSON_MAX);
+            return NET_E_GET_CFG_FAILED;
+        }
+        std::strncpy(pOut->strCourseJson, strData.c_str(), NET_CLASSROOM_COURSE_JSON_MAX - 1);
+        return NET_E_SUCCEED;
+    }
+
+    pNET_ClassroomPodiumState_S pOut = (pNET_ClassroomPodiumState_S)lpOutBuffer;
+    std::memset(pOut, 0, sizeof(*pOut));
+    pOut->uChannel = (UINT32)dwChannelID;
+
+    std::string outJson;
+    if (execute_get_result(AC_CLASSROOM_GET_PODIUM_STATE, "{}", outJson) != 0 || outJson.empty())
+        return NET_E_GET_CFG_FAILED;
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    if (nRet != 0)
+        return NET_E_GET_CFG_FAILED;
+
+    const std::string strData = normalize_data_json(outJson);
+    Json::Object *pRoot = Json::init(strData.c_str());
+    if (!pRoot)
+        return NET_E_GET_CFG_FAILED;
+
+    std::string strState;
+    std::string strReason;
+    long long llAgeMs = -1;
+    Json::get(pRoot, "state", strState);
+    Json::get(pRoot, "reason", strReason);
+    Json::get(pRoot, "age_ms", llAgeMs);
+    Json::deinit(pRoot);
+
+    if ("empty" == strState)
+        pOut->nState = NET_CLASSROOM_PODIUM_EMPTY;
+    else if ("occupied" == strState)
+        pOut->nState = NET_CLASSROOM_PODIUM_OCCUPIED;
+    else
+        pOut->nState = NET_CLASSROOM_PODIUM_UNKNOWN;
+    pOut->llAgeMs = (INT64)llAgeMs;
+    std::strncpy(pOut->strReason, strReason.c_str(), sizeof(pOut->strReason) - 1);
+    return NET_E_SUCCEED;
+}
+
+/* 课程/名单下发（633 SET）：平台课前把课程与花名册推到设备落档。
+   输入缓冲只读：按 null 结尾 bounded 取 JSON（不 memset 输入），交给课堂任务链
+   （AC 2954 → SetCourseInfo → 网关 → 引擎落档）。缺 course_id/名单超限/学生缺 id
+   等由存储层校验拒绝，这里只看任务 Return。**不分机型**：同一份报文教师机/学生机
+   都接受，信封与 JSON 均不再带 device_role（信封 nDeviceRole 删除）；机型由设备配置决定，落档时按本机角色
+   只留所需名单。照片地址只落档不取（考勤暂缓）。 */
+static NET_COMMON_ECODE_E cb_set_dev_config(INT32 dwChannelID, INT32 dwCommand, LPVOID lpInBuffer)
+{
+    if (NET_SET_CLASSROOM_COURSE_INFO != dwCommand)
+        return NET_E_NOT_SUPPORT;
+    if (!lpInBuffer)
+        return NET_E_INVALID_PARAM;
+
+    const NET_ClassroomCourseInfo_S *pIn = (const NET_ClassroomCourseInfo_S *)lpInBuffer;
+    const char *pszJson = pIn->strCourseJson;
+    size_t nLen = 0;
+    while (nLen < NET_CLASSROOM_COURSE_JSON_MAX && '\0' != pszJson[nLen])
+        ++nLen;
+    const std::string strJson(pszJson, nLen);
+
+    std::string outJson;
+    if (execute_get_result(AC_CLASSROOM_SET_COURSE_INFO, strJson, outJson) != 0 || outJson.empty())
+        return NET_E_SET_CFG_FAILED;
+    int nRet = -1;
+    Json::get(outJson.c_str(), "Return", nRet);
+    return (0 == nRet) ? NET_E_SUCCEED : NET_E_SET_CFG_FAILED;
+}
+#endif
+
 void register_all()
 {
     NET_serverRegisterGetDeviceInfoCb(cb_get_device_info_impl);
@@ -8038,6 +9169,28 @@ void register_all()
 
     NET_serverRegisterGetPetRecognitionInfoCb(cb_get_pet_recognition_info);
     NET_serverRegisterSetPetRecognitionInfoCb(cb_set_pet_recognition_info);
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    NET_serverRegisterGetDamageDetectConfigCb(cb_get_damage_detect_cfg);
+    NET_serverRegisterSetDamageDetectConfigCb(cb_set_damage_detect_cfg);
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    NET_serverRegisterGetPackageZoneConfigCb(cb_get_package_zone_cfg);
+    NET_serverRegisterSetPackageZoneConfigCb(cb_set_package_zone_cfg);
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    NET_serverRegisterGetStorageSlotGoodsConfigCb(cb_get_storage_slot_goods_cfg);
+    NET_serverRegisterSetStorageSlotGoodsConfigCb(cb_set_storage_slot_goods_cfg);
+    NET_serverRegisterGetEmptyPalletConfigCb(cb_get_empty_pallet_cfg);
+    NET_serverRegisterSetEmptyPalletConfigCb(cb_set_empty_pallet_cfg);
+    NET_serverRegisterGetWorkUniformConfigCb(cb_get_work_uniform_cfg);
+    NET_serverRegisterSetWorkUniformConfigCb(cb_set_work_uniform_cfg);
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    NET_serverRegisterGetFlowHeatStatisticsConfigCb(cb_get_flow_heat_statistics_cfg);
+    NET_serverRegisterSetFlowHeatStatisticsConfigCb(cb_set_flow_heat_statistics_cfg);
+    NET_serverRegisterGetBarCounterHygieneConfigCb(cb_get_bar_counter_hygiene_cfg);
+    NET_serverRegisterSetBarCounterHygieneConfigCb(cb_set_bar_counter_hygiene_cfg);
+#endif
 #ifdef SCENE_INTELLIGENCE
     NET_serverRegisterGetClimbFenceInfoCb(cb_get_climb_fence_info);
     NET_serverRegisterSetClimbFenceInfoCb(cb_set_climb_fence_info);
@@ -8073,6 +9226,24 @@ void register_all()
     NET_serverRegisterSetKeyAreaAbnormalStayInfoCb(cb_set_key_area_abnormal_stay_info);
     NET_serverRegisterGetOpenFlameLeaveInfoCb(cb_get_open_flame_leave_info);
     NET_serverRegisterSetOpenFlameLeaveInfoCb(cb_set_open_flame_leave_info);
+    NET_serverRegisterGetQueueCrowdingInfoCb(cb_get_queue_crowding_info);
+    NET_serverRegisterSetQueueCrowdingInfoCb(cb_set_queue_crowding_info);
+    NET_serverRegisterGetKitchenUnrelatedPersonInfoCb(cb_get_kitchen_unrelated_person_info);
+    NET_serverRegisterSetKitchenUnrelatedPersonInfoCb(cb_set_kitchen_unrelated_person_info);
+    NET_serverRegisterGetAccessControlAbnormalInfoCb(cb_get_access_control_abnormal_info);
+    NET_serverRegisterSetAccessControlAbnormalInfoCb(cb_set_access_control_abnormal_info);
+    NET_serverRegisterGetSocialRelationshipInfoCb(cb_get_social_relationship_info);
+    NET_serverRegisterSetSocialRelationshipInfoCb(cb_set_social_relationship_info);
+    NET_serverRegisterGetKitchenClothingInfoCb(cb_get_kitchen_clothing_info);
+    NET_serverRegisterSetKitchenClothingInfoCb(cb_set_kitchen_clothing_info);
+    NET_serverRegisterGetFireEquipmentAbnormalInfoCb(cb_get_fire_equipment_abnormal_info);
+    NET_serverRegisterSetFireEquipmentAbnormalInfoCb(cb_set_fire_equipment_abnormal_info);
+    NET_serverRegisterGetFightDetectionInfoCb(cb_get_fight_detection_info);
+    NET_serverRegisterSetFightDetectionInfoCb(cb_set_fight_detection_info);
+    NET_serverRegisterGetMouseDetectionInfoCb(cb_get_mouse_detection_info);
+    NET_serverRegisterSetMouseDetectionInfoCb(cb_set_mouse_detection_info);
+    NET_serverRegisterGetRooftopStayInfoCb(cb_get_rooftop_stay_info);
+    NET_serverRegisterSetRooftopStayInfoCb(cb_set_rooftop_stay_info);
 #endif
 
 #if CAP_AI_PEOPLE_STATISTICS
@@ -8081,6 +9252,16 @@ void register_all()
     NET_serverRegisterResetPeopleFlowStatisticsCb(cb_reset_people_flow_statistics);
     NET_serverRegisterGetPeopleDensityDetectionConfigCb(cb_get_people_density_detection_cfg);
     NET_serverRegisterSetPeopleDensityDetectionConfigCb(cb_set_people_density_detection_cfg);
+#endif
+
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    /* 讲台状态查询走通用 GetDevConfig 回调 */
+    NET_serverRegisterGetDevConfigCb(cb_get_dev_config);
+    /* 课程/名单下发走通用 SetDevConfig 回调（633），与 634 读回同一条任务链 */
+    if (!NET_serverRegisterSetDevConfigCb(cb_set_dev_config))
+    {
+        dlog_error("TVSDK注册课程下发回调失败: command[%d]", NET_SET_CLASSROOM_COURSE_INFO);
+    }
 #endif
 
     NET_serverRegisterGetIntrusionAlarmCb(cb_get_intrusion_alarm);

@@ -88,10 +88,10 @@ std::string CNvrBusiness::HandleGetRtspUrl(INT32 nChannelId, INT32 nCommand, con
 /**
  * 获取通道信息（含通道列表）
  * @details 通道信息与通道列表已合并为同一接口（NET_GET_CHANNEL_INFO）：
- *          - 传 nChannelId：返回单通道信息
- *          - 不传 nChannelId：返回全通道列表
+ *          - nChannelId>=0：返回该通道信息
+ *          - nChannelId<0：返回全通道列表
  *          结构体统一为 NET_ChannelList_S
- * @param nChannelId 通道号（0表示获取全通道列表）
+ * @param nChannelId 通道号（>=0 为具体通道，0 也是合法通道；<0 表示全部）
  * @param nCommand 命令码
  * @return JSON格式的响应数据
  */

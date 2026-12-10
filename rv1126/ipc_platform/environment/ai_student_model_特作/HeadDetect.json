@@ -1,0 +1,27 @@
+{
+    "version": "v1.0.1",
+    "model": "Head-Detect",
+    "notes": "人头检测（课堂 G_BASE 组，常驻）。share/ai_model 是公共仓不改，故由本工程出修正副本：model_path 由相对路径改为绝对路径（加载器把该字符串原样交给 rknn_init 的 path 模式，相对路径按进程工作目录解析）；有意不再携带 label_name —— Yolov5 封装只从 JSON 读 post_precess 的 confidence 与 nms（AiModules/Inference/RK/TargetDetection/Yolov5/Yolov5.cpp:177-193），去掉属行为等价",
+    "model_path": "/opt/cam/model/RV1126B_HeadDetect_yolov5s_640x640_v1.0.1.rknn",
+    "pre_process": {
+        "size": [
+            640,
+            640
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [0,0,0],
+        "std": [255,255,255],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+        "confidence": 0.25,
+        "nms": 0.25,
+        "label_name": [
+            "head"
+        ]
+    }
+}

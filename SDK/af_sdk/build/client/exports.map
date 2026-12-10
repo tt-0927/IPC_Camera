@@ -1,0 +1,6 @@
+{
+  global:
+    NET_*;
+  local:
+    *;
+};

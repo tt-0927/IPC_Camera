@@ -15,6 +15,8 @@
 #pragma once
 
 #include "ipc_rtsp/result.h"
+#include "ipc_rtsp/config.h"
+#include "support/string_view.h"
 #include "ipc_rtsp/types.h"
 
 #include <string>
@@ -92,6 +94,9 @@ private:
      * @return 鉴权通过返回 true；失败已回 401（必要时附带新 challenge）返回 false
      */
     bool CheckAuth(bool anonymous_allowed);
+
+    /** 按策略发送最多三个 challenge，并回复 401。 */
+    void ChallengeAuth(const AuthConfig &auth, StringView nonce, bool stale = false);
 
     /**
      * @brief 读取当前请求的指定头。

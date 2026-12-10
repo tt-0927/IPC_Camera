@@ -1,0 +1,22 @@
+{
+    "version": "v1.0.1",
+    "model": "fastpose",
+    "notes": "人体关键点检测（课堂 G_POSE 组，按需加载）。share/ai_model 是公共仓不改，故由本工程出修正副本：原件 model_path 为 ./RV1126B_FasePose_Feature_640x640_v1.0.1.rknn —— 既拼错文件名（Fase），又用相对路径；加载器把该字符串原样交给 rknn_init 的 path 模式（AiModules/Inference/RK/Common/ModelOpt.cpp:67），相对路径按进程工作目录解析而与 JSON 所在目录无关，必然找不到模型。机上现网 JSON（FaceDetect.json 等）一律写绝对路径，即同一约束的旁证",
+    "model_path": "/opt/cam/model/RV1126B_FastPose_Feature_640x640_v1.0.1.rknn",
+    "pre_process": {
+        "size": [
+            192,
+            256
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [103.53, 116.54, 122.40],
+        "std": [255.0, 255.0, 255.0],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+    }
+}

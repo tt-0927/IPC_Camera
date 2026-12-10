@@ -1,5 +1,5 @@
-if(ENABLE_GAT1400)
-    message(STATUS "==== VIID support ====")
+# 门控：外部 -DENABLE_GAT1400 兼容保留；hi3516 设备画像经 IPC_CAP_GAT1400 开启
+if(ENABLE_GAT1400 OR IPC_CAP_GAT1400)
     # 需要支持ssl
     add_compile_definitions(CPPHTTPLIB_OPENSSL_SUPPORT)
 
@@ -20,6 +20,4 @@ if(ENABLE_GAT1400)
     endforeach()
 
     list(APPEND SRC_LIST ${VIID_LIST})
-else()
-    message(STATUS "==== VIID not support ====")
 endif()

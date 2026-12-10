@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la \"//172.16.62.201/qinjt/workdir/repo/hi3516\" 2>&1 | head -50; echo \"=== E: drive check ===\"; ls -la \"/e/Code/IPC_Camera/Hi3516\" 2>&1 | head -50)",
+      "Read(///172.16.62.201/qinjt/workdir/repo/**)",
+      "Read(//e/Code/IPC_Camera/**)",
+      "Bash(cd \"//172.16.62.201/qinjt/workdir/repo/hi3516\" && echo \"=== .repo ===\" && ls -la .repo/ 2>&1 | head -30 && echo \"=== manifests ===\" && ls -la .repo/manifests/ 2>&1 | head -20 && echo \"=== manifest.xml head ===\" && head -60 .repo/manifest.xml 2>&1)"
+    ]
+  }
+}

@@ -565,6 +565,32 @@ namespace Video_NS
         return unOneSecondBytes > unFloorBytes ? unOneSecondBytes : unFloorBytes;
     }
 
+    /* 单帧上限的分辨率档位值：与型号无关，主、子码流共用 */
+    constexpr std::size_t MAX_FRAME_BYTES_4K = 4U * 1024U * 1024U;
+    constexpr std::size_t MAX_FRAME_BYTES_2K = 2U * 1024U * 1024U;
+    constexpr std::size_t MAX_FRAME_BYTES_UNDER_2K = 1U * 1024U * 1024U;
+
+    /**
+     * @brief   : 按分辨率分档计算视频单帧字节上限
+     * @param   : {const VideoConfig_S &} stVideoConfig：视频配置
+     * @return  : {std::size_t} calcMaxFrameBytes 与分辨率档位值中的较大者
+     * @note    : 定码率只限制平均码率，不限制单个I帧的大小，1秒码量估不出峰值
+     *            （RK 4K/4Mbps 户外场景的I帧会超过512KB）。档位按宽度取：4K及以上4MiB，
+     *            2K及以上（宽不小于2560）2MiB，其余1MiB。RTSP入口和录制媒体队列都用
+     *            本函数，两处才会放行同样大小的帧。上限只是拒绝阈值，不预分配内存。
+     *            4K档的帧放不进4MiB的TCP输出护栏，由 rtsp_smol/rtsp_server.cpp 的
+     *            编译期断言守住。
+     */
+    inline std::size_t calcStreamMaxFrameBytes(const VideoConfig_S &stVideoConfig)
+    {
+        const int nWidth = stVideoConfig.stVideoResolution.nWidth;
+        const std::size_t unTierBytes = nWidth >= PIXEL_WIDTH_4K   ? MAX_FRAME_BYTES_4K
+                                        : nWidth >= PIXEL_WIDTH_2K ? MAX_FRAME_BYTES_2K
+                                                                   : MAX_FRAME_BYTES_UNDER_2K;
+        const std::size_t unBaseBytes = calcMaxFrameBytes(stVideoConfig);
+        return unBaseBytes > unTierBytes ? unBaseBytes : unTierBytes;
+    }
+
     /* 分辨率能力 */
     typedef struct _Resolution_S_
     {

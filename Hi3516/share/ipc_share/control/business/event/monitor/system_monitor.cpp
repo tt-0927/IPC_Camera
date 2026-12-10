@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-10-31 9:38:25
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-06-05 17:09:41
+ * @LastEditTime : 2026-11-18 17:55:31
  * @Description  : 事件异常检测使用的系统状态采集实现
  */
 
@@ -19,7 +19,6 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
-#include <syslog.h>
 #include <unistd.h>
 
 #include <cerrno>
@@ -77,11 +76,11 @@ CSystemMonitor::SystemStatus CSystemMonitor::get_current_status()
     SystemStatus status;
 
 #if CAP_LOCAL_STORAGE
-    /* SD卡挂载、读写状态和空间阈值统一折算为磁盘异常标志。 */
+    /* 磁盘错误只看挂载和读写状态；空间使用率单独采集，供“硬盘满”事件判断。 */
     status.diskErrorFlag = check_sd_error("/mnt");
     if (status.diskErrorFlag == false)
     {
-        status.diskErrorFlag = check_disk_usage("/mnt", status.diskUsage);
+        check_disk_usage("/mnt", status.diskUsage);
     }
 #endif
     /* 本地存储已裁剪时 diskErrorFlag 保持 false：无 SD 卡设备，无磁盘异常事件 */
@@ -120,9 +119,9 @@ bool CSystemMonitor::is_sd_card_exist()
     {
         if (globbuf.gl_pathc > 0)
         {
-            bStatus = true;  /* 找到SD卡设备 */
+            bStatus = true; /* 找到SD卡设备 */
         }
-        globfree(&globbuf);  /* 释放glob分配的内存 */
+        globfree(&globbuf); /* 释放glob分配的内存 */
     }
 
     return bStatus;
@@ -175,24 +174,18 @@ bool CSystemMonitor::check_sd_error(const std::string &mount_path)
     return false;
 }
 
-bool CSystemMonitor::check_disk_usage(const std::string &path, double &usage)
+void CSystemMonitor::check_disk_usage(const std::string &path, double &usage)
 {
     struct statvfs stat;
     if (statvfs(path.c_str(), &stat) != 0)
     {
-        return false;
+        return;
     }
 
     if (stat.f_blocks > 0)
     {
         usage = 100.0 - (static_cast<double>(stat.f_bavail) / static_cast<double>(stat.f_blocks)) * 100.0;
-        if (usage >= 95.00)
-        {
-            return true;
-        }
     }
-
-    return false;
 }
 #endif /* CAP_LOCAL_STORAGE：SD 探测/挂载检查/容量检查随本地存储一起裁剪 */
 
@@ -308,11 +301,11 @@ int CSystemMonitor::detect_unauthorized_access()
         }
     }
 
-    /* 保留syslog审计痕迹，便于确认非法访问检测任务已被触发。 */
-    setlogmask(LOG_UPTO(LOG_NOTICE));
-    openlog("CSystemMonitor", LOG_CONS, LOG_AUTH);
-    syslog(LOG_NOTICE, "Unauthorized access check performed");
-    closelog();
+    /* 平时静默，仅在本轮真的查到非法访问时打印，避免每5秒刷屏。 */
+    if (totalAttempts > 0)
+    {
+        dlog_warn("检测到非法访问尝试，本轮新增%d次", totalAttempts);
+    }
 
     return totalAttempts;
 }
@@ -355,8 +348,7 @@ int CSystemMonitor::analyze_auth_log(const std::string &logPath)
 
     /* 关键字同时覆盖系统英文日志和业务中文日志。 */
     const std::vector<std::string> patterns = {
-        "authentication failure", "failed password", "invalid user", "break-in attempt",
-        "unauthorized access",    "用户不存在",      "密码错误",
+        "authentication failure", "failed password", "invalid user", "break-in attempt", "unauthorized access", "用户不存在", "密码错误",
     };
 
     std::string line;

@@ -280,6 +280,13 @@ int CFaceDetectModel::init()
         return ERR;
     }
 #endif
+#if CAP_AI_FACE_ATTRIBUTE
+    /* 属性模型常驻加载：失败不阻断人脸链路（属性识别禁用，抓拍/比对不受影响） */
+    if (!m_captureProcessor.initAttributeModel())
+    {
+        dlog_warn("人脸属性模型初始化失败，属性识别禁用");
+    }
+#endif
     /* 推理 Worker：检测与特征任务内部串行 */
     if (!m_detectWorker.start())
     {
@@ -300,6 +307,9 @@ void CFaceDetectModel::unInit()
     m_detectWorker.deinit();
     deinitAsyncFramePool();
     m_bestshotHub.deinit();
+#if CAP_AI_FACE_ATTRIBUTE
+    m_captureProcessor.deinitAttributeModel();
+#endif
 #if CAP_AI_FACE_COMPARE
     m_compareProcessor.deinit();
 #endif

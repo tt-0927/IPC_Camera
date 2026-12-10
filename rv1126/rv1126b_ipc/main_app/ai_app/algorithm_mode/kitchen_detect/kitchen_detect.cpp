@@ -3,7 +3,7 @@
  * @Date: 2026-10-22 08:56:48
  * @LastEditors: zhengxh
  * @LastEditTime: 2026-10-22 09:07:51
- * @Description: 厨房14类别检测纯组件
+ * @Description: 厨房6类别检测纯组件
  */
 
 
@@ -16,8 +16,7 @@
 
 /* 类别名称表（labelToString 专用，下标与类别 ID 一致） */
 static const std::string KITCHEN_CLASS_NAME[] = {
-    "蟑螂", "发网", "未戴手套", "未戴厨师帽", "老鼠", "戴口罩", "未戴口罩",
-    "抽烟", "手机", "满溢", "垃圾", "垃圾桶", "厨师工作服", "厨师帽"
+    "人", "手套", "厨师服", "厨师帽", "戴口罩人脸", "没戴口罩人脸"
 };
 
 /* 当系统中存在 /printAlgoResults 文件时打印检测结果 */
@@ -157,6 +156,11 @@ int CKitchenDetector::process(const InData_S &stInData, std::vector<DetectedTarg
         stResult.fY2         = static_cast<float>(stBox.stBoxs.nY2);
         stResult.fConfidence = stBox.fConfidence;
         stResult.nLabel      = stBox.nLabel;
+        /* 人类别映射为人，穿戴物类别保持未知 */
+        if (stBox.nLabel == KITCHEN_CLASS_PERSON)
+        {
+            stResult.nObjectType = OBJECT_TYPE_PEOPLE;
+        }
         vecResults.push_back(stResult);
     }
     restoreCoords(vecResults, fScale, nPadX, nPadY, stInData.inMat.cols, stInData.inMat.rows);

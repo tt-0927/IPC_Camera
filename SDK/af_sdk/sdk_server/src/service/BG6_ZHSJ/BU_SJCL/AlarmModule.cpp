@@ -1,8 +1,8 @@
 /*
  * @Author       : chenchl
  * @Date         : 2025-01-02 16:01:20
- * @LastEditors  : chenchl
- * @LastEditTime : 2025-01-02 17:03:03
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-12-08 09:33:30
  * @FilePath     : CAlarmModule.cpp
  * @Description  : 告警推送管理模块实现，负责告警信息的推送和统计
  */
@@ -152,6 +152,147 @@ BOOL CAlarmModule::PushAlarmInfo(NET_Alarmer_S* pAlarmer,
                               stInfo.uTargetImgLen,
                               nBufLen,
                               sizeof(NET_AlarmRuleInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_OPEN_FLAME_LEAVE || nCommand == NET_ALARM_QUEUE_CROWDING)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmRegionTriggerInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmRegionTriggerInfo_S& stInfo = *(NET_AlarmRegionTriggerInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] Region trigger input: cmd=0x%x, alarmType=0x%x, channel=%u, regionCount=%u, "
+                              "timestamp=%lld, panoramaLen=%u, imgLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uAlarmType,
+                              stInfo.uChannel,
+                              stInfo.uRegionCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              stInfo.uImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmRegionTriggerInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_FLOW_HEAT_STATISTICS)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmFlowHeatInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmFlowHeatInfo_S& stInfo = *(NET_AlarmFlowHeatInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] Flow heat input: cmd=0x%x, channel=%u, targetCount=%u, peopleCount=%u, "
+                              "timestamp=%lld, panoramaLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uChannel,
+                              stInfo.uTargetCount,
+                              stInfo.uPeopleCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmFlowHeatInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_BAR_COUNTER_HYGIENE)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmBarCounterInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmBarCounterInfo_S& stInfo = *(NET_AlarmBarCounterInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] Bar counter input: cmd=0x%x, channel=%u, regionCount=%u, targetCount=%u, "
+                              "timestamp=%lld, panoramaLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uChannel,
+                              stInfo.uRegionCount,
+                              stInfo.uTargetCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmBarCounterInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_PEOPLE_COUNTING)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmPeopleCountingInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmPeopleCountingInfo_S& stInfo = *(NET_AlarmPeopleCountingInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] People counting input: cmd=0x%x, channel=%u, targetCount=%u, peopleCount=%u, "
+                              "timestamp=%lld, panoramaLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uChannel,
+                              stInfo.uTargetCount,
+                              stInfo.uPeopleCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmPeopleCountingInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_REGION_STAY)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmRegionStayInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含两个大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmRegionStayInfo_S& stInfo = *(NET_AlarmRegionStayInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] Region stay input: cmd=0x%x, channel=%u, staySec=%u, targetCount=%u, "
+                              "peopleCount=%u, timestamp=%lld, panoramaLen=%u, targetLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uChannel,
+                              stInfo.uStayDurationSec,
+                              stInfo.uTargetCount,
+                              stInfo.uPeopleCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              stInfo.uTargetImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmRegionStayInfo_S));
+                SDKConvert::deal(pInfoJson, stInfo, false);
+            }
+        }
+        else if (nCommand == NET_ALARM_SHELF_PLACEMENT)
+        {
+            if (nBufLen < (INT32)sizeof(NET_AlarmShelfPlacementInfo_S))
+            {
+                Json::add(pInfoJson, "AlarmType", (long long)nCommand);
+            }
+            else
+            {
+                /* 含大图片数组，禁止栈上拷贝，直接引用原始数据 */
+                NET_AlarmShelfPlacementInfo_S& stInfo = *(NET_AlarmShelfPlacementInfo_S*)pAlarmInfo;
+                NETSDK_LOG_MESSAGE_INFO("[DIAG-ALARM] Shelf placement input: cmd=0x%x, channel=%u, outOfStock=%u, misplaced=%u, "
+                              "timestamp=%lld, panoramaLen=%u, bufLen=%d, structSize=%zu",
+                              nCommand,
+                              stInfo.uChannel,
+                              stInfo.uOutOfStockCount,
+                              stInfo.uMisplacedCount,
+                              (long long)stInfo.llTimestampMs,
+                              stInfo.uPanoramaImgLen,
+                              nBufLen,
+                              sizeof(NET_AlarmShelfPlacementInfo_S));
                 SDKConvert::deal(pInfoJson, stInfo, false);
             }
         }

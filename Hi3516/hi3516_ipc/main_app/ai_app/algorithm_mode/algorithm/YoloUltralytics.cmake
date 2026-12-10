@@ -125,6 +125,11 @@ function(add_image_feature)
     add_yolo_ultralytics_module("Classification" "ImageFeature")
 endfunction()
 
+# 人脸属性识别模块（Classification/Attribute，依赖 PostProcess 已随 rpn 编入）
+function(add_face_attribute)
+    add_yolo_ultralytics_module("Classification" "Attribute")
+endfunction()
+
 # 批量添加所有常用模块的函数
 function(add_all_yolo_modules)
     add_yolo_ultralytics_rpn()

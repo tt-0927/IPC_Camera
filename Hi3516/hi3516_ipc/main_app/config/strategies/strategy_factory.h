@@ -31,7 +31,7 @@ public:
     static std::unique_ptr<CConfigStrategy<VecVideoConfig>> createVideoStrategy(const std::string &strModelName)
     {
         if (strModelName == "TV-3852T" || strModelName == "TV-3852H" || strModelName == "TV-3852TL" || strModelName == "TV-3852HL" ||
-            strModelName == "TV-3852TL4G" || strModelName == "TV-3852TLW")
+            strModelName == "TV-3852TL4G" || strModelName == "TV-3852TLW" || strModelName == "TV-3852B")
         {
             return std::unique_ptr<CVideoStrategy_TV_3852T>(new CVideoStrategy_TV_3852T());
         }
@@ -53,6 +53,10 @@ public:
         if (strModelName == "TV-3852T")
         {
             return std::unique_ptr<CDeviceInfoStrategy_TV_3852T>(new CDeviceInfoStrategy_TV_3852T());
+        }
+        else if (strModelName == "TV-3852B")
+        {
+            return std::unique_ptr<CDeviceInfoStrategy_TV_3852B>(new CDeviceInfoStrategy_TV_3852B());
         }
         else if (strModelName == "TV-3852H")
         {

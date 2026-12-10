@@ -51,7 +51,7 @@
      /* 初始化标志 */
      pHandle->bInited = TD_TRUE;
  
-     mpi_md_log("OD init success, size: %dx%d\n",  pNeedParam->nWidth, pNeedParam->nHeight);
+     mpi_md_log("OD init success, size: %dx%d",  pNeedParam->nWidth, pNeedParam->nHeight);
      return TD_SUCCESS;
  }
  
@@ -217,7 +217,7 @@ static td_s32 sample_ive_linear_2d_classifer(ot_point *char_point, td_s32 char_n
  {
      if (NULL == pHandle || NULL == pFrameInfo  || !pHandle->bInited)
      {
-         mpi_md_log("Invalid parameter or not initialized\n");
+         mpi_md_log("Invalid parameter or not initialized");
          return TD_FAILURE;
      }
  
@@ -231,7 +231,7 @@ static td_s32 sample_ive_linear_2d_classifer(ot_point *char_point, td_s32 char_n
      if (pFrameInfo->video_frame.width != pHandle->stNeedParam.nWidth ||
          pFrameInfo->video_frame.height != pHandle->stNeedParam.nHeight)
      {
-         mpi_md_log("Frame size mismatch: expected %dx%d, got %dx%d\n",
+         mpi_md_log("Frame size mismatch: expected %dx%d, got %dx%d",
                  pHandle->stNeedParam.nWidth, pHandle->stNeedParam.nHeight,
                  pFrameInfo->video_frame.width, pFrameInfo->video_frame.height);
          return TD_FAILURE;

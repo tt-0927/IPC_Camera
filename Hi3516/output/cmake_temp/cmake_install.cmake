@@ -1,4 +1,4 @@
-# Install script for directory: /mnt/e/Code/IPC_Camera/Hi3516/hi3516_ipc
+# Install script for directory: /home/qinjt/workdir/repo/hi3516/hi3516_ipc
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -37,42 +37,23 @@ if(NOT DEFINED CMAKE_CROSSCOMPILING)
   set(CMAKE_CROSSCOMPILING "TRUE")
 endif()
 
-# Set path to fallback-tool for dependency-resolution.
-if(NOT DEFINED CMAKE_OBJDUMP)
-  set(CMAKE_OBJDUMP "/opt/hisi-linux/x86-arm/arm-v01c02-linux-musleabi-gcc/bin/arm-v01c02-linux-musleabi-objdump")
-endif()
-
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/main_app/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/cgi-enc/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/daemon/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/operation/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/record/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/system_monitor/cmake_install.cmake")
-  include("/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/upgrade/cmake_install.cmake")
+  include("/home/qinjt/workdir/repo/hi3516/output/cmake_temp/main_app/cmake_install.cmake")
+  include("/home/qinjt/workdir/repo/hi3516/output/cmake_temp/daemon/cmake_install.cmake")
+  include("/home/qinjt/workdir/repo/hi3516/output/cmake_temp/operation/cmake_install.cmake")
+  include("/home/qinjt/workdir/repo/hi3516/output/cmake_temp/record/cmake_install.cmake")
+  include("/home/qinjt/workdir/repo/hi3516/output/cmake_temp/upgrade/cmake_install.cmake")
 
 endif()
 
-string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
-       "${CMAKE_INSTALL_MANIFEST_FILES}")
-if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/install_local_manifest.txt"
-     "${CMAKE_INSTALL_MANIFEST_CONTENT}")
-endif()
 if(CMAKE_INSTALL_COMPONENT)
-  if(CMAKE_INSTALL_COMPONENT MATCHES "^[a-zA-Z0-9_.+-]+$")
-    set(CMAKE_INSTALL_MANIFEST "install_manifest_${CMAKE_INSTALL_COMPONENT}.txt")
-  else()
-    string(MD5 CMAKE_INST_COMP_HASH "${CMAKE_INSTALL_COMPONENT}")
-    set(CMAKE_INSTALL_MANIFEST "install_manifest_${CMAKE_INST_COMP_HASH}.txt")
-    unset(CMAKE_INST_COMP_HASH)
-  endif()
+  set(CMAKE_INSTALL_MANIFEST "install_manifest_${CMAKE_INSTALL_COMPONENT}.txt")
 else()
   set(CMAKE_INSTALL_MANIFEST "install_manifest.txt")
 endif()
 
-if(NOT CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "/mnt/e/Code/IPC_Camera/Hi3516/output/cmake_temp/${CMAKE_INSTALL_MANIFEST}"
+string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
+       "${CMAKE_INSTALL_MANIFEST_FILES}")
+file(WRITE "/home/qinjt/workdir/repo/hi3516/output/cmake_temp/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
-endif()

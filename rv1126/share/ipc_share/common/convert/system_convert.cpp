@@ -1,11 +1,12 @@
-/***
+/**
  * @FilePath     : system_convert.cpp
- * @Author       : huangjunda
- * @Date         : 2025-03-28 10:31:43
- * @LastEditors  : huangjunda
- * @LastEditTime : 2025-03-28 10:32:14
- * @Description  :
+ * @Author       : zhouzr@kfb.cn
+ * @Date         : 2026-11-10 15:31:10
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-11-10 16:19:06
+ * @Description  : 系统转换
  */
+
 #include "system_convert.h"
 
 #include "preview_convert.h"
@@ -403,6 +404,13 @@ void Convert::deal(Json::Object* pRootJson, System::IpFilterConfigInfo_S &stInfo
 	Convert::CConvert convert(bOutStruct);
 	convert.field(pRootJson, "Enable", stInfo.bEnable);
 	convert.field(pRootJson, "Mode", (int &)stInfo.eMode);
+	/* json 转 vector 是追加语义（bOutStruct=true 即 json→struct），
+	   而本结构体支持"先读存量再解析覆盖"的合并用法；
+	   请求里带了 VecIps 就必须先清空，否则会追加到已有列表后面产生重复条目 */
+	if (bOutStruct && Json::get(pRootJson, "VecIps"))
+	{
+		stInfo.vecIps.clear();
+	}
 	convert.structure(pRootJson, "VecIps", stInfo.vecIps);
 }
 

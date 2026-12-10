@@ -1,6 +1,8 @@
 user root;
 # auto自动选择，指定nginx要开启的进程数,每个进程平均消耗10-12MB
 worker_processes 1;
+# 重载后关闭仍使用旧IP规则的 WebSocket 长连接，避免一直沿用旧规则。
+worker_shutdown_timeout 5s;
 
 # 日志路径
 # error_log /opt/course/log/nginx/error.log;
@@ -90,21 +92,34 @@ http {
     # proxy_cache_path /opt/dvr_rdk/ti816x_2.8/nginx/cache_temp/cache levels=1:2 keys_zone=cache_one:20m inactive=1d max_size=20g;
     # cache end
 
-     server 
+    server
     {
         listen 80; # http port
         listen [::]:80; # http port
         server_name http.server.com; 
 
         location / {
-            proxy_pass http://0.0.0.0:18888/; 
+            proxy_pass http://127.0.0.1:18888/;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         }
 
+        # WebSocket握手同样继承IP规则；直达9000，避免两次代理丢失Upgrade头。
+        location /ws/ {
+            proxy_pass http://127.0.0.1:9000/;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "upgrade";
+            proxy_set_header Host $host;
+            # 覆盖客户端自带的来源头，后端只读取nginx确定的真实IP。
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_read_timeout 3600s;
+        }
+
         location /onvif/ {
-            proxy_pass http://0.0.0.0:58080/onvif/;
+            proxy_pass http://127.0.0.1:58080/onvif/;
 
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
@@ -117,11 +132,36 @@ http {
 
             proxy_buffering off;
         }
+
+        # 录像 HLS 静态文件：直接发送，绕开到 18888 的反向代理。
+        # 原因：80 -> 18888 的双跳由单 worker 承载，find_stream_info 拉取探测数据时
+        #       易被代理转发与磁盘争用拖慢，导致耗时忽快忽慢；直发可消除该瓶颈。
+        location /opt/course/ {
+            root /var/www/html;                 # 与 18888 的路径解析保持一致：/var/www/html/opt/course/...
+
+            autoindex on;
+            access_log off;
+
+            # 跨域响应头：原先经 18888 转发携带，改为直发后需在此显式补回，供 Web 播放器使用。
+            add_header 'Access-Control-Allow-Origin' '*';
+            add_header 'Access-Control-Allow-Credentials' 'true';
+
+            # m3u8 索引随录像持续更新，禁用缓存避免拿到过期的切片列表。
+            add_header Cache-Control no-store;
+            expires -1;
+        }
+
+        # 每个server单独声明：本级其他error_page会阻止继承http级的403处理。
+        error_page 403 = @ip_deny;
+        # 黑名单命中、白名单未命中都直接断开，不发送页面。
+        location @ip_deny {
+            return 444;
+        }
     }
 
     # HTTP server
     server {
-        listen 18888;#内部自定义端口不可变
+        listen 127.0.0.1:18888;#内部自定义端口不可变
         server_name 0.0.0.0;  
 
         # 重定向指令
@@ -134,7 +174,7 @@ http {
         # add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         # 添加 Content-Security-Policy 头，限制资源加载来源
-        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ws: wss:; script-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:;" always;
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ws: wss:; script-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:;" always;
 
         # 添加 X-Content-Type-Options 头，防止 MIME 类型嗅探
         add_header X-Content-Type-Options "nosniff" always;
@@ -178,7 +218,12 @@ http {
         #     proxy_pass http://127.0.0.1:6060;
         # }
 
-        location ~* ^.+.(bmp|jpg|jpeg|gif|css|png|js|ico|xml|html|swf|flash|media|woff|map)$ {
+        # HTML每次使用前都要向nginx验证；不另设add_header，保留server的安全响应头。
+        location ~* \.html?$ {
+            expires -1;
+        }
+
+        location ~* ^.+.(bmp|jpg|jpeg|gif|css|png|js|ico|xml|swf|flash|media|woff|map)$ {
             access_log off;
             expires 30d;
         }
@@ -223,17 +268,19 @@ http {
         error_page 500 502 503 504 /50x.html;
 
         location = /50x.html {
-            root /opt/course;
+            root /opt/cam/third-party/nginx/html;
         }
 
-        location ~ \.cgi$ {
-            # proxy_pass http://127.0.0.1
-            # root/cgi;
-            fastcgi_pass  127.0.0.1:19890;
-            fastcgi_index index.cgi;
-            fastcgi_param SCRIPT_FILENAME fcgi$fastcgi_script_name;
-            include       fastcgi.conf;
-        }
+        # encoder.cgi（FastCGI 网关）已废弃：固件未编译该程序（19890 无监听），
+        # 新 nginx 未编 fastcgi 模块，整段停用；勿恢复，恢复前需先重编 encoder.cgi
+        # location ~ \.cgi$ {
+        #     # proxy_pass http://127.0.0.1
+        #     # root/cgi;
+        #     fastcgi_pass  127.0.0.1:19890;
+        #     fastcgi_index index.cgi;
+        #     fastcgi_param SCRIPT_FILENAME fcgi$fastcgi_script_name;
+        #     include       fastcgi.conf;
+        # }
 
         location /opt/course/ {
             # 启用自动索引
@@ -245,14 +292,24 @@ http {
         }
 
         location /ws/ {
-            proxy_pass http://127.0.0.1:9000;  # 后端 WebSocket 服务地址
+            proxy_pass http://127.0.0.1:9000/;  # 后端 WebSocket 服务地址
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "upgrade";
             proxy_set_header Host $host;
+            # 覆盖客户端自带的来源头，后端只读取nginx确定的真实IP。
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $remote_addr;
 
             # 防止 WebSocket 连接过早关闭
             proxy_read_timeout 3600s;
+        }
+
+        # 每个server单独声明：本级其他error_page会阻止继承http级的403处理。
+        error_page 403 = @ip_deny;
+        # 黑名单命中、白名单未命中都直接断开，不发送页面。
+        location @ip_deny {
+            return 444;
         }
     }
 
@@ -278,7 +335,7 @@ http {
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         # 添加 Content-Security-Policy 头，限制资源加载来源
-        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ws: wss:; script-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:;" always;
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ws: wss:; script-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:;" always;
 
         # 添加 X-Content-Type-Options 头，防止 MIME 类型嗅探
         add_header X-Content-Type-Options "nosniff" always;
@@ -322,7 +379,12 @@ http {
         #     proxy_pass http://127.0.0.1:6060;
         # }
 
-        location ~* ^.+.(bmp|jpg|jpeg|gif|css|png|js|ico|xml|html|swf|flash|media|woff|map)$ {
+        # HTML每次使用前都要向nginx验证；不另设add_header，保留server的安全响应头。
+        location ~* \.html?$ {
+            expires -1;
+        }
+
+        location ~* ^.+.(bmp|jpg|jpeg|gif|css|png|js|ico|xml|swf|flash|media|woff|map)$ {
             access_log off;
             expires 30d;
         }
@@ -367,17 +429,19 @@ http {
         error_page 500 502 503 504 /50x.html;
 
         location = /50x.html {
-            root /opt/course;
+            root /opt/cam/third-party/nginx/html;
         }
 
-        location ~ \.cgi$ {
-            # proxy_pass http://127.0.0.1
-            # root/cgi;
-            fastcgi_pass  127.0.0.1:19890;
-            fastcgi_index index.cgi;
-            fastcgi_param SCRIPT_FILENAME fcgi$fastcgi_script_name;
-            include       fastcgi.conf;
-        }
+        # encoder.cgi（FastCGI 网关）已废弃：固件未编译该程序（19890 无监听），
+        # 新 nginx 未编 fastcgi 模块，整段停用；勿恢复，恢复前需先重编 encoder.cgi
+        # location ~ \.cgi$ {
+        #     # proxy_pass http://127.0.0.1
+        #     # root/cgi;
+        #     fastcgi_pass  127.0.0.1:19890;
+        #     fastcgi_index index.cgi;
+        #     fastcgi_param SCRIPT_FILENAME fcgi$fastcgi_script_name;
+        #     include       fastcgi.conf;
+        # }
 
         location /opt/course/ {
             # 启用自动索引
@@ -389,14 +453,24 @@ http {
         }
 
         location /ws/ {
-            proxy_pass http://127.0.0.1:9000;  # 后端 WebSocket 服务地址
+            proxy_pass http://127.0.0.1:9000/;  # 后端 WebSocket 服务地址
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection "upgrade";
             proxy_set_header Host $host;
+            # 覆盖客户端自带的来源头，后端只读取nginx确定的真实IP。
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $remote_addr;
 
             # 防止 WebSocket 连接过早关闭
             proxy_read_timeout 3600s;
+        }
+
+        # 每个server单独声明：本级其他error_page会阻止继承http级的403处理。
+        error_page 403 = @ip_deny;
+        # 黑名单命中、白名单未命中都直接断开，不发送页面。
+        location @ip_deny {
+            return 444;
         }
     }
 

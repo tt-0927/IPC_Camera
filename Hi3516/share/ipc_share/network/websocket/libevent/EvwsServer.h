@@ -83,7 +83,7 @@ private:
         struct evws_connection *pEvws = nullptr; /* evws 会话（关闭即置空） */
         struct EvwsServer *pServer = nullptr;    /* 归属实例（静态回调回取 this） */
         bool bUpload = false;                    /* 是否上传连接（/file-upload） */
-        std::string strIp;                       /* 对端 IP */
+        std::string strIp;                       /* nginx传入的客户端IP */
         int nOverrunCnt = 0;                     /* 连续背压超限次数 */
         /* 引用计数：连接活跃（初始 1）与待派发队列各持一份；归零即释放，
            防止连接在派发前关闭导致队列内悬垂 */
@@ -109,7 +109,7 @@ private:
        路由最终都走到这里（bUpload 决定上传/消息会话） */
     void setup_ws_session(struct evhttp_request *pReq, bool bUpload);
     static bool is_file_upload_request(struct evhttp_request *pReq);
-    void register_conn(struct evws_connection *pEvws, ConnCtx_S *pCtx);
+    void register_conn(ConnCtx_S *pCtx);
     /* pHandle 缺省取连接当前句柄；断开上报时句柄已置空，须显式传入
        回调入参 pConn（对齐 lws 版以 wsi 作为断开句柄上报的行为，
        保证业务层连接表能正确移除） */

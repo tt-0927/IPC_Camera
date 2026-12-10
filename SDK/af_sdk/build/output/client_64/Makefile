@@ -136,185 +136,275 @@ NetTVSDK-static/fast:
 	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/build
 .PHONY : NetTVSDK-static/fast
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.o
-
-# target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.o
-
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.i
-
-# target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.i
-
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.s
-
-# target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.cpp.s
-
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.i: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.s: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.cpp.s
 
 home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.o: home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.o
 
@@ -346,125 +436,245 @@ home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.c
 	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.s
 .PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.o
-
-# target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.o
-
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.i
-
-# target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.i
-
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.s
-
-# target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.cpp.s
-
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
-
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.s
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.o
 
 # target to build an object file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.o
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.i
 
 # target to preprocess a source file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.i
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i
 
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s
 
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.s
 
 # target to generate assembly for a file
-home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s:
-	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s
-	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s
-.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.cpp.s
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.s
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.o
+
+# target to build an object file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.i: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.i
+
+# target to preprocess a source file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i
+
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.s: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s
+
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.s
+
+# target to generate assembly for a file
+home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s:
+	$(MAKE) -f CMakeFiles/NetTVSDK-shared.dir/build.make CMakeFiles/NetTVSDK-shared.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s
+	$(MAKE) -f CMakeFiles/NetTVSDK-static.dir/build.make CMakeFiles/NetTVSDK-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s
+.PHONY : home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.s
 
 home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.o: home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o
 
@@ -596,39 +806,60 @@ help:
 	@echo "... edit_cache"
 	@echo "... NetTVSDK-shared"
 	@echo "... NetTVSDK-static"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/ClientAlarmManager.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DeviceManage.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/DiscoverySearcher.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/RecordFrameClient.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/UserSession.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/core/VoiceComClient.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/AlarmListener.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameHub.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameStream.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComHub.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/BU_SJCL/VoiceComStream.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/BG6_ZHSJ/DiscoveryProber.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/ConfigQuery.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/SessionManager.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/business/Common/UserSession.s"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.o"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.i"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_client/src/interface/NetTVSDKClientInterface.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/AlarmInfoConvert.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Base64Util.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/CapabilityInfoConvert.s"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.o"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.i"
-	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/DeviceInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.s"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.o"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.i"
+	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.s"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.o"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.i"
 	@echo "... home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.s"

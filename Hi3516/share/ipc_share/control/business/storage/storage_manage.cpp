@@ -85,6 +85,9 @@ constexpr const char *PROC_SELF_MOUNTS_PATH = "/proc/self/mounts";
 /* 进行删除抓图上限阈值 */
 #define DISK_DEL_CAPTURE_DEFAULT_VALUE_UP 0.98
 
+/* 触发循环清理的卡最小剩余空间 */
+#define SD_CLEANUP_MIN_FREE_BYTE (256LL * 1024 * 1024)
+
 #define MAX_DEPTH 40
 
 #define PROBE_FILE ".sd_guardian_probe"
@@ -623,6 +626,17 @@ bool CStorageManage::has_capture_write_space(long long llIncomingSize)
 int CStorageManage::get_recordDirUseStatus()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
+
+    /* 剩余空间不足且非只读时,直接视为需要清理 */
+    struct statvfs stVfs;
+    if (statvfs(SD_CARD_MOUNT_PATH, &stVfs) == 0)
+    {
+        long long llAvail = static_cast<long long>(stVfs.f_bavail) * stVfs.f_frsize;
+        if (llAvail < SD_CLEANUP_MIN_FREE_BYTE && !(stVfs.f_flag & ST_RDONLY))
+        {
+            return -1;
+        }
+    }
 
     Record_NS::RecordDirInfo_S stRecordDirInfo;
     stRecordDirInfo.nChnId = 0;

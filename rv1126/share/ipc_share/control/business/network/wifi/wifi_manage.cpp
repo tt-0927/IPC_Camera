@@ -174,6 +174,14 @@ bool getInterfaceIpv4Network(const char* interfaceName,
     return found;
 }
 
+std::string ipv4HostToString(uint32_t hostValue)
+{
+    struct in_addr address;
+    address.s_addr = htonl(hostValue);
+    char buffer[INET_ADDRSTRLEN] = {0};
+    return inet_ntop(AF_INET, &address, buffer, sizeof(buffer)) ? buffer : "";
+}
+
 bool ipv4SubnetsOverlap(uint32_t firstIp, uint32_t firstMask,
                         uint32_t secondIp, uint32_t secondMask) {
     const uint32_t firstStart = firstIp & firstMask;
@@ -262,6 +270,8 @@ bool validateWifiIpv4Config(const ::Network::WifiIpv4Config_S& config,
     return true;
 }
 }
+
+static std::string getGatewayByInterface(const std::string &iface);
 
 // --- 全局配置实现 ---
 GlobalConfig::GlobalConfig() 
@@ -1261,6 +1271,7 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
         std::istringstream lineStream(line);
         WifiInfo info;
         info.is_current = false;
+        info.mixed_security = false;
         
         if (lineStream >> info.bssid >> info.frequency >> info.signal_level >> info.flags) {
             std::getline(lineStream, info.ssid);
@@ -1321,17 +1332,38 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
             // 判断加密方式
             if (info.flags.find("WPA3") != std::string::npos || info.flags.find("WPA2-SAE") != std::string::npos) {
                 info.security_type = "WPA3";
+                info.recommended_mode = "WPA3";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WPA2") != std::string::npos) {
                 info.security_type = "WPA2";
+                info.recommended_mode = "WPA2";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WPA") != std::string::npos) {
                 info.security_type = "WPA";
+                info.recommended_mode = "WPA";
+                info.recommended_pairwise = "AUTO";
             } else if (info.flags.find("WEP") != std::string::npos) {
                 info.security_type = "WEP";
+                info.recommended_mode = "WEP";
+                info.recommended_pairwise.clear();
             } else if (info.flags.find("ESS") != std::string::npos) {
                 info.security_type = "Open";
+                info.recommended_mode = "OPEN";
+                info.recommended_pairwise.clear();
             } else {
                 info.security_type = "Unknown";
+                info.recommended_mode.clear();
+                info.recommended_pairwise.clear();
             }
+
+            /*
+             * 例如 Guest 的 flags 同时包含 [WPA-...] 和 [WPA2-...]。
+             * security_type 为兼容旧接口仍显示 WPA2，但连接参数必须保持
+             * AUTO，不能因为字符串中先匹配到 WPA2 就固定为 RSN+CCMP。
+             */
+            const bool hasWpa = info.flags.find("[WPA-") != std::string::npos;
+            const bool hasWpa2 = info.flags.find("[WPA2-") != std::string::npos;
+            info.mixed_security = hasWpa && hasWpa2;
 
             if (!info.ssid.empty()) {
                 results.push_back(info);
@@ -1347,6 +1379,69 @@ std::vector<WifiInfo> CWifiManager::scanWifi() {
     }
 
     return results;
+}
+
+bool CWifiManager::getCurrentWifiInfo(WifiCurrentInfo &info)
+{
+    info = WifiCurrentInfo();
+
+    const std::map<std::string, std::string> statusInfo =
+        parseStatus(sendCommand("STATUS"));
+    const std::map<std::string, std::string>::const_iterator state =
+        statusInfo.find("wpa_state");
+    info.connected = state != statusInfo.end() && state->second == "COMPLETED";
+    info.network_available = info.connected && m_wifiNetworkAvailable.load();
+
+    const auto copyStatus = [&statusInfo](const char *key, std::string &value) {
+        const std::map<std::string, std::string>::const_iterator it =
+            statusInfo.find(key);
+        if (it != statusInfo.end())
+            value = it->second;
+    };
+    copyStatus("ssid", info.ssid);
+    copyStatus("bssid", info.bssid);
+    copyStatus("key_mgmt", info.security);
+
+    const std::map<std::string, std::string>::const_iterator frequency =
+        statusInfo.find("freq");
+    if (frequency != statusInfo.end())
+        info.frequency = std::atoi(frequency->second.c_str());
+
+    uint32_t ip = 0;
+    uint32_t mask = 0;
+    if (getInterfaceIpv4Network("wlan0", ip, mask))
+    {
+        info.ip_address = ipv4HostToString(ip);
+        info.subnet_mask = ipv4HostToString(mask);
+    }
+    else
+    {
+        /* 部分驱动状态更新早于getifaddrs，保留wpa_supplicant上报的地址。 */
+        copyStatus("ip_address", info.ip_address);
+    }
+
+    info.gateway = getGatewayByInterface("wlan0");
+
+    std::ifstream resolvFile("/etc/resolv.conf");
+    std::string line;
+    while (std::getline(resolvFile, line))
+    {
+        std::istringstream stream(line);
+        std::string keyword;
+        std::string address;
+        if (stream >> keyword >> address && keyword == "nameserver")
+        {
+            struct in_addr parsed;
+            if (inet_pton(AF_INET, address.c_str(), &parsed) == 1)
+            {
+                info.dns = address;
+                break;
+            }
+        }
+    }
+
+    /* STATUS命令可执行即认为查询成功；未连接通过connected=false明确表达。 */
+    return state != statusInfo.end();
 }
 bool CWifiManager::disconnectWifi() {
     m_autoReconnectEnabled.store(false);
@@ -1517,7 +1612,8 @@ std::string generateWpaConfContent(const ::Network::WifiStaConncet_S& config) {
             }
             else if (config.pairwise == "AUTO")
             {
-                // 自动协商，不限制算法
+                /* 不写proto/pairwise/group，由wpa_supplicant按AP能力自动协商。 */
+                dlog_info("[WiFi] WPA/WPA2 Personal启用自动加密协商");
             }
             else if (config.pairwise == "CCMP")
             {

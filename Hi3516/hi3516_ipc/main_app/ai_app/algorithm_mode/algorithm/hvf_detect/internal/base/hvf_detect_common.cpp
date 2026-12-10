@@ -17,8 +17,6 @@
 
 namespace HVFDetectInternal
 {
-namespace
-{
 Common::RectInfo_S build_object_rect(const ot_aidetect_object &stObject)
 {
     Common::RectInfo_S stRect;
@@ -28,6 +26,9 @@ Common::RectInfo_S build_object_rect(const ot_aidetect_object &stObject)
     stRect.nY2 = stObject.detect_rect.y + stObject.detect_rect.height;
     return stRect;
 }
+
+namespace
+{
 
 bool encode_hvf_target_image(ot_video_frame_info *pFrameInfo,
                              const Common::RectInfo_S &stRectInfo,

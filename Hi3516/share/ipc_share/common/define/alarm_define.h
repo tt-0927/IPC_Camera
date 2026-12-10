@@ -2,8 +2,8 @@
  * @FilePath     : alarm_define.h
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-07-17 17:25:12
- * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-23 15:12:38
+ * @LastEditors  : qinjt@kfb.cn
+ * @LastEditTime : 2026-11-24 17:02:39
  * @Description  : 报警配置参数数据结构
  */
 
@@ -113,6 +113,21 @@ namespace Alarm
 #ifndef KEY_AREA_ABNORMAL_STAY_REGION_DEFAULT
 /* 重点区域异常滞留支持区域上限 */
 #define KEY_AREA_ABNORMAL_STAY_REGION_DEFAULT (4)
+#endif
+
+#ifndef QUEUE_CROWDING_REGION_MAX
+/* 排队拥挤支持区域上限 */
+#define QUEUE_CROWDING_REGION_MAX (4)
+#endif
+
+#ifndef CORRIDOR_CROWDING_REGION_MAX
+/* 楼道拥挤支持区域上限 */
+#define CORRIDOR_CROWDING_REGION_MAX (4)
+#endif
+
+#ifndef OPEN_FLAME_LEAVE_REGION_MAX
+/* 明火离人支持区域上限 */
+#define OPEN_FLAME_LEAVE_REGION_MAX (4)
 #endif
 
 #ifndef PARKING_DETECT_REGION_DEFAULT
@@ -1665,10 +1680,10 @@ namespace Alarm
     typedef struct _QueueCrowdingRule_S_
     {
         Region_S stRegion;         /* 区域定义 */
-        unsigned int nSensitivity; /* 灵敏度[1,100] */
+        unsigned int nObjectOccup; 
 
         /* 默认构造函数 */
-        _QueueCrowdingRule_S_() : stRegion(), nSensitivity(50)
+        _QueueCrowdingRule_S_() : stRegion(), nObjectOccup(50)
         {
         }
         /* 重载赋值运算符 */
@@ -1677,7 +1692,7 @@ namespace Alarm
             if (this != &x)
             {
                 stRegion = x.stRegion;
-                nSensitivity = x.nSensitivity;
+                nObjectOccup = x.nObjectOccup;
             }
             return *this;
         }
@@ -1687,8 +1702,8 @@ namespace Alarm
     typedef struct _QueueCrowdingDetection_S_
     {
         bool bEnable; /* 是否启用 */
-        /* 排队拥挤检测规则（单区域） */
-        QueueCrowdingRule_S stRule;
+        /* 排队拥挤检测规则，最多4个 */
+        std::vector<QueueCrowdingRule_S> aRule;
         /* 布防时间:一周7天，每天可以设置8个时间段 */
         std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
         /* 联动 */
@@ -1698,6 +1713,7 @@ namespace Alarm
         _QueueCrowdingDetection_S_() : bEnable(0), stLinkageList()
         {
             aAlarmTime.clear();
+            aRule.clear();
         }
         /* 重载赋值运算符 */
         _QueueCrowdingDetection_S_ &operator=(const _QueueCrowdingDetection_S_ &x)
@@ -1705,7 +1721,7 @@ namespace Alarm
             if (this != &x)
             {
                 bEnable = x.bEnable;
-                stRule = x.stRule;
+                aRule = x.aRule;
                 aAlarmTime = x.aAlarmTime;
                 stLinkageList = x.stLinkageList;
             }
@@ -1716,8 +1732,12 @@ namespace Alarm
         static _QueueCrowdingDetection_S_ CreateWithDefaultRule()
         {
             _QueueCrowdingDetection_S_ obj;
-            obj.stRule.stRegion = Region_S::CreateWithDefaultRule(4);
-            obj.stRule.nSensitivity = 50;
+            for (size_t i = 0; i < QUEUE_CROWDING_REGION_MAX; ++i)
+            {
+                QueueCrowdingRule_S defRule;
+                defRule.stRegion = Region_S::CreateWithDefaultRule(4);
+                obj.aRule.push_back(defRule);
+            }
             obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
             return obj;
         }
@@ -1993,6 +2013,51 @@ namespace Alarm
         }
     } PetRecognition_S;
     /************************ 宠物识别相关 END ************************/
+
+#if CAP_AI_PET_LEASH
+    /************************ 人宠共存识别相关 ************************/
+    /* 人宠共存识别（人宠物牵绳识别阶段 1）：区域内同时存在行人与猫狗即触发 */
+    typedef struct _PetLeash_S_
+    {
+        /* 是否启用 */
+        bool bEnable;
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _PetLeash_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+
+        /* 静态方法：返回一个带有默认规则的对象 */
+        static _PetLeash_S_ CreateWithDefaultRule()
+        {
+            _PetLeash_S_ obj;
+            obj.stRegion.nPointNum = 4;
+            for (size_t j = 0; j < obj.stRegion.nPointNum; ++j)
+            {
+                Common::PosF_S defPoint;
+                obj.stRegion.aPoint.push_back(defPoint);
+            }
+            obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
+            return obj;
+        }
+    } PetLeash_S;
+    /************************ 人宠共存识别相关 END ************************/
+#endif
 
     /************************ 人脸抓拍相关 ************************/
 
@@ -5987,8 +6052,8 @@ typedef struct _FaceCompare_S_
     {
         /* 是否启用 */
         bool bEnable;
-        /* 明火离人规则（单区域） */
-        OpenFlameLeaveRule_S stRule;
+        /* 明火离人规则，最多4个 */
+        std::vector<OpenFlameLeaveRule_S> aRule;
         /* 布防时间:一周7天，每天可以设置8个时间段 */
         DefenseTime aAlarmTime;
         /* 联动 */
@@ -5997,6 +6062,7 @@ typedef struct _FaceCompare_S_
         _OpenFlameLeaveDetection_S_() : bEnable(false), stLinkageList()
         {
             aAlarmTime.clear();
+            aRule.clear();
         }
         /* 重载赋值运算符 */
         _OpenFlameLeaveDetection_S_ &operator=(const _OpenFlameLeaveDetection_S_ &x)
@@ -6004,9 +6070,9 @@ typedef struct _FaceCompare_S_
             if (this != &x)
             {
                 bEnable = x.bEnable;
+                aRule = x.aRule;
                 aAlarmTime = x.aAlarmTime;
                 stLinkageList = x.stLinkageList;
-                stRule = x.stRule;
             }
             return *this;
         }
@@ -6015,7 +6081,12 @@ typedef struct _FaceCompare_S_
         static _OpenFlameLeaveDetection_S_ CreateWithDefaultRule()
         {
             _OpenFlameLeaveDetection_S_ obj;
-            obj.stRule.stRegion = Region_S::CreateWithDefaultRule(4);
+            for (size_t i = 0; i < OPEN_FLAME_LEAVE_REGION_MAX; ++i)
+            {
+                OpenFlameLeaveRule_S defRule;
+                defRule.stRegion = Region_S::CreateWithDefaultRule(4);
+                obj.aRule.push_back(defRule);
+            }
             obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
             return obj;
         }
@@ -6383,6 +6454,7 @@ typedef struct _FaceCompare_S_
         static _FightDetection_S_ CreateWithDefaultRule()
         {
             _FightDetection_S_ obj;
+            obj.stRule.stRegion = Region_S::CreateWithDefaultRule(4);
             obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
             return obj;
         }
@@ -6453,7 +6525,392 @@ typedef struct _FaceCompare_S_
     } MouseDetection_S;
     /************************ 鼠患识别相关 END *******************/
 
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    /************************ 后厨清洗穿戴规范 BEGIN ************************/
+    /* 后厨清洗穿戴规范规则参数 */
+    typedef struct _KitchenCleaningClothingComplianceRule_S_
+    {
+        Region_S stRegion;         /* 区域定义 空区域表示整幅画面参与检测 */
+        unsigned int nSensitivity; /* 灵敏度[1,100] */
+
+        /* 默认构造函数 */
+        _KitchenCleaningClothingComplianceRule_S_() : stRegion(), nSensitivity(50)
+        {
+        }
+        /* 重载赋值运算符 */
+        _KitchenCleaningClothingComplianceRule_S_ &operator=(const _KitchenCleaningClothingComplianceRule_S_ &x)
+        {
+            if (this != &x)
+            {
+                stRegion = x.stRegion;
+                nSensitivity = x.nSensitivity;
+            }
+            return *this;
+        }
+    } KitchenCleaningClothingComplianceRule_S;
+
+    /* 后厨清洗穿戴规范配置 */
+    typedef struct _KitchenCleaningClothingCompliance_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 后厨清洗穿戴规范规则（单区域） */
+        KitchenCleaningClothingComplianceRule_S stRule;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        DefenseTime aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        /* 默认构造函数 */
+        _KitchenCleaningClothingCompliance_S_() : bEnable(false), stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+        /* 重载赋值运算符 */
+        _KitchenCleaningClothingCompliance_S_ &operator=(const _KitchenCleaningClothingCompliance_S_ &x)
+        {
+            if (this != &x)
+            {
+                bEnable = x.bEnable;
+                stRule = x.stRule;
+                aAlarmTime = x.aAlarmTime;
+                stLinkageList = x.stLinkageList;
+            }
+            return *this;
+        }
+
+        /* 静态方法：返回一个带有默认规则的对象 */
+        static _KitchenCleaningClothingCompliance_S_ CreateWithDefaultRule()
+        {
+            _KitchenCleaningClothingCompliance_S_ obj;
+            obj.stRule.stRegion = Region_S::CreateWithDefaultRule(4);
+            obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
+            return obj;
+        }
+    } KitchenCleaningClothingCompliance_S;
+
+    /************************ 后厨清洗穿戴规范 END ************************/
+
+    /************************ 楼道拥挤相关 BEGIN ************************/
+    /* 楼道拥挤规则参数 */
+    typedef struct _CorridorCrowdingRule_S_
+    {
+        Region_S stRegion;         /* 区域定义 空区域表示整幅画面参与检测 */
+        unsigned int nObjectOccup; /* 占用比例[0,100] */
+
+        /* 默认构造函数 */
+        _CorridorCrowdingRule_S_() : stRegion(), nObjectOccup(50)
+        {
+        }
+        /* 重载赋值运算符 */
+        _CorridorCrowdingRule_S_ &operator=(const _CorridorCrowdingRule_S_ &x)
+        {
+            if (this != &x)
+            {
+                stRegion = x.stRegion;
+                nObjectOccup = x.nObjectOccup;
+            }
+            return *this;
+        }
+    } CorridorCrowdingRule_S;
+
+    /* 楼道拥挤配置 */
+    typedef struct _CorridorCrowdingDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 楼道拥挤规则，最多设置4个 CORRIDOR_CROWDING_REGION_MAX */
+        std::vector<CorridorCrowdingRule_S> aRule;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        /* 默认构造函数 */
+        _CorridorCrowdingDetection_S_() : bEnable(false), stLinkageList()
+        {
+            aAlarmTime.clear();
+            aRule.clear();
+        }
+        /* 重载赋值运算符 */
+        _CorridorCrowdingDetection_S_ &operator=(const _CorridorCrowdingDetection_S_ &x)
+        {
+            if (this != &x)
+            {
+                bEnable = x.bEnable;
+                aRule = x.aRule;
+                aAlarmTime = x.aAlarmTime;
+                stLinkageList = x.stLinkageList;
+            }
+            return *this;
+        }
+
+        /* 静态方法：返回一个带有默认规则的对象 */
+        static _CorridorCrowdingDetection_S_ CreateWithDefaultRule()
+        {
+            _CorridorCrowdingDetection_S_ obj;
+            CorridorCrowdingRule_S rule;
+            rule.stRegion = Region_S::CreateWithDefaultRule(4);
+            rule.nObjectOccup = 50;
+            obj.aRule.push_back(rule);
+            obj.aAlarmTime.assign(7, std::vector<Common::SchedTime_S>(1));
+            return obj;
+        }
+    } CorridorCrowdingDetection_S;
+    /************************ 楼道拥挤相关 END ************************/
+#endif
+
     /************************ 平安校园相关 END ************************/
 #endif /* SCENE_INTELLIGENCE */
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    /************************ 产业园展厅场景 ************************/
+    /* SOP作业步骤识别配置 */
+    typedef struct _SopStepDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _SopStepDetection_S_() : bEnable(false) {}
+    } SopStepDetection_S;
+
+    /* 卡尺/直尺刻度识别配置 */
+    typedef struct _ScaleReadingDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _ScaleReadingDetection_S_() : bEnable(false) {}
+    } ScaleReadingDetection_S;
+
+    /* 表面缺陷识别配置 */
+    typedef struct _SurfaceDefectDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _SurfaceDefectDetection_S_() : bEnable(false) {}
+    } SurfaceDefectDetection_S;
+
+    /* 仪表与设备显示状态识别配置 */
+    typedef struct _InstrumentDisplayDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _InstrumentDisplayDetection_S_() : bEnable(false) {}
+    } InstrumentDisplayDetection_S;
+
+    /* 分类包裹分区管理配置 */
+    typedef struct _PackageZoneDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _PackageZoneDetection_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } PackageZoneDetection_S;
+
+    /* 人宠牵引绳识别配置 */
+    typedef struct _PetLeashDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _PetLeashDetection_S_() : bEnable(false) {}
+    } PetLeashDetection_S;
+
+    /* 货架摆放识别配置 */
+    typedef struct _ShelfPlacementDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        _ShelfPlacementDetection_S_() : bEnable(false) {}
+    } ShelfPlacementDetection_S;
+    /************************ 产业园展厅场景 END ************************/
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+    /************************ 智能仓储场景 ************************/
+    /* 工服识别配置 */
+    typedef struct _WorkUniformDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _WorkUniformDetection_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } WorkUniformDetection_S;
+
+    /* 库位货物检测配置 */
+    typedef struct _StorageSlotGoodsDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _StorageSlotGoodsDetection_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } StorageSlotGoodsDetection_S;
+
+    /* 空托盘识别配置 */
+    typedef struct _EmptyPalletDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _EmptyPalletDetection_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } EmptyPalletDetection_S;
+    /************************ 智能仓储场景 END ************************/
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+    /************************ 智慧零售场景 ************************/
+    /* 吧台卫生情况检查最大区域数量，与 TVSDK 侧结构体数组长度保持一致 */
+    #define BAR_COUNTER_HYGIENE_RULE_MAX    (4)
+
+    /* 客流热力统计配置 */
+    typedef struct _FlowHeatStatisticsDetection_S_
+    {
+        /* 是否启用 */
+        bool bEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 识别框区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _FlowHeatStatisticsDetection_S_() :
+            bEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } FlowHeatStatisticsDetection_S;
+
+    /* 吧台卫生情况检查区域规则参数：一个区域带一个自定义名称 */
+    typedef struct _BarCounterHygieneRule_S_
+    {
+        /* 区域名字，用于区分同一事件下的多块吧台区域 */
+        std::string strName;
+        /* 区域定义 */
+        Region_S stRegion;
+
+        _BarCounterHygieneRule_S_() : strName(), stRegion()
+        {
+        }
+    } BarCounterHygieneRule_S;
+
+    /* 吧台卫生情况检查配置 */
+    typedef struct _BarCounterHygieneDetection_S_
+    {
+        /* 是否启用 */
+        bool bEnable;
+        /* 灵敏度[1,100]，作用于运动侦测判定阈值 */
+        unsigned int nSensitivity;
+        /* 吧台区域规则，最多 BAR_COUNTER_HYGIENE_RULE_MAX 个，每个区域带名字 */
+        std::vector<BarCounterHygieneRule_S> aRule;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _BarCounterHygieneDetection_S_() :
+            bEnable(false),
+            nSensitivity(50),
+            stLinkageList()
+        {
+            aRule.clear();
+            aAlarmTime.clear();
+        }
+    } BarCounterHygieneDetection_S;
+    /************************ 智慧零售场景 END ************************/
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    /************************ 产业园展厅/智能仓储共用 ************************/
+    /* 破损检测配置 */
+    typedef struct _DamageDetection_S_
+    {
+        bool bEnable; /* 是否启用 */
+        /* 是否启用动态分析 */
+        bool bDynamicAnalysisEnable;
+        /* 灵敏度[1,100] */
+        unsigned int nSensitivity;
+        /* 规则区域定义 多边形框 */
+        Region_S stRegion;
+        /* 布防时间:一周7天，每天可以设置8个时间段 */
+        std::vector<std::vector<Common::SchedTime_S>> aAlarmTime;
+        /* 联动 */
+        LinkageList_S stLinkageList;
+
+        _DamageDetection_S_() :
+            bEnable(false),
+            bDynamicAnalysisEnable(false),
+            nSensitivity(50),
+            stRegion(),
+            stLinkageList()
+        {
+            aAlarmTime.clear();
+        }
+    } DamageDetection_S;
+    /************************ 产业园展厅/智能仓储共用 END ************************/
+#endif
 
 }; // namespace Alarm

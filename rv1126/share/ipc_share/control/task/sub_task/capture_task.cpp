@@ -16,6 +16,7 @@
 #include "capture_configure.h"
 #include "capture_ctrl.h"
 #include "capture_param_validation.h"
+#include "log_handler.h"
 #include <memory>
 
 /* 修改记录：2026-09-08，保存前严格校验两组抓图参数，拒绝非法类型及越界值。 */
@@ -36,6 +37,16 @@ void Task::Capture::SetCapturePlanInfo::handle()
     Convert::to_struct(m_taskData, stCapturePlan);
     int nRet = CCaptureConfigure::instance()->set_configure(stCapturePlan);
     CCaptureCtrl::instance()->update_capturePlan();
+    if (nRet == 0)
+    {
+        /* 操作日志-远程配置抓图计划 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_CAPTURE_PLAN;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 }
 
@@ -69,6 +80,14 @@ void Task::Capture::SetCaptureParamInfo::handle()
     if (nRet == 0)
     {
         CCaptureCtrl::instance()->update_captureParam();
+
+        /* 操作日志-远程配置抓图计划 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_CONFIG_CAPTURE_PLAN;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
     }
     result(nRet);
 }

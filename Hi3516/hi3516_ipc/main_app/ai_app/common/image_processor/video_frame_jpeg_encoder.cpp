@@ -24,6 +24,10 @@
 #include "control_manage.h"
 #endif
 
+#ifdef ENABLE_GAT1400_SRC
+#include "gat1400.h"
+#endif
+
 namespace AiAppCommon
 {
 /* FFmpeg 兼容路径默认 JPEG 编码质量 95，人脸抓拍场景需要高质量 */
@@ -285,15 +289,23 @@ bool tvsdk_event_image_required()
     {
         return true;
     }
+
+    bool bRequired = false;
 #ifdef ENABLE_TVSDK_SRC
     /*
      * perf: 无 TVSDK 客户端订阅时编码结果无人消费，直接跳过；
      * 硬编码虽快（1080p 约 10ms），跳过仍可避免无效的硬件通道排队与内存拷贝。
      */
-    return ControlManage::instance()->tvsdk_get_client_count() > 0;
-#else
-    /* 未编译TVSDK源码时告警图无人消费，恒跳过 */
-    return false;
+    bRequired = ControlManage::instance()->tvsdk_get_client_count() > 0;
 #endif
+#ifdef ENABLE_GAT1400_SRC
+    /* GAT1400 已连接时事件上下文图同样有消费者 */
+    if (!bRequired)
+    {
+        bRequired = GAT1400::CGAT1400::instance()->isConnected();
+    }
+#endif
+    /* 事件图消费方均未编译或未连接时恒跳过 */
+    return bRequired;
 }
 } // namespace AiAppCommon

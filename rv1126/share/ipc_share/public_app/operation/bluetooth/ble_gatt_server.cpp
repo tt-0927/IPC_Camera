@@ -11,6 +11,18 @@
 #include <fstream>
 #include <sstream>
 
+#ifndef CAP_BLUETOOTH_AT_UART
+#define CAP_BLUETOOTH_AT_UART 0
+#endif
+
+#if CAP_BLUETOOTH_AT_UART
+#include <cerrno>
+#include <fcntl.h>
+#include <poll.h>
+#include <termios.h>
+#include <unistd.h>
+#endif
+
 namespace BleProvisioning
 {
 namespace
@@ -33,10 +45,91 @@ const char *kResponseUuid = "7a1e0003-7d8b-4f31-9e45-545650524f56";
 
 const unsigned int kDefaultAttMtu = 23;
 const unsigned int kAttValueOverhead = 3;
+/* ATT属性值最大长度为512字节；即使协商MTU=517也不能发送514字节Value。 */
+const std::size_t kMaxGattValueLength = 512;
 const unsigned int kWifiConnectTimeoutSeconds = 60;
 const unsigned int kWifiScanTimeoutSeconds = 20;
+const unsigned int kWifiInfoTimeoutSeconds = 5;
 const unsigned int kPlatformConnectTimeoutSeconds = 60;
 const unsigned int kPlatformStatusTimeoutSeconds = 15;
+
+#if CAP_BLUETOOTH_AT_UART
+#ifndef BLE_AT_UART_DEVICE
+#define BLE_AT_UART_DEVICE "/dev/ttyAMA1"
+#endif
+const char *kAtUartDevice = BLE_AT_UART_DEVICE;
+/* 模块MTU设置为247，ATT有效载荷上限为244字节。 */
+const unsigned int kAtModuleMtu = 247;
+const std::size_t kAtTransparentChunk = kAtModuleMtu - kAttValueOverhead;
+std::string atUuidBytes(const char *uuid)
+{
+    std::string hex(uuid);
+    hex.erase(std::remove(hex.begin(), hex.end(), '-'), hex.end());
+    std::string bytes;
+    for (std::size_t i = hex.size(); i >= 2; i -= 2)
+        bytes.append(hex, i - 2, 2);
+    std::transform(bytes.begin(), bytes.end(), bytes.begin(),
+        [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    return bytes;
+}
+#endif
+
+#ifndef BLE_PACKET_DEBUG_LOG
+#define BLE_PACKET_DEBUG_LOG 0
+#endif
+
+#if BLE_PACKET_DEBUG_LOG
+/*
+ * 单条日志只打印96字节，避免dlog内部固定缓冲区截断。多行按offset连续
+ * 拼接后就是完整数据；每行均使用大写十六进制且不插入空格，便于复制。
+ */
+const std::size_t kBleHexBytesPerLogLine = 96;
+
+std::string bytesToHex(const uint8_t *data, std::size_t size)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    std::string hex;
+    hex.reserve(size * 2);
+    for (std::size_t i = 0; i < size; ++i)
+    {
+        hex.push_back(digits[(data[i] >> 4) & 0x0f]);
+        hex.push_back(digits[data[i] & 0x0f]);
+    }
+    return hex;
+}
+
+void logCompleteFrameHex(const uint8_t *data, std::size_t size)
+{
+    const std::size_t lines =
+        (size + kBleHexBytesPerLogLine - 1) / kBleHexBytesPerLogLine;
+    for (std::size_t offset = 0, line = 0; offset < size;
+         offset += kBleHexBytesPerLogLine, ++line)
+    {
+        const std::size_t length =
+            std::min(kBleHexBytesPerLogLine, size - offset);
+        const std::string hex = bytesToHex(data + offset, length);
+        dlog_info("[BLE TX] 完整帧HEX line=%zu/%zu offset=%zu size=%zu hex=%s",
+                  line + 1, lines, offset, length, hex.c_str());
+    }
+}
+
+void logChunkHex(const uint8_t *data, std::size_t size,
+                 std::size_t chunkIndex, std::size_t chunkCount)
+{
+    const std::size_t lines =
+        (size + kBleHexBytesPerLogLine - 1) / kBleHexBytesPerLogLine;
+    for (std::size_t offset = 0, line = 0; offset < size;
+         offset += kBleHexBytesPerLogLine, ++line)
+    {
+        const std::size_t length =
+            std::min(kBleHexBytesPerLogLine, size - offset);
+        const std::string hex = bytesToHex(data + offset, length);
+        dlog_info("[BLE TX] 分片HEX index=%zu/%zu line=%zu/%zu offset=%zu size=%zu hex=%s",
+                  chunkIndex, chunkCount, line + 1, lines,
+                  offset, length, hex.c_str());
+    }
+}
+#endif
 
 const char *kRootXml =
     "<node><interface name='org.freedesktop.DBus.ObjectManager'>"
@@ -250,7 +343,8 @@ BleGattServer &BleGattServer::instance()
 }
 
 BleGattServer::BleGattServer()
-    : m_running(false), m_stopRequested(false), m_context(NULL), m_loop(NULL),
+    : m_running(false), m_stopRequested(false), m_atUartFd(-1),
+      m_atCommandMode(false), m_context(NULL), m_loop(NULL),
       m_connection(NULL), m_rootInfo(NULL), m_advertisementInfo(NULL),
       m_serviceInfo(NULL), m_characteristicInfo(NULL),
       m_deviceSignalSubscriptionId(0),
@@ -287,6 +381,8 @@ BleGattServer::BleGattServer()
         [this](const CommandFrame &f) { return handleWifiCancel(f); });
     m_dispatcher.registerHandler(CMD_WIFI_SCAN,
         [this](const CommandFrame &f) { return handleWifiScan(f); });
+    m_dispatcher.registerHandler(CMD_WIFI_GET_CURRENT_INFO,
+        [this](const CommandFrame &f) { return handleWifiCurrentInfo(f); });
 #endif
     m_dispatcher.registerHandler(CMD_PLATFORM_CONNECT,
         [this](const CommandFrame &f) { return handlePlatformConnect(f); });
@@ -306,13 +402,20 @@ bool BleGattServer::start()
     if (m_thread.joinable())
         return true;
     m_stopRequested.store(false);
+#if CAP_BLUETOOTH_AT_UART
+    m_thread = std::thread(&BleGattServer::atUartThreadMain, this);
+#else
     m_thread = std::thread(&BleGattServer::threadMain, this);
+#endif
     return true;
 }
 
 void BleGattServer::stop()
 {
     m_stopRequested.store(true);
+#if CAP_BLUETOOTH_AT_UART
+    cleanupAtUart();
+#else
     GMainContext *context = NULL;
     {
         std::lock_guard<std::mutex> lock(m_lifecycleMutex);
@@ -329,6 +432,7 @@ void BleGattServer::stop()
         }, this);
         g_main_context_unref(context);
     }
+#endif
     if (m_thread.joinable())
         m_thread.join();
 }
@@ -456,6 +560,7 @@ CommandResult BleGattServer::handleWifiCancel(const CommandFrame &)
         /* 先使迟到的连接/扫描/平台回包失效，避免取消后再次推进状态机。 */
         m_pendingWifiRequest.active = false;
         m_pendingWifiScanRequest.active = false;
+        m_pendingWifiInfoRequest.active = false;
         m_pendingPlatformRequest.active = false;
         m_pendingPlatformStatusRequest.active = false;
         m_provisionCompletionPending = false;
@@ -505,6 +610,40 @@ CommandResult BleGattServer::handleWifiScan(const CommandFrame &frame)
     {
         std::lock_guard<std::mutex> lock(m_flowMutex);
         m_pendingWifiScanRequest.active = false;
+        result.status = STATUS_INTERNAL_ERROR;
+    }
+    return result;
+}
+
+CommandResult BleGattServer::handleWifiCurrentInfo(const CommandFrame &frame)
+{
+    CommandResult result;
+    ExternalCommandSender sender;
+    uint32_t requestId = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_flowMutex);
+        if (!m_externalSender)
+        {
+            result.status = STATUS_INTERNAL_ERROR;
+            return result;
+        }
+        if (m_pendingWifiInfoRequest.active)
+        {
+            result.status = STATUS_BUSY;
+            return result;
+        }
+        sender = m_externalSender;
+        m_pendingWifiInfoRequest.active = true;
+        m_pendingWifiInfoRequest.requestId = nextRequestId();
+        requestId = m_pendingWifiInfoRequest.requestId;
+        m_pendingWifiInfoRequest.frame = frame;
+        m_pendingWifiInfoRequest.deadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(kWifiInfoTimeoutSeconds);
+    }
+    if (sender(CMD_WIFI_GET_CURRENT_INFO, "{}", requestId) < 0)
+    {
+        std::lock_guard<std::mutex> lock(m_flowMutex);
+        m_pendingWifiInfoRequest.active = false;
         result.status = STATUS_INTERNAL_ERROR;
     }
     return result;
@@ -609,6 +748,14 @@ CommandResult BleGattServer::handle4GStatus(const CommandFrame &frame)
 
 CommandResult BleGattServer::handleAuthBegin(const CommandFrame &frame)
 {
+#if CAP_BLUETOOTH_AT_UART
+    /*
+     * AT模块不提供BlueZ Device1断开信号。新手机重新发起认证时主动清掉
+     * 上一条物理连接遗留的安全会话，避免返回STATUS_BUSY而无法重新配网。
+     * 模块本身只允许一个从机连接，因此不会抢占另一条并行BLE连接。
+     */
+    m_security.resetSession();
+#endif
     return m_security.beginAuthentication(frame);
 }
 
@@ -677,6 +824,15 @@ void BleGattServer::onExternalCommandResult(uint16_t command, uint32_t requestId
             m_pendingWifiScanRequest.active = false;
             rawPayload = true;
         }
+        else if (command == CMD_WIFI_GET_CURRENT_INFO &&
+                 m_pendingWifiInfoRequest.active &&
+                 m_pendingWifiInfoRequest.requestId == requestId)
+        {
+            pending = m_pendingWifiInfoRequest.frame;
+            hasPending = true;
+            m_pendingWifiInfoRequest.active = false;
+            rawPayload = true;
+        }
         else if (command == CMD_4G_GET_STATUS &&
                  m_pending4GStatusRequest.active &&
                  m_pending4GStatusRequest.requestId == requestId)
@@ -736,6 +892,21 @@ void BleGattServer::publishProvisioningCompleteEvent()
 
 void BleGattServer::scheduleClientDisconnect()
 {
+#if CAP_BLUETOOTH_AT_UART
+    bool expected = false;
+    if (!m_disconnectScheduled.compare_exchange_strong(expected, true))
+        return;
+    publishProvisioningCompleteEvent();
+    dlog_info("[BLE AT] 配网完成事件已发送，3秒后断开手机，模块继续广播");
+    std::thread([this]() {
+        for (int i = 0; i < 30 && !m_stopRequested.load(); ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (!m_stopRequested.load())
+            disconnectAtUartClient();
+        m_disconnectScheduled.store(false);
+    }).detach();
+    return;
+#else
     std::string devicePath;
     {
         std::lock_guard<std::mutex> lock(m_flowMutex);
@@ -816,6 +987,7 @@ void BleGattServer::scheduleClientDisconnect()
       }, scheduled,
       [](gpointer data) { delete static_cast<ScheduledClientDisconnect *>(data); });
     g_main_context_unref(context);
+#endif
 }
 
 void BleGattServer::queryPlatformStatus()
@@ -869,6 +1041,11 @@ void BleGattServer::checkPendingTimeouts()
         {
             expired.push_back(m_pendingWifiScanRequest.frame);
             m_pendingWifiScanRequest.active = false;
+        }
+        if (m_pendingWifiInfoRequest.active && now >= m_pendingWifiInfoRequest.deadline)
+        {
+            expired.push_back(m_pendingWifiInfoRequest.frame);
+            m_pendingWifiInfoRequest.active = false;
         }
         if (m_pendingPlatformRequest.active && now >= m_pendingPlatformRequest.deadline)
         {
@@ -955,8 +1132,347 @@ std::string BleGattServer::buildAdvertisementName() const
         [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }), serial.end());
     if (serial.empty())
         serial = "UNKNOWN";
-    return std::string(MQTT_MODEL) + "-" + serial;
+    return bleProvisioningName(MQTT_MODEL, serial);
 }
+
+#if CAP_BLUETOOTH_AT_UART
+namespace
+{
+bool writeAll(int fd, const uint8_t *data, std::size_t size)
+{
+    std::size_t offset = 0;
+    while (offset < size)
+    {
+        const ssize_t written = ::write(fd, data + offset, size - offset);
+        if (written > 0) { offset += static_cast<std::size_t>(written); continue; }
+        if (written < 0 && (errno == EINTR || errno == EAGAIN))
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
+}
+
+bool BleGattServer::executeAtCommand(const std::string &command,
+                                     std::string *response,
+                                     unsigned int timeoutMs)
+{
+    std::lock_guard<std::mutex> lock(m_atUartMutex);
+    if (m_atUartFd < 0)
+        return false;
+    m_atCommandMode.store(true);
+    tcflush(m_atUartFd, TCIFLUSH);
+    const std::string wire = command + "\r\n";
+    if (!writeAll(m_atUartFd, reinterpret_cast<const uint8_t *>(wire.data()), wire.size()))
+    {
+        m_atCommandMode.store(false);
+        return false;
+    }
+    std::string received;
+    const std::chrono::steady_clock::time_point deadline =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+    while (!m_stopRequested.load() && std::chrono::steady_clock::now() < deadline)
+    {
+        pollfd pfd = {m_atUartFd, POLLIN, 0};
+        if (::poll(&pfd, 1, 50) <= 0)
+            continue;
+        char buffer[256];
+        const ssize_t count = ::read(m_atUartFd, buffer, sizeof(buffer));
+        if (count > 0)
+            received.append(buffer, static_cast<std::size_t>(count));
+        if (received.find("OK\r\n") != std::string::npos)
+        {
+            if (response) *response = received;
+            m_atCommandMode.store(false);
+            return true;
+        }
+        if (received.find("ERROR") != std::string::npos ||
+            received.find("FAIL") != std::string::npos)
+            break;
+    }
+    if (response) *response = received;
+    dlog_warn("[BLE AT] 命令失败或超时 command=%s response=%s",
+              command.c_str(), received.c_str());
+    m_atCommandMode.store(false);
+    return false;
+}
+
+bool BleGattServer::initializeAtUart()
+{
+    if (!m_security.initialize())
+    {
+        dlog_error("[BLE安全] 加载或生成设备配网密钥失败");
+        return false;
+    }
+    const int fd = ::open(kAtUartDevice, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    if (fd < 0)
+    {
+        dlog_error("[BLE AT] 打开串口失败 device=%s errno=%d", kAtUartDevice, errno);
+        return false;
+    }
+    termios options;
+    std::memset(&options, 0, sizeof(options));
+    if (tcgetattr(fd, &options) != 0) { ::close(fd); return false; }
+    cfmakeraw(&options);
+    cfsetispeed(&options, B115200);
+    cfsetospeed(&options, B115200);
+    options.c_cflag |= CLOCAL | CREAD;
+    options.c_cflag &= ~(PARENB | CSTOPB | CSIZE);
+#ifdef CRTSCTS
+    options.c_cflag &= ~CRTSCTS;
+#endif
+    options.c_cflag |= CS8;
+    options.c_cc[VMIN] = 0;
+    options.c_cc[VTIME] = 1;
+    if (tcsetattr(fd, TCSANOW, &options) != 0) { ::close(fd); return false; }
+    {
+        std::lock_guard<std::mutex> lock(m_atUartMutex);
+        m_atUartFd = fd;
+    }
+
+    const std::string &name = m_advertisementName;
+    const std::string serviceUuid = atUuidBytes(kServiceUuid);
+    // 模块若已处于 AT 模式，直接握手，不发送透明模式退出序列。
+    bool ready = false;
+    for (unsigned int attempt = 1; attempt <= 2 && !m_stopRequested.load(); ++attempt)
+    {
+        dlog_info("[BLE AT] 直接探测 device=%s attempt=%u/2", kAtUartDevice, attempt);
+        if (executeAtCommand("AT"))
+        {
+            dlog_info("[BLE AT] 直接探测成功，无需切换模式");
+            ready = true;
+            break;
+        }
+    }
+    if (!ready)
+    {
+        if (m_stopRequested.load()) return false;
+        dlog_warn("[BLE AT] 直接探测未收到 OK，尝试 +++ 退出透明模式");
+        {
+            std::lock_guard<std::mutex> lock(m_atUartMutex);
+            static const uint8_t escape[] = {'+', '+', '+'};
+            if (!writeAll(m_atUartFd, escape, sizeof(escape)))
+            {
+                dlog_warn("[BLE AT] 发送透明模式退出序列失败");
+                return false;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        if (m_stopRequested.load() || !executeAtCommand("AT"))
+        {
+            dlog_warn("[BLE AT] 尝试切换模式后握手未成功");
+            return false;
+        }
+        dlog_info("[BLE AT] 尝试切换模式后握手成功");
+    }
+
+    const std::string commands[] = {
+        "AT+ROLE=0", std::string("AT+NAME=") + name, "AT+PAIR=0",
+        "AT+MTU=247", std::string("AT+SVCUID=") + serviceUuid,
+        std::string("AT+RXUID=") + atUuidBytes(kCommandUuid),
+        std::string("AT+TXUID=") + atUuidBytes(kResponseUuid),
+        "AT+AUTOADV=1", "AT+ADVDURA=0"};
+    for (std::size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); ++i)
+        if (!executeAtCommand(commands[i])) return false;
+
+    /* UUID修改需重启生效；连接建立后AT+EXIT=1会自动切换到透明模式。 */
+    if (!executeAtCommand("AT+RESET")) return false;
+    const auto resetAt = std::chrono::steady_clock::now();
+    const auto probeDeadline = resetAt + std::chrono::seconds(5);
+    std::this_thread::sleep_for(std::chrono::milliseconds(800));
+    // 启动期间发出的 AT 可能被丢弃；无需再次 RESET，重新发送 AT 即可。
+    bool recovered = false;
+    for (unsigned int attempt = 1; !m_stopRequested.load(); ++attempt)
+    {
+        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+            probeDeadline - std::chrono::steady_clock::now()).count();
+        if (remaining <= 0)
+            break;
+        const auto timeoutMs = static_cast<unsigned int>(std::min<decltype(remaining)>(remaining, 500));
+        dlog_info("[BLE AT] 模块重启后探测 attempt=%u", attempt);
+        if (executeAtCommand("AT", NULL, timeoutMs))
+        {
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - resetAt).count();
+            dlog_info("[BLE AT] 模块重启后握手成功 attempt=%u elapsed_ms=%lld",
+                      attempt, static_cast<long long>(elapsed));
+            recovered = true;
+            break;
+        }
+        if (!m_stopRequested.load())
+            std::this_thread::sleep_until(std::min(
+                probeDeadline, std::chrono::steady_clock::now() + std::chrono::milliseconds(150)));
+    }
+    if (m_stopRequested.load()) return false;
+    if (!recovered)
+    {
+        dlog_warn("[BLE AT] 模块重启后 5 秒内未收到 OK");
+        return false;
+    }
+    // 重启后、进入透明模式前设置功率；失败不阻断配网。
+    if (executeAtCommand("AT+TXPOWER=9", NULL, 3000))
+    {
+        dlog_info("[BLE AT] 发射功率参数已设置为 9");
+    }
+    else
+    {
+        dlog_warn("[BLE AT] 发射功率设置失败，继续初始化广播");
+    }
+    if (m_stopRequested.load()) return false;
+
+    // 0x07: 完整的 128 位服务 UUID 列表。名称仍由模块放入扫描响应。
+    if (!executeAtCommand(std::string("AT+ADVDATA=1107") + serviceUuid) ||
+        !executeAtCommand("AT+ADVEN=1") ||
+        !executeAtCommand("AT+EXIT=1")) return false;
+    /* 尚未连接手机时模块仍处于AT模式，禁止业务线程向串口写二进制帧。 */
+    m_notifying.store(false);
+    m_attMtu.store(kAtModuleMtu);
+    dlog_info("[BLE AT] 串口蓝牙已启动 device=%s baud=115200 name=%s mtu=%u",
+              kAtUartDevice, name.c_str(), kAtModuleMtu);
+    return true;
+}
+
+void BleGattServer::cleanupAtUart()
+{
+    m_notifying.store(false);
+    m_atCommandMode.store(true);
+    std::lock_guard<std::mutex> lock(m_atUartMutex);
+    if (m_atUartFd >= 0) { ::close(m_atUartFd); m_atUartFd = -1; }
+    m_decoder.reset();
+}
+
+void BleGattServer::atUartThreadMain()
+{
+    unsigned int retryCount = 0;
+    while (!m_stopRequested.load())
+    {
+        if (!initializeAtUart())
+        {
+            cleanupAtUart();
+            dlog_warn("[BLE AT] 初始化失败，2秒后重试，第%u次", ++retryCount);
+            for (int i = 0; i < 20 && !m_stopRequested.load(); ++i)
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
+        }
+        m_running.store(true);
+        std::chrono::steady_clock::time_point lastMaintenance =
+            std::chrono::steady_clock::now();
+        while (!m_stopRequested.load())
+        {
+            if (m_atCommandMode.load())
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                continue;
+            }
+            int fd = -1;
+            { std::lock_guard<std::mutex> lock(m_atUartMutex); fd = m_atUartFd; }
+            if (fd < 0) break;
+            pollfd pfd = {fd, POLLIN, 0};
+            if (::poll(&pfd, 1, 100) > 0 && (pfd.revents & POLLIN))
+            {
+                uint8_t buffer[512];
+                ssize_t count = -1;
+                {
+                    std::lock_guard<std::mutex> lock(m_atUartMutex);
+                    if (m_atUartFd >= 0) count = ::read(m_atUartFd, buffer, sizeof(buffer));
+                }
+                if (count > 0)
+                {
+                    const std::string received(reinterpret_cast<const char *>(buffer),
+                                               static_cast<std::size_t>(count));
+                    if (received.find("+DISC") != std::string::npos)
+                    {
+                        m_notifying.store(false);
+                        resetClientSession();
+                        dlog_info("[BLE AT] 手机连接已断开，会话和残包已清理");
+                        continue;
+                    }
+                    /* 收到协议魔数说明手机已连接且模块已自动进入透明模式。 */
+                    for (ssize_t i = 0; i + 1 < count; ++i)
+                    {
+                        if (buffer[i] == 0x54 && buffer[i + 1] == 0x56)
+                        {
+                            m_notifying.store(true);
+                            break;
+                        }
+                    }
+                    const std::size_t before = m_decoder.bufferedSize();
+                    m_decoder.append(buffer, static_cast<std::size_t>(count),
+                        [this](const CommandFrame &frame) { handleFrame(frame); },
+                        [](StatusCode status) {
+                            dlog_warn("[BLE AT] 指令帧解析失败 status=%u",
+                                      static_cast<unsigned int>(status));
+                        });
+                    dlog_info("[BLE AT] 接收串口数据 size=%d buffered=%zu->%zu",
+                              static_cast<int>(count), before, m_decoder.bufferedSize());
+                }
+            }
+            if (std::chrono::steady_clock::now() - lastMaintenance >= std::chrono::seconds(1))
+            {
+                checkPendingTimeouts();
+                lastMaintenance = std::chrono::steady_clock::now();
+            }
+        }
+        m_running.store(false);
+        cleanupAtUart();
+    }
+}
+
+bool BleGattServer::sendAtUartFrame(const std::vector<uint8_t> &encoded,
+                                    uint16_t command, uint16_t sequence)
+{
+    std::lock_guard<std::mutex> lock(m_atUartMutex);
+    if (m_atUartFd < 0 || m_atCommandMode.load()) return false;
+    const std::size_t chunks = (encoded.size() + kAtTransparentChunk - 1) / kAtTransparentChunk;
+    dlog_info("[BLE AT] 发送响应 code=0x%04x seq=%u frame=%zu mtu=%u chunks=%zu",
+              static_cast<unsigned int>(command), static_cast<unsigned int>(sequence),
+              encoded.size(), kAtModuleMtu, chunks);
+    for (std::size_t offset = 0; offset < encoded.size(); offset += kAtTransparentChunk)
+    {
+        const std::size_t length = std::min(kAtTransparentChunk, encoded.size() - offset);
+        if (!writeAll(m_atUartFd, encoded.data() + offset, length)) return false;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return true;
+}
+
+void BleGattServer::disconnectAtUartClient()
+{
+    m_atCommandMode.store(true);
+    {
+        std::lock_guard<std::mutex> lock(m_atUartMutex);
+        if (m_atUartFd < 0) { m_atCommandMode.store(false); return; }
+        static const uint8_t escape[] = {'+', '+', '+'};
+        writeAll(m_atUartFd, escape, sizeof(escape));
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    std::string response;
+    if (executeAtCommand("AT+CONN?", &response))
+    {
+        m_atCommandMode.store(true);
+        const std::size_t equal = response.find('=');
+        if (equal != std::string::npos)
+        {
+            const std::size_t end = response.find_first_of("\r\n", equal + 1);
+            const std::string mac = response.substr(equal + 1, end - equal - 1);
+            if (!mac.empty())
+            {
+                executeAtCommand(std::string("AT+DISC=") + mac, NULL, 2000);
+                m_atCommandMode.store(true);
+            }
+        }
+    }
+    executeAtCommand("AT+ADVEN=1");
+    m_atCommandMode.store(true);
+    executeAtCommand("AT+EXIT=1");
+    resetClientSession();
+    m_atCommandMode.store(false);
+    dlog_info("[BLE AT] 已请求断开手机，模块保持自动广播");
+}
+#endif
 
 void BleGattServer::threadMain()
 {
@@ -1266,6 +1782,7 @@ void BleGattServer::resetClientSession()
         m_wifiCredentials.clear();
         m_pendingWifiRequest.active = false;
         m_pendingWifiScanRequest.active = false;
+        m_pendingWifiInfoRequest.active = false;
         m_pendingPlatformRequest.active = false;
         m_pendingPlatformStatusRequest.active = false;
         m_pending4GStatusRequest.active = false;
@@ -1491,6 +2008,16 @@ void BleGattServer::publishResponse(const CommandFrame &request,
         m_lastResponse = encoded;
     }
 
+#if CAP_BLUETOOTH_AT_UART
+    if (!m_notifying.load())
+        return;
+    if (!sendAtUartFrame(encoded, request.command, request.sequence))
+        dlog_warn("[BLE AT] 响应发送失败 code=0x%04x seq=%u",
+                  static_cast<unsigned int>(request.command),
+                  static_cast<unsigned int>(request.sequence));
+    return;
+#endif
+
     /*
      * 无论是否订阅 Notify 都保存最后响应；未订阅时 App 仍可 ReadValue。
      * 已订阅时通过 PropertiesChanged(Value) 让 bluetoothd 发送通知。
@@ -1532,13 +2059,24 @@ void BleGattServer::emitResponseOnMainContext(const std::vector<uint8_t> &encode
     if (m_connection && m_notifying.load())
     {
         const unsigned int mtu = std::max(kDefaultAttMtu, m_attMtu.load());
-        const std::size_t chunkLimit = mtu - kAttValueOverhead;
+        const std::size_t chunkLimit = std::min<std::size_t>(
+            mtu - kAttValueOverhead, kMaxGattValueLength);
         const std::size_t chunkCount =
             (encoded.size() + chunkLimit - 1) / chunkLimit;
-        dlog_info("[BLE GATT] 发送响应 code=0x%04x seq=%u frame=%zu mtu=%u chunks=%zu",
+        dlog_info("[BLE GATT] 发送响应 code=0x%04x seq=%u frame=%zu mtu=%u chunk_limit=%zu chunks=%zu",
                   static_cast<unsigned int>(command),
                   static_cast<unsigned int>(sequence), encoded.size(),
-                  mtu, chunkCount);
+                  mtu, chunkLimit, chunkCount);
+
+#if BLE_PACKET_DEBUG_LOG
+        dlog_info("[BLE TX] 完整帧开始 code=0x%04x seq=%u size=%zu",
+                  static_cast<unsigned int>(command),
+                  static_cast<unsigned int>(sequence), encoded.size());
+        logCompleteFrameHex(encoded.data(), encoded.size());
+        dlog_info("[BLE TX] 完整帧结束 code=0x%04x seq=%u size=%zu",
+                  static_cast<unsigned int>(command),
+                  static_cast<unsigned int>(sequence), encoded.size());
+#endif
 
         /*
          * 每个通知只携带协议帧的一段原始字节，不额外嵌套分片头。
@@ -1548,6 +2086,13 @@ void BleGattServer::emitResponseOnMainContext(const std::vector<uint8_t> &encode
         {
             const std::size_t length =
                 std::min(chunkLimit, encoded.size() - offset);
+#if BLE_PACKET_DEBUG_LOG
+            const std::size_t chunkIndex = offset / chunkLimit + 1;
+            dlog_info("[BLE TX] 发送分片 index=%zu/%zu frame_offset=%zu size=%zu",
+                      chunkIndex, chunkCount, offset, length);
+            logChunkHex(encoded.data() + offset, length,
+                        chunkIndex, chunkCount);
+#endif
             GVariantBuilder changed;
             GVariantBuilder invalidated;
             g_variant_builder_init(&changed, G_VARIANT_TYPE("a{sv}"));
@@ -1682,11 +2227,16 @@ void BleGattServer::handleMethodCall(GDBusConnection *, const char *,
                 "Read offset exceeds response length");
             return;
         }
-        /* ATT Read Response 可承载 MTU-1 字节；客户端可用 offset 继续长读。 */
+        /*
+         * ATT Read Response 可承载MTU-1字节，但属性值单次最多512字节；
+         * 客户端可通过offset继续读取后续完整协议帧。
+         */
         const unsigned int effectiveMtu =
             std::max(kDefaultAttMtu, self->m_attMtu.load());
         const std::size_t available = self->m_lastResponse.size() - offset;
-        const std::size_t length = std::min<std::size_t>(effectiveMtu - 1, available);
+        const std::size_t readLimit = std::min<std::size_t>(
+            effectiveMtu - 1, kMaxGattValueLength);
+        const std::size_t length = std::min(readLimit, available);
         const uint8_t *readData = length == 0
                                       ? NULL
                                       : self->m_lastResponse.data() + offset;

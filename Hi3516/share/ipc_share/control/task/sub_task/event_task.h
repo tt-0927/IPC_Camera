@@ -107,6 +107,11 @@ namespace Task
         /* 宠物识别 */
         TaskSubClass(GetPetRecognitionInfo)
         TaskSubClass(SetPetRecognitionInfo)
+#if CAP_AI_PET_LEASH
+        /* 人宠共存识别 */
+        TaskSubClass(GetPetLeashInfo)
+        TaskSubClass(SetPetLeashInfo)
+#endif
 #if CAP_AI_FACE_RECOGNITION
         /* 人脸识别 */
         TaskSubClass(GetFaceRecognitionInfo)
@@ -316,6 +321,41 @@ namespace Task
         TaskSubClass(SetPeopleDensityDetectionInfo)
 #endif
 
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+        TaskSubClass(GetSopStepInfo)
+        TaskSubClass(SetSopStepInfo)
+        TaskSubClass(GetScaleReadingInfo)
+        TaskSubClass(SetScaleReadingInfo)
+        TaskSubClass(GetSurfaceDefectInfo)
+        TaskSubClass(SetSurfaceDefectInfo)
+        TaskSubClass(GetInstrumentDisplayInfo)
+        TaskSubClass(SetInstrumentDisplayInfo)
+        TaskSubClass(GetPackageZoneInfo)
+        TaskSubClass(SetPackageZoneInfo)
+        TaskSubClass(GetPetLeashInfo)
+        TaskSubClass(SetPetLeashInfo)
+        TaskSubClass(GetShelfPlacementInfo)
+        TaskSubClass(SetShelfPlacementInfo)
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+        TaskSubClass(GetWorkUniformInfo)
+        TaskSubClass(SetWorkUniformInfo)
+        TaskSubClass(GetStorageSlotGoodsInfo)
+        TaskSubClass(SetStorageSlotGoodsInfo)
+        TaskSubClass(GetEmptyPalletInfo)
+        TaskSubClass(SetEmptyPalletInfo)
+#endif
+#if CAP_SCENE_SMART_RETAIL
+        TaskSubClass(GetFlowHeatStatisticsInfo)
+        TaskSubClass(SetFlowHeatStatisticsInfo)
+        TaskSubClass(GetBarCounterHygieneInfo)
+        TaskSubClass(SetBarCounterHygieneInfo)
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+        TaskSubClass(GetDamageDetectionInfo)
+        TaskSubClass(SetDamageDetectionInfo)
+#endif
+
 #if CAP_LOCAL_STORAGE
         /* 回放播放地址（HTTP 方式，供平台拉流回放） */
         TaskSubClass(GetReplayMediaInfo)
@@ -367,12 +407,21 @@ namespace Task
         /* 后厨穿戴规范 */
         TaskSubClass(GetKitchenClothingComplianceInfo)
         TaskSubClass(SetKitchenClothingComplianceInfo)
+
         /* 打架斗殴检测 */
         TaskSubClass(GetFightDetectionInfo)
         TaskSubClass(SetFightDetectionInfo)
         /* 鼠患识别 */
         TaskSubClass(GetMouseDetectionInfo)
         TaskSubClass(SetMouseDetectionInfo)
+#ifdef CAP_SCENE_SAFE_CAMPUS
+        /* 后厨清洗穿戴规范 */
+        TaskSubClass(GetKitchenCleaningClothingComplianceInfo)
+        TaskSubClass(SetKitchenCleaningClothingComplianceInfo)
+        /* 楼道拥挤 */
+        TaskSubClass(GetCorridorCrowdingInfo)
+        TaskSubClass(SetCorridorCrowdingInfo)
+#endif
 #endif
     } /* namespace Event end */
 } /* namespace Task end */

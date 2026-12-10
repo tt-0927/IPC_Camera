@@ -2,7 +2,7 @@
     "version": "v1.0.1",
     "model": "Yolov8n",
     "notes": "打架检测",
-    "model_path": "/opt/cam/model/RV1126B_FightDetect_yolov8n_640x640_v1.0.1.rknn",
+    "model_path": "/opt/cam/model/fight_yolov8n_640_v1.1_rv1126b.rknn",
     "pre_process": {
         "size": [
             640,

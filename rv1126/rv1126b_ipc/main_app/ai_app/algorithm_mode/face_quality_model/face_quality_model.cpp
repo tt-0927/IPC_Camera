@@ -8,8 +8,20 @@
 
 #include <algorithm>
 #include <vector>
+#include <unistd.h>
 #include "ImageFeature.hpp"
 #include "dlog.h"
+
+/* 当系统中存在 /printAlgoResults 文件时打印评估结果 */
+static void printDetectResults(float fScore)
+{
+    if (access("/printAlgoResults", F_OK))
+    {
+        return;
+    }
+
+    dlog_info("FACE_QUALITY: 质量分=%.4f", fScore);
+}
 
 CFaceQualityModel::CFaceQualityModel(const std::string &strJsonConfigPath)
     : m_strJsonConfigPath(strJsonConfigPath)
@@ -112,6 +124,8 @@ int CFaceQualityModel::process(const InData_S &stInData, float &fScore)
     {
         fScore = fSum / static_cast<float>(nCount);
     }
+
+    printDetectResults(fScore);
     return 0;
 }
 

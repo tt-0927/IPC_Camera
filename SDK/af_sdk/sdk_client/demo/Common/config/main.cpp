@@ -37,7 +37,7 @@
 #define MAX_LOG_FILES (10)
 
 /* 服务端配置（与服务端 Demo 保持一致） */
-#define SERVER_IP   "172.16.25.216"
+#define SERVER_IP   "172.16.25.61"
 #define SERVER_PORT 9019
 #define USERNAME    "admin"
 #define PASSWORD    "itc20232024"

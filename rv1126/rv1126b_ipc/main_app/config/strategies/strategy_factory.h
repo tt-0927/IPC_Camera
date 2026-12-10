@@ -45,9 +45,9 @@ public:
         {
             return std::make_unique<CDeviceInfoStrategy_TV_3881T>();
         }
-        else if (strModelName == "TV-3881TJY")
+        else if (strModelName == "TV-3882H")
         {
-            return std::make_unique<CDeviceInfoStrategy_TV_3881TJY>();
+            return std::make_unique<CDeviceInfoStrategy_TV_3882H>();
         }
         else
         {

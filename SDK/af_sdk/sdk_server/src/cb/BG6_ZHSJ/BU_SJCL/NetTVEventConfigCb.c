@@ -953,6 +953,206 @@ NET_API BOOL STDCALL NET_serverRegisterSetPetRecognitionInfoCb(NET_CB_SetDevConf
 {
     return registerSetCmdCb(NET_SET_PET_RECOGNITION_INFO, pCb);
 }
+/**
+ * @brief 注册获取破损检测配置的回调函数
+ * @param [in] pCb 用于填充 NET_DamageDetectCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetDamageDetectConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_DAMAGE_DETECT_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置破损检测配置的回调函数
+ * @param [in] pCb 用于读取 NET_DamageDetectCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetDamageDetectConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_DAMAGE_DETECT_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取分类包裹分区管理配置的回调函数
+ * @param [in] pCb 用于填充 NET_PackageZoneCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetPackageZoneConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_PACKAGE_ZONE_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置分类包裹分区管理配置的回调函数
+ * @param [in] pCb 用于读取 NET_PackageZoneCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetPackageZoneConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_PACKAGE_ZONE_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取货架摆放识别配置的回调函数
+ * @param [in] pCb 用于填充 NET_ShelfPlacementCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetShelfPlacementConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_SHELF_PLACEMENT_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置货架摆放识别配置的回调函数
+ * @param [in] pCb 用于读取 NET_ShelfPlacementCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetShelfPlacementConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_SHELF_PLACEMENT_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取库位货物检测配置的回调函数
+ * @param [in] pCb 用于填充 NET_StorageSlotGoodsCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetStorageSlotGoodsConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_STORAGE_SLOT_GOODS_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置库位货物检测配置的回调函数
+ * @param [in] pCb 用于读取 NET_StorageSlotGoodsCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetStorageSlotGoodsConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_STORAGE_SLOT_GOODS_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取空托盘识别配置的回调函数
+ * @param [in] pCb 用于填充 NET_EmptyPalletCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetEmptyPalletConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_EMPTY_PALLET_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置空托盘识别配置的回调函数
+ * @param [in] pCb 用于读取 NET_EmptyPalletCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetEmptyPalletConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_EMPTY_PALLET_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取工服识别配置的回调函数
+ * @param [in] pCb 用于填充 NET_WorkUniformCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetWorkUniformConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_WORK_UNIFORM_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置工服识别配置的回调函数
+ * @param [in] pCb 用于读取 NET_WorkUniformCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetWorkUniformConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_WORK_UNIFORM_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取客流热力统计配置的回调函数
+ * @param [in] pCb 用于填充 NET_FlowHeatStatisticsCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetFlowHeatStatisticsConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_FLOW_HEAT_STATISTICS_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置客流热力统计配置的回调函数
+ * @param [in] pCb 用于读取 NET_FlowHeatStatisticsCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetFlowHeatStatisticsConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_FLOW_HEAT_STATISTICS_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取吧台卫生情况检查配置的回调函数
+ * @param [in] pCb 用于填充 NET_BarCounterHygieneCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetBarCounterHygieneConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_BAR_COUNTER_HYGIENE_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置吧台卫生情况检查配置的回调函数
+ * @param [in] pCb 用于读取 NET_BarCounterHygieneCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetBarCounterHygieneConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_BAR_COUNTER_HYGIENE_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取人员计数配置的回调函数
+ * @param [in] pCb 用于填充 NET_PeopleCountingCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetPeopleCountingConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_PEOPLE_COUNTING_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置人员计数配置的回调函数
+ * @param [in] pCb 用于读取 NET_PeopleCountingCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetPeopleCountingConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_PEOPLE_COUNTING_CFG, pCb);
+}
+
+/**
+ * @brief 注册获取区域停留识别配置的回调函数
+ * @param [in] pCb 用于填充 NET_RegionStayCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterGetRegionStayConfigCb(NET_CB_GetDevConfigByCommand pCb)
+{
+    return registerGetCmdCb(NET_GET_REGION_STAY_CFG, pCb);
+}
+
+/**
+ * @brief 注册设置区域停留识别配置的回调函数
+ * @param [in] pCb 用于读取 NET_RegionStayCfg_S 的回调函数
+ * @return 注册成功返回 TRUE；回调函数非法或已注册时返回 FALSE
+ */
+NET_API BOOL STDCALL NET_serverRegisterSetRegionStayConfigCb(NET_CB_SetDevConfigByCommand pCb)
+{
+    return registerSetCmdCb(NET_SET_REGION_STAY_CFG, pCb);
+}
+
 
 /**
  * @brief 注册获取攀爬围栏检测配置的回调函数

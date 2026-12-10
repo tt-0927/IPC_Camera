@@ -70,9 +70,13 @@ usage() {
     echo_green "  仅打包 linux64 server/client：${YELLOW}$0 all_linux64 --autofile${RESET}"
     echo_green "  编译demo（使用默认编译器）：  ${YELLOW}$0 demo_server capability --autofile${RESET}"
     echo_green "  编译64位版demo：            ${YELLOW}$0 demo_client config aarch64-linux-gnu --autofile${RESET}"
+    echo_green "  编译64位版-网页版-demo：     ${YELLOW}$0 demo_client client_test aarch64-linux-gnu --autofile${RESET}"
     echo_green "  编译demo（指定工具链）：      ${YELLOW}$0 demo_server capability arm-rockchip1240-linux-gnueabihf --autofile${RESET}"
     echo_green "  编译HTTP人脸服务端demo：     ${YELLOW}$0 demo_server http_face${RESET}"
     echo_green "  编译HTTP人脸客户端demo：     ${YELLOW}$0 demo_client http_face${RESET}"
+    echo_purple "============\n============ 裁剪编译（不传 = 全量，零影响）============"
+    echo_green "  只编指定群：                 ${YELLOW}$0 all_64 -DSDK_BG_GROUPS=BG6_ZHSJ${RESET}"
+    echo_green "  群内选部门：                 ${YELLOW}$0 all_64 -DSDK_BG_GROUPS=BG6_ZHSJ -DSDK_BG_BUSTYPES=BU_SJCL,BU_SJGZ${RESET}"
     echo_purple "======================================================================================"
     exit 1
 }
@@ -81,6 +85,8 @@ usage() {
 JOBS=$(nproc)
 USE_AUTOFILE=false
 CLEAN_BUILD=true
+# 透传给 cmake 的额外 -D 定义（如 -DSDK_BG_GROUPS=BG6_ZHSJ），不传则全量编译
+CMAKE_EXTRA_DEFS=()
 
 # ===================== 解析命令行参数 =====================
 ARGS=()
@@ -100,6 +106,11 @@ while [[ $# -gt 0 ]]; do
             ;;
         --autofile)
             USE_AUTOFILE=true
+            shift
+            ;;
+        -D*)
+            # 透传给 cmake 的定义，如 -DSDK_BG_GROUPS=BG6_ZHSJ（不传 = 全量编译）
+            CMAKE_EXTRA_DEFS+=("$1")
             shift
             ;;
         -c|--clean)
@@ -295,7 +306,8 @@ build_project() {
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_VERBOSE_MAKEFILE=OFF \
             -DCMAKE_ARCHIVE_OUTPUT_DIRECTORY="$LIB_OUT_DIR" \
-            -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$LIB_OUT_DIR"
+            -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$LIB_OUT_DIR" \
+            ${CMAKE_EXTRA_DEFS[@]+"${CMAKE_EXTRA_DEFS[@]}"}
             
         make -j"$JOBS"
     ) || {

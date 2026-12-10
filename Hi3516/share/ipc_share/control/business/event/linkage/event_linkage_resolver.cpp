@@ -303,6 +303,54 @@ int EventLinkageResolver::load_default_linkage_list(Event::Type_E enEventType, A
         stLinkageList = alarm.stLinkageList;
         break;
     }
+#if CAP_AI_PET_LEASH
+    case Event::Type_E::PET_LEASH:
+    {
+        Alarm::PetLeash_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    case Event::Type_E::WORK_UNIFORM:
+    {
+        Alarm::WorkUniformDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+    case Event::Type_E::STORAGE_SLOT_GOODS:
+    {
+        Alarm::StorageSlotGoodsDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+    case Event::Type_E::EMPTY_PALLET:
+    {
+        Alarm::EmptyPalletDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    case Event::Type_E::FLOW_HEAT_STATISTICS:
+    {
+        Alarm::FlowHeatStatisticsDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+    case Event::Type_E::BAR_COUNTER_HYGIENE:
+    {
+        Alarm::BarCounterHygieneDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+#endif
     case Event::Type_E::FACE_CAPTURE:
     {
         Alarm::FaceCapture_S alarm;
@@ -657,6 +705,22 @@ int EventLinkageResolver::load_default_linkage_list(Event::Type_E enEventType, A
         stLinkageList = alarm.stLinkageList;
         break;
     }
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    case Event::Type_E::KITCHEN_CLEANING_CLOTHING_COMPLIANCE:
+    {
+        Alarm::KitchenCleaningClothingCompliance_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+    case Event::Type_E::CORRIDOR_CROWDING:
+    {
+        Alarm::CorridorCrowdingDetection_S alarm;
+        CEventConfigure::instance()->get_configure(alarm);
+        stLinkageList = alarm.stLinkageList;
+        break;
+    }
+#endif
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
 case Event::Type_E::SMOKE_FIRE:

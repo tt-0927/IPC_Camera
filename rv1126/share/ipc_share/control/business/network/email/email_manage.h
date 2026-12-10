@@ -25,8 +25,6 @@
 #include "network_define.h"
 #include "IpcRet.h"
 
-#define TEST_SUBJECT "IPC Email test message"                                       /* 测试邮件标题 */
-#define TEST_MESSAGE "This e-mail is used to test whether your SMTP settings work." /* 测试邮件消息 */
 #define TEST_FILE    "/root/tianl/test.png"                                         /* 测试发送的邮件图片附件 */
 #define XMAILER      "The Bat! (v3.02) Professional"                                /* smtp版本 */
 

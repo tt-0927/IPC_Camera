@@ -21,9 +21,13 @@
 - `face_expression/`：人脸表情识别组件
 - `face_quality_model/`：人脸质量评估组件
 - `fire_person_detect/`：烟火行人检测组件
-- `kitchen_detect/`：厨房14类检测组件
+- `kitchen_detect/`：厨房6类检测组件
 - `pmnm_detect/`：人车非检测组件
 - `group4_detect/`：第四组安防检测组件（香烟/睡觉/玩手机/摔跤/摔跤中）
+- `person_attribute/`：行人属性分析组件
+- `vehicle_attribute/`：机动车属性分析组件
+- `non_motor_attribute/`：非机动车属性分析组件
+- `license_plate/`：车牌识别组件
 
 ## face_attribute_model
 
@@ -59,12 +63,47 @@
 
 ## kitchen_detect
 
-厨房 14 类场景（穿戴物/未穿戴/卫生/违规目标）检测组件，推理复用 Inference 层 `CYoloUltralytics`。
-仅做检测：letterbox + 推理 + 坐标还原，输出全部目标框（`DetectedTarget_S`），合规判定与事件业务由调用方处理。
+厨房 6 类场景（人/手套/厨师服/厨师帽/戴口罩人脸/没戴口罩人脸）检测组件，推理复用 Inference 层 `CYoloUltralytics`。
+仅做检测：letterbox + 推理 + 坐标还原，输出全部目标框（`DetectedTarget_S`），人-穿戴物关联与合规判定由调用方处理。
+模型自带人类别，支持全图直推（不依赖人车非检测提供人员框）。
 
 ## pmnm_detect
 
 人车非（人/机动车/非机动车）检测组件，推理复用 Inference 层 `CYoloUltralytics`。
+
+## person_attribute
+
+行人属性（性别/年龄/双肩包/帽子/邮差包/手提袋/雨伞/上下装类型与颜色）分析组件，推理复用 Inference 层 `CAttribute`。
+仅做分类：单张行人 RGB 图（尺寸须等于模型输入，组件不缩放，调用方负责裁剪缩放）+ 推理 + 标签映射，
+输出专有 `PersonAttributeTarget_S`（定义在组件头文件）；颜色字段直接复用 ipc_share 协议枚举
+`Alarm::PMNAttributeColor_E`（组件内完成模型标签映射），推送层无需再转换，不含事件业务。移植自
+`share/ai_share/AiModules/Modules/PresonAttribute`（`CPresonAttributeV2_0`）。
+
+## vehicle_attribute
+
+机动车属性（车型/颜色/品牌）分析组件，推理复用 Inference 层 `CAttribute`。
+仅做分类：单张机动车 RGB 图（尺寸须等于模型输入，组件不缩放）+ 推理 + 标签映射，
+输出专有 `VehicleAttributeTarget_S`：车型复用 `Alarm::VehicleType_E`、颜色复用
+`Alarm::PMNAttributeColor_E`（组件内完成模型标签映射，与旧业务 buildMotorvehicleAlarmInfo
+映射一致），品牌输出中文名字符串（附 `brandToString/typeToString/colorToString` 名称映射），
+不含事件业务。移植自 `share/ai_share/AiModules/Modules/VehicleAttribute`（`CVehicleAttributeV2_0`）。
+
+## non_motor_attribute
+
+非机动车属性（类型/颜色）分析组件，推理复用 Inference 层 `CAttribute`。
+仅做分类：单张非机动车 RGB 图（尺寸须等于模型输入，组件不缩放）+ 推理 + 标签映射，
+输出专有 `NonMotorAttributeTarget_S`：类型复用 `Alarm::NonMotorType_E`、颜色复用
+`Alarm::PMNAttributeColor_E`（组件内完成模型标签映射，与旧业务 buildNonMotorvehicleAlarmInfo
+映射一致），不含事件业务。移植自
+`share/ai_share/AiModules/Modules/NonMotorizedAttribute`（`CNonMotorizedAttributeV2_0`）。
+
+## license_plate
+
+车牌识别组件，推理复用 Inference 层 `CYoloUltralytics`（检测）+ `CLicensePlateRec`（识别）。
+输入机动车 ROI RGB 图（任意分辨率），组件内部直接拉伸到检测模型输入尺寸，检出车牌框
+（双层车牌做上下拼接）后送识别模型解码车牌号与颜色，坐标按拉伸比例还原到输入图坐标系，
+输出专有 `LicensePlateTarget_S`，不含事件业务。移植自
+`share/ai_share/AiModules/Modules/LicensePlateCognition`（`CLicensePlateCognitionV1_0`）。
 
 ## climb_detect_model
 
@@ -75,5 +114,6 @@
 
 通道占用检测组件（纯 CPU 背景差分），复用 Inference 层 `CChannelOccupationDetect`。
 仅做单帧分析：输入 RGB 图 + 灵敏度档位（低/中/高），输出是否占用、目标框、面积占比与运动标志；
+占用区域面积占 ROI 比例需严格大于低/中/高档对应的 0.1/0.05/0.0，且仍需满足最小像素面积条件；
 使能判断、区域换算、报警状态机等业务由调用方处理。移植自
 `share/ai_share/AiModules/Modules/ChannelOccupationDetect`（`CChannelOccupationDetectV1_0`），不依赖 AiModules/Modules。

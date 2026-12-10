@@ -8,12 +8,14 @@
 #pragma once
 #include "SessionManager.h"
 #include "ErrorManage.h"
+/* 部门 Convert 均位于 sdk_share 公共转换层（只依赖 Json + 接口头，永不裁剪），无条件引入；
+   ConfigQuery.cpp 的 ExecuteGet<T> 模板实例化依赖这些 deal 重载声明 */
 #include "BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/RecordInfoConvert.h"
-#include "BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h"
 #include "BG6_ZHSJ/BU_SJCL/NvrInfoConvert.h"
+#include "BG6_ZHSJ/BU_SJLB/RecordInfoConvert.h"
 #include "DeviceInfoConvert.h"
 
 #include "SDKConvert.h"

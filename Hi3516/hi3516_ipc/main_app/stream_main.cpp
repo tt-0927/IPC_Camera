@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2025-03-19 08:57:03
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-10-10 10:30:01
+ * @LastEditTime : 2026-11-18 09:00:54
  * @Description  : 主程序入口
  */
 
@@ -18,6 +18,7 @@
 #include <ucontext.h>
 #include <unistd.h>
 #include "dlog.h"
+#include "hp_log.h"
 #include "stream_video.h"
 #include "stream_audio.h"
 #include "performance_monitor.h"
@@ -32,6 +33,9 @@
 #include "crypto_init.h"
 // #include "stream_performance_service.h"
 // #include "event_manage.h"
+
+
+
 
 
 
@@ -517,6 +521,21 @@ static void dumpThreadsOnTerminate()
 }
 #endif
 
+/*
+ * hi_pipeline 日志桥接到产品 dlog：平台层只产出结构化日志（级别/模块/调用点），
+ * 汇入 dlog 的工作留在业务层，平台层不反向依赖 dlog（与 mc632x 侧 fpLogToDlog 同构）。
+ */
+static void hpLogToDlog(void *pUser, int nLevel, const char *pMod, const char *pFile, int nLine, const char *pFunc, const char *pMsg)
+{
+    (void) pUser;
+    dlog_printf(nLevel, pFile, nLine, pFunc, "[%s] %s", pMod, pMsg);
+}
+
+/* hp_log 级别数值与 dlog 的 LOG_* 必须一一对应，漂移会在编译期暴露而不是级别错乱 */
+static_assert(HP_LOG_TRACE == LOG_TRACE && HP_LOG_DEBUG == LOG_DEBUG && HP_LOG_INFO == LOG_INFO && HP_LOG_WARN == LOG_WARN &&
+                  HP_LOG_ERROR == LOG_ERROR && HP_LOG_USER == LOG_USER && HP_LOG_FAULT == LOG_FAULT,
+              "hp_log levels must match dlog LOG_* levels");
+
 int main(int argc, char *argv[])
 {
     /* terminate 时转储残留线程的诊断已停用，需要时恢复 dumpThreadsOnTerminate 并取消下一行注释 */
@@ -547,9 +566,14 @@ int main(int argc, char *argv[])
     /* 写入 info/debug/trace/warn/error 到该文件即可动态切换，setLogLevel 也会同步写入该文件 */
     startLogLevelMonitor(STREAM_LOG_LEVEL_PATH);
 
+    /* hi_pipeline 日志汇入 dlog：封装层门限放到最低，级别过滤统一交给 dlog，
+     * 运行时用日志级别文件切级别时平台层日志也能同步生效（与 mc632x 侧 fp_log 同策略） */
+    hp_log_set_sink(hpLogToDlog, NULL);
+    hp_log_set_level(HP_LOG_TRACE);
+
     dlog_trace("启动主程序");
 
-    /* 初始化进程时区运行时，保证后续线程继承正确的 SIGHUP 屏蔽状态 */
+    /* 初始化进程时区：启动时加载一次，运行中由控制通道消息触发重载 */
     TimezoneRuntime_NS::init_timezone_runtime("stream");
 
     /* 初始化所有模块 */

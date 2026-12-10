@@ -2,6 +2,7 @@
 
 # 引用
 include(${CMAKE_CURRENT_LIST_DIR}/database/database.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/result_process/result_process.cmake)
 
 # 头文件
 set (INCLUDE_PATH

@@ -42,6 +42,21 @@ const std::map<Event::Type_E, int> g_event_priority_map = {
     {  Event::Type_E::PET_RECOGNITION, 20}, /* 宠物识别事件 */
     {     Event::Type_E::FACE_CAPTURE, 21}, /* 人脸抓拍事件 */
     {   Event::Type_E::FACE_COMPARE_FAIL, 23}, /* 人脸比对失败事件 */
+#if CAP_AI_PET_LEASH
+    {          Event::Type_E::PET_LEASH, 24}, /* 人宠共存识别事件 */
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    {      Event::Type_E::WORK_UNIFORM, 27}, /* 工服识别事件 */
+    {Event::Type_E::STORAGE_SLOT_GOODS, 25}, /* 库位货物检测事件 */
+    {     Event::Type_E::EMPTY_PALLET, 26}, /* 空托盘识别事件 */
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    {Event::Type_E::FLOW_HEAT_STATISTICS, 28}, /* 客流热力统计事件 */
+    { Event::Type_E::BAR_COUNTER_HYGIENE, 29}, /* 吧台卫生情况检查事件 */
+    {      Event::Type_E::PEOPLE_COUNTING, 30}, /* 人员计数事件 */
+    {        Event::Type_E::REGION_STAY, 31}, /* 区域停留识别事件 */
+    {    Event::Type_E::SHELF_PLACEMENT, 32}, /* 货架摆放识别事件 */
+#endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_GARBAGE_DETECT
     { Event::Type_E::GARBAGE_EXPOSURE, 70}, /* 垃圾暴露识别事件 */
     { Event::Type_E::GARBAGE_OVERFLOW, 71}, /* 垃圾满溢识别事件 */

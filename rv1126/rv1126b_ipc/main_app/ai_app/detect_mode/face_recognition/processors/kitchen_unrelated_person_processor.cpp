@@ -18,9 +18,9 @@ void CKitchenUnrelatedPersonProcessor::setRules(
 float CKitchenUnrelatedPersonProcessor::sensitivityToConfidence(
     unsigned int nSensitivity)
 {
-    /* 灵敏度[1,100]反向映射置信度门槛[0.9,0.1]，灵敏度越高门槛越低 */
+    /* 灵敏度[1,100]反向映射置信度门槛[0.9,0.3]，灵敏度越高门槛越低 */
     constexpr float fConfidenceMax = 0.9F;
-    constexpr float fConfidenceMin = 0.1F;
+    constexpr float fConfidenceMin = 0.3F;
     const int nClamped = std::clamp(static_cast<int>(nSensitivity), 1, 100);
     const float fConfidence =
         fConfidenceMax -

@@ -3,7 +3,7 @@
  * @Author       : zhouzirui
  * @Date         : 2025-03-21 10:29:00
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-07 09:31:35
+ * @LastEditTime : 2026-11-07 09:14:01
  * @Description  : VENC 视频编码
  */
 
@@ -248,7 +248,7 @@ HiVenc_S *streamVenc_init(const Video_NS::VideoConfig_S &stVideoConfig, const Vi
         }
     }
 
-    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG == stVideoConfig.enVideoCodec)
+    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG != stVideoConfig.enVideoCodec)
     {
         if (stVideoConfig.enSvcEnable == Video_NS::SvcMode_E::SVC_MODE_ENABLE ||
             stVideoConfig.enSvcEnable == Video_NS::SvcMode_E::SVC_MODE_AUTO)
@@ -269,7 +269,7 @@ HiVenc_S *streamVenc_init(const Video_NS::VideoConfig_S &stVideoConfig, const Vi
     pHandle->stExParam.nImageQuality = static_cast<int>(stVideoConfig.enImageQuality);
 
     /*ROI*/
-    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG == stVideoConfig.enVideoCodec)
+    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG != stVideoConfig.enVideoCodec)
     {
         for (size_t i = 0; i < stVideoRoiConfig.vstVideoRoi.size(); i++)
         {
@@ -430,7 +430,7 @@ int streamVenc_reset_attr(HiVenc_S *pHandle, const Video_NS::VideoConfig_S &stVi
         }
     }
 
-    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG == stVideoConfig.enVideoCodec)
+    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG != stVideoConfig.enVideoCodec)
     {
         if (stVideoConfig.enSvcEnable == Video_NS::SvcMode_E::SVC_MODE_ENABLE ||
             stVideoConfig.enSvcEnable == Video_NS::SvcMode_E::SVC_MODE_AUTO)
@@ -451,7 +451,7 @@ int streamVenc_reset_attr(HiVenc_S *pHandle, const Video_NS::VideoConfig_S &stVi
     pHandle->stExParam.nImageQuality = static_cast<int>(stVideoConfig.enImageQuality);
 
     /*ROI*/
-    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG == stVideoConfig.enVideoCodec)
+    if (VideoCodec_E::MJPEG != stVideoConfig.enVideoCodec && VideoCodec_E::JPEG != stVideoConfig.enVideoCodec)
     {
         for (size_t i = 0; i < stVideoRoiConfig.vstVideoRoi.size(); i++)
         {

@@ -11,6 +11,8 @@
 
 #include "test_support.h"
 
+#include <unistd.h>
+
 #include <cstring>
 #include <memory>
 
@@ -356,4 +358,42 @@ RTSP_TEST_CASE(gop_cache_audio_trimmed_on_gop_roll)
     RTSP_CHECK(snapshot.audio != nullptr);
     RTSP_CHECK_EQ(snapshot.audio->frames.size(), static_cast<std::size_t>(1));
     RTSP_CHECK_EQ(snapshot.audio->frames[0].pts_us, gop2 + 1000);
+}
+
+RTSP_TEST_CASE(gop_cache_replay_age_uses_residence_clock_and_preserves_existing_readers)
+{
+    GopCache cache;
+    GopCache compatible;
+    GopCacheConfig config = MakeCacheConfig();
+    compatible.Configure(config, 1024);
+    config.max_replay_age_ms = 200;
+    cache.Configure(config, 1024);
+    // 外部 PTS 远离主机单调钟，不参与驻留时间比较。
+    const PendingFrame key = MakePending(100, true, 1, 8000000000000000LL);
+    cache.OnFrame(key, MakeCodecSnapshot(), true);
+    compatible.OnFrame(key, MakeCodecSnapshot(), true);
+    AudioPendingFrame audio;
+    audio.has_pts = true;
+    audio.pts_us = key.meta.pts_us;
+    audio.size = 1;
+    cache.OnAudioFrame(audio);
+    GopSnapshot existing;
+    RTSP_CHECK(cache.SnapshotForReader(&existing));
+    RTSP_CHECK(existing.audio != nullptr);
+    const auto epoch = cache.epoch();
+    ::usleep(250000);
+    // 没有新输入也会过期，不能仅比较首末帧 PTS。
+    GopSnapshot next = existing;
+    RTSP_CHECK(!cache.SnapshotForReader(&next));
+    RTSP_CHECK(!next.storage && !next.audio);
+    RTSP_CHECK_EQ(cache.epoch(), epoch);
+    RTSP_CHECK_EQ(existing.storage->frames.size(), 1u);
+    RTSP_CHECK(compatible.SnapshotForReader(&next));
+    cache.OnFrame(MakePending(100, true, 2, key.meta.pts_us + 300000), MakeCodecSnapshot(), true);
+    RTSP_CHECK(cache.SnapshotForReader(&next));
+    RTSP_CHECK_EQ(next.storage->begin_sequence, 2u);
+    config.max_replay_age_ms = 100;
+    cache.Configure(config, 1024);
+    RTSP_CHECK(!cache.SnapshotForReader(&next));
+    RTSP_CHECK(cache.last_invalid_reason() == GopInvalidReason::StreamConfigChanged);
 }

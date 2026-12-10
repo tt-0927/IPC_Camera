@@ -1,0 +1,22 @@
+{
+    "version": "v1.0.1",
+    "model": "ImageFeature",
+    "notes": "人脸特征提取",
+    "model_path": "RV1126B_FaceFeature_160x160_v1.0.1.rknn",
+    "pre_process": {
+        "size": [
+            160,
+            160
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [0,0,0],
+        "std": [255,255,255],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+    }
+}

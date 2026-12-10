@@ -33,6 +33,8 @@ if(IPC_CAP_EXHIBITION_OSD_PANEL)
     )
 endif()
 
+
+
 # 添加头文件
 foreach(item ${INCLUDE_PATH})
     include_directories (${item}) 

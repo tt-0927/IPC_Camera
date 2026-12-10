@@ -111,7 +111,8 @@ pid_t CProcessManager::find_process_by_name(const std::string &strProcessName)
 #if CAP_PROCESS_USE_PS_GREP // 进程探测 ps|grep
     std::string command = "ps | grep '" + strProcessName + "' | grep -v grep | awk '{print $1}'";
 #else
-    std::string command = "pidof -s " + strProcessName;
+    /* 不能带 -s：BusyBox 1.26（富瀚板端）的 pidof 不支持该选项，会直接报错并输出空结果 */
+    std::string command = "pidof " + strProcessName;
 #endif
     FILE *pipe = popen(command.c_str(), "r");
     if (!pipe)

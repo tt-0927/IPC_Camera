@@ -211,10 +211,16 @@ void deal(Json::Object* pRootJson, NET_RecordAdvancedParam_S& stInfo, bool bOutS
     }
 
     SDKConvert::CSDKConvert convert(bOutStruct);
+    convert.field(pRootJson, "Channel", stInfo.uChannel);
     convert.field(pRootJson, "LoopWrite", stInfo.bLoopWrite);
     convert.field(pRootJson, "PreTime", stInfo.nPreTime);
     convert.field(pRootJson, "DelayTime", stInfo.nDelayTime);
     convert.field(pRootJson, "StreamType", stInfo.nStreamType);
+    /* NVR 扩展字段：IPC 端不解析也不影响原有字段 */
+    convert.field(pRootJson, "RecordAudio", stInfo.bRecordAudio);
+    convert.field(pRootJson, "EnRedundancy", stInfo.bEnRedundancy);
+    convert.field(pRootJson, "SaveDays", stInfo.nSaveDays);
+    convert.field(pRootJson, "ExtValid", stInfo.bExtValid);
 }
 
 

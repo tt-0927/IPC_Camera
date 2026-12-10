@@ -164,6 +164,17 @@ start_bluetooth_services() {
         echo "[Bluetooth] 未安装 D-Bus/BlueZ 运行环境，跳过蓝牙服务"
         return 0
     fi
+    # dbus-daemon和bluetoothd安装在/usr，但共享库统一位于/opt/cam/lib。
+    # 启动前显式检查核心依赖，避免只留下“system_bus_socket不存在”的间接错误。
+    for bluetooth_lib in \
+        /opt/cam/lib/libdbus-1.so.3 \
+        /opt/cam/lib/libexpat.so.1 \
+        /opt/cam/lib/libbluetooth.so.3; do
+        if [ ! -r "$bluetooth_lib" ]; then
+            echo "[Bluetooth] 运行依赖库缺失: $bluetooth_lib" >&2
+            return 1
+        fi
+    done
 
     mkdir -p /run/dbus /var/run/dbus
 

@@ -43,6 +43,13 @@ void AlgoControlDeal::deal_message(int nCode, std::string strData, void *pData)
         strData.clear();
         break;
     }
+#if CAP_AI_PEOPLE_STATISTICS
+    case AC_CLEAR_PEOPLE_FLOW_STATISTICS_RESULT: /* 立即清零人流统计结果 */
+    {
+        CAlgoStreamDeal::instance()->clear_people_flow_statistics();
+        break;
+    }
+#endif
     case AC_GET_AUDIO_ANOMALY_DETECT_CURRENT_DB: /* 获取音频异常侦测实时音量 */
     {
         if(pData != nullptr)

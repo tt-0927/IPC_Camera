@@ -1,11 +1,12 @@
-/*
+/**
  * @FilePath     : upgrade_communicate.cpp
- * @Author       : yanzeh yanzeh@kfb.cn
- * @Date         : 2023-08-26 11:10:07
- * @LastEditors: 李辉 lihui@kfb.cn
- * @LastEditTime: 2025-02-18 11:25:53
+ * @Author       : zhouzr@kfb.cn
+ * @Date         : 2025-12-31 01:21:43
+ * @LastEditors  : zhouzr@kfb.cn
+ * @LastEditTime : 2026-11-06 09:24:00
  * @Description  : 通讯模块
  */
+
 #include "upgrade_communicate.h"
 #include "dlog.h"
 #include "Json.h"
@@ -15,6 +16,7 @@
 #include "convert_interface.h"
 #include "data_manage.h"
 #include "upgrade_logic.h"
+#include "timezone_runtime.h"
 
 int UpgradeServer::init()
 {
@@ -91,6 +93,13 @@ void UpgradeServer::deal_message(
     Net::Message_S &stMessage,
     Net::UserParam_S &stUserParam)
 {
+    /* 时区刷新不携带业务数据，也不需要回包 */
+    if (stMessage.nActionCode == AC_RELOAD_TIMEZONE)
+    {
+        TimezoneRuntime_NS::reload_timezone("upgrade", "控制通道通知");
+        return;
+    }
+
     dlog_debug("接收到[%d]消息：%s", stMessage.nActionCode, stMessage.pData);
 
     /* 接收到的数据 */

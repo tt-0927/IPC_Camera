@@ -114,11 +114,12 @@ void Task::Register::SetActivationPasswd::handle()
         /* 激活用户信息写入文件 */
         Convert::write_file(ACTIVATE_INFO_FILE, stActivationInfo);
 
-        /* 操作日志-激活设备 */
+        /* 操作日志-远程激活设备 */
         Log::Info_S stLogInfo;
         stLogInfo.nType = Log::OPERATION;
         stLogInfo.user = m_user;
-        stLogInfo.nAction = Log::LOCAL_ACTIVATE_DEVICE;
+        stLogInfo.nAction = Log::REMOTE_ACTIVATE_DEVICE;
+        stLogInfo.host = m_strUserIp;
         LogHandler::instance()->write(stLogInfo);
     }
 

@@ -3,7 +3,7 @@
  * @Author       : zhouzirui
  * @Date         : 2025-04-08 15:35:27
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-13 10:20:31
+ * @LastEditTime : 2026-12-09 08:57:22
  * @Description  : 文件、目录路径宏定义 
  */
 
@@ -175,6 +175,10 @@
 #define EVENT_OBJECT_REMOVAL_DETECTION_CONFIG_FILE      USER_DATA_PATH "event_object_removal_detection.json"
 /* 宠物识别 */
 #define EVENT_PET_RECOGNITION_CONFIG_FILE               USER_DATA_PATH "event_pet_recognition.json"
+#if CAP_AI_PET_LEASH
+/* 人宠共存识别 */
+#define EVENT_PET_LEASH_CONFIG_FILE                     USER_DATA_PATH "event_pet_leash.json"
+#endif
 /* 人脸抓拍 */
 #define EVENT_FACE_CAPTURE_CONFIG_FILE                  USER_DATA_PATH "event_face_capture.json"
 /* 人脸比对 */
@@ -298,11 +302,48 @@
 #define EVENT_FIGHT_DETCTION_INFO_FILE               USER_DATA_PATH "event_fight_detection_info.json"
 /* 鼠患识别 */
 #define EVENT_MOUSE_DETECTION_INFO_FILE              USER_DATA_PATH "event_mouse_detection_info.json"
+#if defined(SCENE_INTELLIGENCE) && defined(CAP_SCENE_SAFE_CAMPUS)
+/* 后厨清洗穿戴规范 */
+#define EVENT_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO_FILE USER_DATA_PATH "event_kitchen_cleaning_clothing_compliance_info.json"
+/* 楼道拥挤 */
+#define EVENT_CORRIDOR_CROWDING_INFO_FILE        USER_DATA_PATH "event_corridor_crowding_info.json"
+#endif
 
 /* 人流统计 */
 #define EVENT_PEOPLE_FLOW_STATISTICS_CONFIG_FILE        USER_DATA_PATH "event_people_flow_statistics.json"
 /* 人员密度检测 */
 #define EVENT_PEOPLE_DENSITY_DETECTION_CONFIG_FILE      USER_DATA_PATH "event_people_density_detection.json"
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+/* 产业园展厅场景开关配置 */
+#define EVENT_SOP_STEP_CONFIG_FILE                 USER_DATA_PATH "event_sop_step.json"
+#define EVENT_SCALE_READING_CONFIG_FILE            USER_DATA_PATH "event_scale_reading.json"
+#define EVENT_SURFACE_DEFECT_CONFIG_FILE           USER_DATA_PATH "event_surface_defect.json"
+#define EVENT_INSTRUMENT_DISPLAY_CONFIG_FILE       USER_DATA_PATH "event_instrument_display.json"
+#define EVENT_PACKAGE_ZONE_CONFIG_FILE             USER_DATA_PATH "event_package_zone.json"
+#define EVENT_PET_LEASH_CONFIG_FILE                USER_DATA_PATH "event_pet_leash.json"
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+/* 智能仓储场景开关配置 */
+#define EVENT_WORK_UNIFORM_CONFIG_FILE             USER_DATA_PATH "event_work_uniform.json"
+#define EVENT_STORAGE_SLOT_GOODS_CONFIG_FILE       USER_DATA_PATH "event_storage_slot_goods.json"
+#define EVENT_EMPTY_PALLET_CONFIG_FILE             USER_DATA_PATH "event_empty_pallet.json"
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+/* 智慧零售场景开关配置 */
+#define EVENT_FLOW_HEAT_STATISTICS_CONFIG_FILE     USER_DATA_PATH "event_flow_heat_statistics.json"
+#define EVENT_BAR_COUNTER_HYGIENE_CONFIG_FILE      USER_DATA_PATH "event_bar_counter_hygiene.json"
+#define EVENT_PEOPLE_COUNTING_CONFIG_FILE          USER_DATA_PATH "event_people_counting.json"
+#define EVENT_REGION_STAY_CONFIG_FILE              USER_DATA_PATH "event_region_stay.json"
+#define EVENT_SHELF_PLACEMENT_CONFIG_FILE          USER_DATA_PATH "event_shelf_placement.json"
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+/* 产业园展厅/智能仓储共用开关配置 */
+#define EVENT_DAMAGE_DETECT_CONFIG_FILE            USER_DATA_PATH "event_damage_detect.json"
+#endif
 
 /* Ipc信息 */
 #define IPC_INFO_CONFIG_FILE            USER_DATA_PATH "IpcInfo.json"
@@ -470,6 +511,14 @@
 
 /* 储存管理参数 */
 #define STORAGE_MANAGE_CONFIG_FILE       USER_DATA_PATH "storage_manage_config.json"
+
+/* 算法模型管理 */
+/* 配置 json 目录；模型本体与安装事务文件（.txn/.new/.bak）在 ALGO_MODEL_DIR，不在此 */
+#define ALGO_MODEL_CONFIG_PATH             CAM_PATH ".config/algo_model/"
+#define ALGO_MODEL_REGISTRY_PATH           ALGO_MODEL_CONFIG_PATH "model_registry.json"
+#define ALGO_MODEL_ALGORITHM_STATE_PATH    ALGO_MODEL_CONFIG_PATH "algo_algorithm_state.json"
+#define ALGO_MODEL_DIR                     CAM_PATH "model/"
+#define ALGO_MODEL_STAGING_DIR             ALGO_MODEL_DIR ".staging"
 
 /* AI模型配置 */
 /* 人脸侦测 */

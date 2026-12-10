@@ -15,29 +15,22 @@ extern "C"
 #endif
 #include <stdio.h>
 
+#include "hp_log.h"
+
 /*向上字节对齐 x:字节长度 a: 以多少字节对齐/对齐位数*/
 #define MPI_ALIGN_UP(x, a) (((x) + (a) - 1) & ~((a) - 1))
 /*向下字节对齐*/
 #define MPI_ALIGN_BACK(x, a) (((x) / (a) * (a)))
 
-/*封装printf*/
-#define mpi_log(fmt...) \
-    do { \
-        printf("[Func]:%s [Line]:%d ", __FUNCTION__, __LINE__); \
-        printf(fmt); \
-        printf("\n"); \
-        fflush(stdout); \
-    } while (0)
+/*封装日志：走 hp_log 门面，业务层注入 sink 后汇入产品 dlog；
+ * 未注入时由 hp_log 回退 printf 直出（开发调试期可见）*/
+#define mpi_log(fmt, ...) \
+    hp_log_message(HP_LOG_INFO, "MPP", __FILE__, __LINE__, __FUNCTION__, fmt, ##__VA_ARGS__)
 
-/* 基准日志宏定义 */
-#define mpi_module_log(module, fmt, ...)                                              \
-    do                                                                                \
-    {                                                                                 \
-        printf("\033[1;34m[%s][Func]:%s [Line]:%d ", module, __FUNCTION__, __LINE__); \
-        printf(fmt, ##__VA_ARGS__);                                                   \
-        printf("\033[0;39m\n");                                                       \
-        fflush(stdout);                                                               \
-    } while (0)
+/* 基准日志宏定义：模块生命周期/参数类信息，用 Info 级别；
+ * 错误路径直接用 HP_LOGE(mod, ...) 或 CHECK_API_RETURN 系 */
+#define mpi_module_log(module, fmt, ...) \
+    hp_log_message(HP_LOG_INFO, (module), __FILE__, __LINE__, __FUNCTION__, fmt, ##__VA_ARGS__)
 
 /* 各模块日志宏定义 */
 #define mpi_cipher_log(fmt, ...)    mpi_module_log("CIPHER", fmt, ##__VA_ARGS__)
@@ -63,8 +56,8 @@ extern "C"
     do { \
         td_s32 result = func; \
         if (result != 0) { \
-            printf("\033[0;31m[MPP][Func]:%s [Line]:%d %s failed, error code: 0x%08X\033[0;39m\n", __FUNCTION__, __LINE__, #func, (unsigned int)result); \
-            fflush(stdout); \
+            hp_log_message(HP_LOG_ERROR, "MPP", __FILE__, __LINE__, __FUNCTION__, \
+                           "%s failed, error code: 0x%08X", #func, (unsigned int)result); \
             return result; \
         } \
     } while (0)
@@ -74,11 +67,10 @@ extern "C"
     do { \
         td_s32 result = func; \
         if (result != 0) { \
-            printf("\033[0;31m[MPP][Func]:%s [Line]:%d %s failed, error code: 0x%08X\033[0;39m\n", __FUNCTION__, __LINE__, #func, (unsigned int)result); \
-            printf("\033[0;31m"); \
-            printf(format, ##__VA_ARGS__); \
-            printf("\033[0;39m"); \
-            fflush(stdout); \
+            hp_log_message(HP_LOG_ERROR, "MPP", __FILE__, __LINE__, __FUNCTION__, \
+                           "%s failed, error code: 0x%08X", #func, (unsigned int)result); \
+            hp_log_message(HP_LOG_ERROR, "MPP", __FILE__, __LINE__, __FUNCTION__, \
+                           format, ##__VA_ARGS__); \
             return result; \
         } \
     } while (0)

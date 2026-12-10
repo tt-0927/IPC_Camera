@@ -1,0 +1,22 @@
+{
+    "version": "v1.0.1",
+    "model": "fastpose",
+    "notes": "人体关键点检测",
+    "model_path": "./RV1126B_FasePose_Feature_640x640_v1.0.1.rknn",
+    "pre_process": {
+        "size": [
+            192,
+            256
+        ],
+        "channel": 3,
+        "type": "rgb",
+        "mean": [103.53, 116.54, 122.40],
+        "std": [255.0, 255.0, 255.0],
+        "padding": 0
+    },
+    "inference": {
+        "framework": "rv1126b"
+    },
+    "post_precess": {
+    }
+}

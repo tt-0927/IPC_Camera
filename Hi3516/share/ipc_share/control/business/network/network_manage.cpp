@@ -35,6 +35,50 @@
 #include "rtsp_server.h"
 // #include "gpio_ctrl.h"
 
+/**
+ * @brief   : 判断网卡是否是以太网设备
+ * @param    {const char *} pName：网卡名
+ * @return   {bool} true：以太网设备，false：不存在或不是以太网设备
+ * @note    : /sys/class/net/<网卡>/type 为 1（ARPHRD_ETHER），sit0、tunl0 等隧道设备不是 1
+ */
+static bool is_ethernet_interface(const char *pName)
+{
+	if (pName == nullptr || '\0' == pName[0])
+	{
+		return false;
+	}
+	std::string strTypePath = std::string(NETWORK_DEVICES_PATH) + pName + "/type";
+	std::ifstream file(strTypePath);
+	int nType = -1;
+	if (!file.is_open() || !(file >> nType))
+	{
+		return false;
+	}
+	return 1 == nType;
+}
+
+/**
+ * @brief   : 判断网卡是否是当前存在且非以太网的设备
+ * @param    {const char *} pName：网卡名
+ * @return   {bool} true：设备存在但不是以太网（如 sit0、ppp0），false：不存在或是以太网
+ * @note    : 仅用于识别配置里的隧道/拨号网卡；网卡暂时不存在时不做判定，避免误改配置
+ */
+static bool is_non_ethernet_interface(const char *pName)
+{
+	if (pName == nullptr || '\0' == pName[0])
+	{
+		return false;
+	}
+	std::string strTypePath = std::string(NETWORK_DEVICES_PATH) + pName + "/type";
+	std::ifstream file(strTypePath);
+	int nType = -1;
+	if (!file.is_open() || !(file >> nType))
+	{
+		return false;
+	}
+	return 1 != nType;
+}
+
 /* 设置系统网络配置信息 */
 int CNetworkManage::set_system_network(Network::Info_S stNetInfo, std::function<void(int)> result)
 {
@@ -118,6 +162,8 @@ int CNetworkManage::get_system_networkInfo(Network::Info_S &stNetInfo)
 	std::string stInterface;
 	/* 配置文件是否存在 */
 	bool bFileExist = false;
+	/* 配置中的网卡名是否已被纠正 */
+	bool bNameCorrected = false;
 	struct stat buffer;
 	Network::Info_S stConfigNetInfo;
 
@@ -173,6 +219,15 @@ int CNetworkManage::get_system_networkInfo(Network::Info_S &stNetInfo)
 			dlog_info("配置文件中读取网络信息");
 		}
 		stNetInfo.stIp = stConfigNetInfo.stIp;
+		/* 旧固件可能把 sit0 等隧道设备写进配置，网卡名以当前检测到的以太网设备为准 */
+		if (stNetInfo.stIp.netName != stInterface && is_non_ethernet_interface(stNetInfo.stIp.netName.c_str()))
+		{
+			dlog_debug("配置中的网卡名[%s]不是以太网设备，改用[%s]，并回写网络配置",
+					   stNetInfo.stIp.netName.c_str(), stInterface.c_str());
+			stNetInfo.stIp.netName = stInterface;
+			m_stInfo.stIp.netName = stInterface;
+			bNameCorrected = true;
+		}
 		if(stNetInfo.stIp.bEnableDhcp)
 		{
 			stNetInfo.stIp.ipv4Ip = get_dev_ip(stNetInfo.stIp.netName);
@@ -190,6 +245,12 @@ int CNetworkManage::get_system_networkInfo(Network::Info_S &stNetInfo)
 		/* 多播 */
 		stNetInfo.stIp.bEnableMulticast = stConfigNetInfo.stIp.bEnableMulticast;
 		stNetInfo.stIp.multicastAddress = stConfigNetInfo.stIp.multicastAddress;
+
+		/* 纠正过一次就回写，避免每次开机都重新纠正 */
+		if (bNameCorrected && OK != Convert::write_file(network_config_file_path.c_str(), stNetInfo))
+		{
+			dlog_error("回写网络配置失败");
+		}
 	}
 
 	/* 防止获取到的IP为空 */
@@ -1332,7 +1393,8 @@ int CNetworkManage::get_mtu(const std::string &strInterfaceName)
 
 	if (file.fail())
 	{
-		dlog_error("读取 MTU 值失败。") return -1;
+		dlog_error("读取 MTU 值失败。");
+		return -1;
 	}
 
 	file.close();
@@ -1488,7 +1550,6 @@ std::string CNetworkManage::get_macAddress(const std::string &interfaceName)
  * @return       {bool} ERROR, false; SUCCESS, true
  */
 
- #if CAP_GARBAGE_STATION_PLATFORM
 int CNetworkManage::check_mac_valid(const std::string &strMac)
 {
    const std::string mac = strMac.empty() ? get_macAddress(ETH0_INTERFACE) : strMac;
@@ -1513,39 +1574,7 @@ int CNetworkManage::check_mac_valid(const std::string &strMac)
 
    return (bytes[0] == MAC_0 && bytes[1] == MAC_1 && bytes[2] == MAC_2) ? 0 : -1;
 }
-#else
-bool CNetworkManage::check_mac_valid()
-{
-    /* ifreq结构体常用来配置和获取ip地址 */
-    struct ifreq stIfreq;
-    memset(&stIfreq, 0, sizeof(stIfreq));
-    int nSocket = 0;
 
-    if ((nSocket = socket(AF_INET, SOCK_STREAM, 0)) < 0)
-    {
-        dlog_error("socket error!");
-        return -1;
-    }
-    strcpy(stIfreq.ifr_name, ETH0_INTERFACE);
-
-    if (ioctl(nSocket, SIOCGIFHWADDR, &stIfreq) < 0)
-    {
-        dlog_error("ioctl error!");
-        return -1;
-    }
-    close(nSocket);
-
-    if (MAC_0 != stIfreq.ifr_hwaddr.sa_data[0] ||
-        MAC_1 != stIfreq.ifr_hwaddr.sa_data[1] ||
-        MAC_2 != stIfreq.ifr_hwaddr.sa_data[2])
-    {
-        return -1;
-    }
-
-    return 0;
-}
-
-#endif
 int CNetworkManage::get_network_port(Network::PortConfig_S &stPortConfig)
 {
 	if (Convert::read_file(PORT_CONFIG_FILE, stPortConfig))
@@ -1748,6 +1777,8 @@ std::string CNetworkManage::get_network_interface()
 	FILE *fp = nullptr;
 	char aBuf[256];
 	std::string interface;
+	/* 有设备节点的以太网网卡优先，dummy0、网桥等虚拟以太网设备只在没有真实网卡时兜底 */
+	std::string interfacePhysical;
 
 	if ((fp = popen("awk 'NR>2{print $1}' /proc/net/dev | cut -d':' -f1", "r")) == nullptr)
 	{
@@ -1781,11 +1812,25 @@ std::string CNetworkManage::get_network_interface()
             continue;
         }
 
+		/* 只保留以太网设备，跳过 sit0、tunl0 等隧道虚拟网卡 */
+		if (!is_ethernet_interface(aBuf))
+		{
+			continue;
+		}
+
 		interface = aBuf;
+
+		/* /sys/class/net/<网卡>/device 存在说明网卡挂在真实设备节点下 */
+		std::string strDevicePath = std::string(NETWORK_DEVICES_PATH) + aBuf + "/device";
+		struct stat stDevice;
+		if (0 == stat(strDevicePath.c_str(), &stDevice))
+		{
+			interfacePhysical = aBuf;
+		}
 	}
 
 	pclose(fp);
-	return interface;
+	return interfacePhysical.empty() ? interface : interfacePhysical;
 }
 
 std::string CNetworkManage::trim(const std::string &str)

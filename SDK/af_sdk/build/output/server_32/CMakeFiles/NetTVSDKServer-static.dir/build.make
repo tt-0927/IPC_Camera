@@ -57,9 +57,22 @@ include CMakeFiles/NetTVSDKServer-static.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/NetTVSDKServer-static.dir/flags.make
 
+CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
+CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp
+
+CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp > CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.i
+
+CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s"
+	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.s
+
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.i: cmake_force
@@ -72,7 +85,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.i: cmake_force
@@ -85,7 +98,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.i: cmake_force
@@ -98,7 +111,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/SjclDomain.cpp.i: cmake_force
@@ -111,7 +124,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/IpcBusiness.cpp.i: cmake_force
@@ -124,7 +137,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJGZ/SjgzDomain.cpp.i: cmake_force
@@ -137,7 +150,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJLB/SjlbDomain.cpp.i: cmake_force
@@ -150,7 +163,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/CommonDomain.cpp.i: cmake_force
@@ -163,7 +176,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceBusiness.cpp.i: cmake_force
@@ -176,7 +189,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceCapabilityBusiness.cpp.i: cmake_force
@@ -189,7 +202,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceConfigBusiness.cpp.i: cmake_force
@@ -202,7 +215,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/Common/DeviceControlBusiness.cpp.i: cmake_force
@@ -215,7 +228,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVEventConfigCb.c.i: cmake_force
@@ -228,7 +241,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrConfigCb.c.i: cmake_force
@@ -241,7 +254,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJCL/NetTVNvrDeviceCb.c.i: cmake_force
@@ -254,7 +267,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcConfigCb.c.i: cmake_force
@@ -267,7 +280,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJGZ/NetTVIpcImageConfigCb.c.i: cmake_force
@@ -280,7 +293,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/BG6_ZHSJ/BU_SJLB/NetTVRecordConfigCb.c.i: cmake_force
@@ -293,7 +306,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVCapabilityCb.c.i: cmake_force
@@ -306,7 +319,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVConfigCb.c.i: cmake_force
@@ -319,7 +332,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/cb/Common/NetTVDeviceCb.c.i: cmake_force
@@ -332,7 +345,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVRecordFrameInterface.cpp.i: cmake_force
@@ -345,7 +358,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/BG6_ZHSJ/BU_SJCL/NetTVVoiceComInterface.cpp.i: cmake_force
@@ -358,7 +371,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerImpl.cpp.i: cmake_force
@@ -371,7 +384,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_26) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/interface/NetTVSDKServerInterface.cpp.i: cmake_force
@@ -384,7 +397,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_26) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_27) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/AlarmModule.cpp.i: cmake_force
@@ -397,7 +410,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_27) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_28) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/RecordFrameServer.cpp.i: cmake_force
@@ -410,7 +423,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_28) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_29) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/BU_SJCL/VoiceComServer.cpp.i: cmake_force
@@ -423,7 +436,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_29) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_30) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/BG6_ZHSJ/DiscoveryResponder.cpp.i: cmake_force
@@ -436,7 +449,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_30) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_31) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/HttpAuthHandler.cpp.i: cmake_force
@@ -449,7 +462,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_31) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_32) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/RouteRegistry.cpp.i: cmake_force
@@ -462,7 +475,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_32) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_33) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/http/SdkHttpServer.cpp.i: cmake_force
@@ -475,7 +488,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_33) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_34) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/RouteModule.cpp.i: cmake_force
@@ -488,7 +501,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_34) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_35) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/ServerModule.cpp.i: cmake_force
@@ -501,7 +514,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_35) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_36) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/server/SessionModule.cpp.i: cmake_force
@@ -514,7 +527,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_36) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_37) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/ServerSession.cpp.i: cmake_force
@@ -527,7 +540,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_37) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_38) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/service/session/SessionManager.cpp.i: cmake_force
@@ -540,7 +553,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/sr
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_38) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_39) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/AlarmInfoConvert.cpp.i: cmake_force
@@ -553,7 +566,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_39) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_40) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/NvrInfoConvert.cpp.i: cmake_force
@@ -566,7 +579,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_40) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_41) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJCL/RecordInfoConvert.cpp.i: cmake_force
@@ -579,7 +592,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_41) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_42) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/CapabilityInfoConvert.cpp.i: cmake_force
@@ -592,7 +605,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_42) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_43) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJGZ/IpcInfoConvert.cpp.i: cmake_force
@@ -605,7 +618,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_43) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_44) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/BG6_ZHSJ/BU_SJLB/RecordInfoConvert.cpp.i: cmake_force
@@ -618,7 +631,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_44) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_45) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/Base64Util.cpp.i: cmake_force
@@ -631,7 +644,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_45) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_46) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/convert/Common/DeviceInfoConvert.cpp.i: cmake_force
@@ -644,7 +657,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_46) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_47) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/discovery/DiscoveryProtocol.cpp.i: cmake_force
@@ -657,7 +670,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_47) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_48) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/Json.cpp.i: cmake_force
@@ -670,7 +683,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_48) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_49) "Building C object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.o   -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/json/cJSON/cJSON.c.i: cmake_force
@@ -683,7 +696,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o: CMakeFiles/NetTVSDKServer-static.dir/flags.make
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o: /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_49) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_50) "Building CXX object CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o"
 	/home/qinjt/workdir/sdk/af_sdk/build/environment/toolchain/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf/bin/arm-linux-gnueabihf-g++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o -c /home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp
 
 CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.i: cmake_force
@@ -696,6 +709,7 @@ CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/too
 
 # Object files for target NetTVSDKServer-static
 NetTVSDKServer__static_OBJECTS = \
+"CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o" \
 "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o" \
 "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o" \
 "CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o" \
@@ -749,6 +763,7 @@ NetTVSDKServer__static_OBJECTS = \
 # External object files for target NetTVSDKServer-static
 NetTVSDKServer__static_EXTERNAL_OBJECTS =
 
+/home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/AlarmIoBusiness.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/NvrBusiness.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/PlaybackBusiness.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_server/src/business/BG6_ZHSJ/BU_SJCL/RecordFrameBusiness.cpp.o
@@ -800,7 +815,7 @@ NetTVSDKServer__static_EXTERNAL_OBJECTS =
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/home/qinjt/workdir/sdk/af_sdk/sdk_share/tools/log/sdk/NetSdkLog.cpp.o
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/build.make
 /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a: CMakeFiles/NetTVSDKServer-static.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_50) "Linking CXX static library /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/qinjt/workdir/sdk/af_sdk/build/output/server_32/CMakeFiles --progress-num=$(CMAKE_PROGRESS_51) "Linking CXX static library /home/qinjt/workdir/sdk/af_sdk/build/server/lib/libNetTVSDKServer.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/NetTVSDKServer-static.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/NetTVSDKServer-static.dir/link.txt --verbose=$(VERBOSE)
 

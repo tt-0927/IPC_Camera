@@ -175,6 +175,9 @@ void Convert::deal(Json::Object* pRootJson, Event::AlgorithmConfig_S& stInfo, bo
     convert.field(pRootJson, "EnUnattendedObject", stInfo.nEnUnattendedObject);
     convert.field(pRootJson, "EnObjectRemoval", stInfo.nEnObjectRemoval);
     convert.field(pRootJson, "EnPetRecognition", stInfo.nEnPetRecognition);
+#if CAP_AI_PET_LEASH
+    convert.field(pRootJson, "EnPetLeash", stInfo.nEnPetLeash);
+#endif
     convert.field(pRootJson, "EnFaceCapture", stInfo.nEnFaceCapture);
     convert.field(pRootJson, "nEnFaceCompare", stInfo.nEnFaceCompare);
     //convert.field(pRootJson, "EnFaceDet", stInfo.nEnFaceDet);
@@ -239,6 +242,10 @@ void Convert::deal(Json::Object* pRootJson, Event::AlgorithmConfig_S& stInfo, bo
     convert.field(pRootJson, "EnFireEquipmentAbnormal", stInfo.nEnFireEquipmentAbnormal);
     convert.field(pRootJson, "EnFight", stInfo.nEnFight);
     convert.field(pRootJson, "MouseDetection", stInfo.nMouseDetection);
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    convert.field(pRootJson, "KitchenCleaningClothingCompliance", stInfo.nKitchenCleaningClothingCompliance);
+    convert.field(pRootJson, "CorridorCrowding", stInfo.nCorridorCrowding);
+#endif
     #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
 convert.field(pRootJson, "EnSmokeFire", stInfo.nEnSmokeFire);
@@ -295,17 +302,30 @@ void Convert::deal(Json::Object* pRootJson, Event::SmartEventEnableStatus_S& stI
     convert.field(pRootJson, "LeaveRegion", stInfo.bLeaveRegion);
     convert.field(pRootJson, "LoiteringDetect", stInfo.bLoiteringDetect);
     convert.field(pRootJson, "CrowdGathering", stInfo.bCrowdGathering);
+#if CAP_AI_QUEUE_CROWDING
     convert.field(pRootJson, "QueueCrowding", stInfo.bQueueCrowding);
+#endif
     convert.field(pRootJson, "ParkingDetect", stInfo.bParkingDetect);
     convert.field(pRootJson, "AudioAnomaly", stInfo.bAudioAnomaly);
     convert.field(pRootJson, "SceneChange", stInfo.bSceneChange);
     convert.field(pRootJson, "UnattendedObject", stInfo.bUnattendedObject);
     convert.field(pRootJson, "ObjectRemoval", stInfo.bObjectRemoval);
+#if !CAP_AI_FACE_RECOGNITION
     convert.field(pRootJson, "FaceDetect", stInfo.bFaceDetect);
+#endif
+#if CAP_AI_FACE_RECOGNITION
     convert.field(pRootJson, "FaceRecognition", stInfo.bFaceRecognition);
+#endif
     convert.field(pRootJson, "PetRecognition", stInfo.bPetRecognition);
+#if CAP_AI_PET_LEASH
+    convert.field(pRootJson, "PetLeash", stInfo.bPetLeash);
+#endif
+#if !CAP_AI_FACE_RECOGNITION
     convert.field(pRootJson, "FaceCapture", stInfo.bFaceCapture);
+#endif
+#if CAP_AI_FACE_COMPARE
     convert.field(pRootJson, "FaceCompare", stInfo.bFaceCompare);
+#endif
 #ifdef SCENE_INTELLIGENCE
     // ========== 行为监管 ==========
     convert.field(pRootJson, "SleepOnDuty", stInfo.bSleepOnDuty);
@@ -360,6 +380,10 @@ void Convert::deal(Json::Object* pRootJson, Event::SmartEventEnableStatus_S& stI
     convert.field(pRootJson, "FireEquipmentAbnormal", stInfo.bFireEquipmentAbnormal);
     convert.field(pRootJson, "FightDetection", stInfo.bFightDetection);
     convert.field(pRootJson, "MouseDetection", stInfo.bMouseDetection);
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    convert.field(pRootJson, "KitchenCleaningClothingCompliance", stInfo.bKitchenCleaningClothingCompliance);
+    convert.field(pRootJson, "CorridorCrowding", stInfo.bCorridorCrowding);
+#endif
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
 convert.field(pRootJson, "SmokeFire", stInfo.bSmokeFire);
@@ -404,6 +428,15 @@ void Convert::deal(Json::Object *pRootJson, Event::SmartResourceAlloc_S &stInfo,
 
     Convert::CConvert convert(bOutStruct);
     convert.structure(pRootJson, "SmartEventEnableStatus", stInfo.stSmartEventEnableStatus);
+
+    /* 本型号支持的智能事件列表 */
+    std::vector<int> vSupport;
+    for (auto &type : stInfo.aSupportEventTypeArray)
+    {
+        vSupport.push_back(static_cast<int>(type));
+    }
+    convert.field(pRootJson, "SupportEventTypeArray", vSupport);
+
     deal(pRootJson, stInfo.aCanEventTypeArray, bOutStruct);
 
     /* 智能事件启用情况列表 */

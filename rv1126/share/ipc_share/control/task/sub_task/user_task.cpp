@@ -24,6 +24,14 @@
 
 using namespace User;
 
+/* 操作日志详情"账号"前缀按设备语言输出，语言跟随4009设置 */
+static std::string get_log_context_account(const std::string &strAccount)
+{
+    System::DeviceConfig_S stDeviceConfig;
+    SystemManage::instance()->get_device_config(stDeviceConfig);
+    return (System::Language_E::ENGLISH == stDeviceConfig.enLanguage) ? ("Account: " + strAccount) : ("账号:" + strAccount);
+}
+
 /* web端用户登录 */
 void Task::User::Login::handle()
 {
@@ -58,15 +66,17 @@ void Task::User::Login::handle()
         {
             result(std::string(), nRet);
         }
+        stLogInfo.host = m_strUserIp;
         LogHandler::instance()->write(stLogInfo);
     }
     else
     {
-        /* 操作日志-登录 */
+        /* 操作日志-远程登录 */
         Log::Info_S stLogInfo;
         stLogInfo.nType = Log::OPERATION;
-        stLogInfo.nAction = Log::LOCAL_LOGIN;
+        stLogInfo.nAction = Log::REMOTE_LOGIN;
         stLogInfo.user = stAccountInfo.account;
+        stLogInfo.host = m_strUserIp;
         LogHandler::instance()->write(stLogInfo);
         std::string accountInfo = Convert::to_string(stUserInfo);
         result(accountInfo, nRet);
@@ -161,6 +171,15 @@ void Task::User::Update::handle()
     }
     else
     {
+        /* 操作日志-远程修改用户 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.context = get_log_context_account(stUserUpdateInfo.stNewUserInfo.stAccountInfo.account);
+        stLogInfo.nAction = Log::REMOTE_MODIFY_USER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+
         std::string accountInfo = Convert::to_string(stUserUpdateInfo);
         result(accountInfo, nRet);
     }
@@ -208,6 +227,15 @@ void Task::User::Add::handle()
     }
     else
     {
+        /* 操作日志-远程新增用户 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.context = get_log_context_account(stUserInfo.stAccountInfo.account);
+        stLogInfo.nAction = Log::REMOTE_ADD_USER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+
         result(nRet);
     }
 
@@ -231,6 +259,17 @@ void Task::User::Del::handle()
     Convert::to_struct(m_taskData, stUserInfo);
 
     int nRet = CUserManage::instance()->del(stUserInfo);
+    if (nRet >= 0)
+    {
+        /* 操作日志-远程删除用户 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.context = get_log_context_account(stUserInfo.stAccountInfo.account);
+        stLogInfo.nAction = Log::REMOTE_DEL_USER;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
     result(nRet);
 
     /*如果是管理员账号*/
@@ -284,13 +323,28 @@ void Task::User::UserPermissionAuth::handle()
     result(nRet);
 }
 
+/* 删除并退出登录（web 注销入口） */
 void Task::User::DeleUserExit::handle()
 {
-
+    /* 操作日志-远程注销 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_LOGOUT;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
 }
 
+/* 更新并退出登录（web 注销入口） */
 void Task::User::UpdateUserExit::handle()
 {
+    /* 操作日志-远程注销 */
+    Log::Info_S stLogInfo;
+    stLogInfo.nType = Log::OPERATION;
+    stLogInfo.user = m_user;
+    stLogInfo.nAction = Log::REMOTE_LOGOUT;
+    stLogInfo.host = m_strUserIp;
+    LogHandler::instance()->write(stLogInfo);
 }
 
 /* 更新当前在线用户 任务处理在 web_server 中 */
@@ -315,6 +369,17 @@ void Task::User::ResetPassword::handle()
 
     /* 用户数据处理 */
     nRet = CUserManage::instance()->reset_password(stUserUpdateInfo,stSecurityServicesInfo);
+    if (nRet >= 0)
+    {
+        /* 操作日志-远程重置登录密码 */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.context = get_log_context_account(stUserInfo.stAccountInfo.account);
+        stLogInfo.nAction = Log::REMOTE_RESET_LOGIN_PWD;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
 
     result( nRet);
 

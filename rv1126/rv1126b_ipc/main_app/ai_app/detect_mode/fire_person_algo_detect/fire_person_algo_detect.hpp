@@ -22,6 +22,7 @@
 #include "stream_process_ext.hpp"
 #include "algorithm.hpp"
 #include "fire_person_detect.hpp" /* CFirePersonDetector 纯检测组件 */
+#include "open_flame_leave_processor.hpp"
 
 class CFirePersonAlgoDetect : public CAlgorithm {
   public:
@@ -139,16 +140,13 @@ class CFirePersonAlgoDetect : public CAlgorithm {
     Alarm::SmokeFireDetection_S m_stAlgoSmokeFireCfg;
     /* 明火 识别相关配置 */
     Alarm::OpenFlameDetection_S m_stAlgoOpenFlameCfg;
-    /* 明火离人 识别相关配置 */
-    Alarm::OpenFlameLeaveDetection_S m_stAlgoOpenFlameLeaveCfg;
+    /* 明火离人判定处理器 */
+    COpenFlameLeaveProcessor m_openFlameLeaveProcessor;
 
     /* 烟火(烟雾或火焰) 连续帧计数（漏检清零） */
     int m_nSmokeFireFrameCount = 0;
     /* 明火 连续帧计数（漏检清零） */
     int m_nFireFrameCount = 0;
-
-    /* 明火离人 条件持续计时起点（毫秒，0=未计时） */
-    int64_t m_llOpenFlameLeaveStartMs = 0;
 
     /* 检测频率控制 */
     EventManager m_RecvManager{500};

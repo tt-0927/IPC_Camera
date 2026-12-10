@@ -18,6 +18,10 @@ set (INCLUDE_PATH
     ${CMAKE_CURRENT_LIST_DIR}/pmnm_detect
     ${CMAKE_CURRENT_LIST_DIR}/fight_detect
     ${CMAKE_CURRENT_LIST_DIR}/group4_detect
+    ${CMAKE_CURRENT_LIST_DIR}/person_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/vehicle_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/non_motor_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/license_plate
     ${CMAKE_CURRENT_LIST_DIR}/tracker
 )
 
@@ -35,6 +39,10 @@ set (SOURCE_PATH
     ${CMAKE_CURRENT_LIST_DIR}/pmnm_detect
     ${CMAKE_CURRENT_LIST_DIR}/fight_detect
     ${CMAKE_CURRENT_LIST_DIR}/group4_detect
+    ${CMAKE_CURRENT_LIST_DIR}/person_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/vehicle_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/non_motor_attribute
+    ${CMAKE_CURRENT_LIST_DIR}/license_plate
     ${CMAKE_CURRENT_LIST_DIR}/tracker
 )
 

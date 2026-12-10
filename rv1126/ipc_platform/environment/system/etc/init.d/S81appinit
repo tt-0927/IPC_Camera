@@ -9,7 +9,8 @@ MOUNT_PATH="/mnt"
 
 # 设置系统时区，必须在同步RTC与启动业务进程前完成
 if [ -f /opt/cam/shell/set_timezone.sh ]; then
-    /opt/cam/shell/set_timezone.sh
+    set --
+    . /opt/cam/shell/set_timezone.sh
 fi
 
 # 同步硬件时间，必须在程序起来前，RTC统一按UTC保存

@@ -151,10 +151,10 @@ public:
     Result UpdateCredential(const std::string &user, const std::string &password);
 
     /**
-     * 更新 Digest 鉴权算法（当前仅支持 MD5，其他值显式降级为 MD5 并告警）。
+     * 更新 Digest 算法；变化时断开旧连接，未知值返回 InvalidArgument。
      *
      * @param algorithm 期望算法
-     * @return Ok 已更新（可能被降级）；Busy/ShuttingDown/Timeout 递交失败
+     * @return Ok 已更新；Busy/ShuttingDown/Timeout 递交失败
      */
     Result UpdateDigestAlgorithm(DigestAlgorithm algorithm);
 

@@ -3,7 +3,7 @@
  * @Author       : zhouzirui
  * @Date         : 2025-03-17 19:34:07
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-03-03 11:10:16
+ * @LastEditTime : 2026-12-02 09:35:29
  * @Description  : 公共返回码头文件，只可添加，不可删除，防止重复
  */
 #ifndef _IPC_RET_H_
@@ -108,15 +108,37 @@ typedef enum IpcRet_E
     ERR_WEB_INTERCOM                = -305, /* 内部通讯异常，例如：对讲已开启，重复开启；对讲已停止，重复停止 */
     ERR_WEB_NOT_SUPPORT             = -306, /* 不支持此功能 */
     ERR_WEB_NO_SD_CARD              = -307, /* SD卡未插入或不可用 */
+    ERR_WEB_OPERATE_FREQUENT        = -308, /* 操作过于频繁（如2秒内重复导出日志），已拒绝执行 */
+    ERR_WEB_IPFILTER_ALLOW_EMPTY    = -309, /* IP过滤白名单模式下不能删除或清空最后一条启用的IP（删完设备只允许本机访问，其余全部被拒） */
+    ERR_WEB_PORT_MAP_REPEAT         = -310, /* 端口映射的外部端口重复（同一外部端口只能映射一个内部服务，重复时网关上后一次映射会覆盖前一次） */
 
     ERR_CREATE_CERT_REQUEST         = -320, /* 创建国标证书失败，未设置国标28181 SIP用户认证ID */
+
+    /* 模型管理（-330 起）。集中一段，避免与通用段和 WEB 段重复 */
+    ERR_MODEL_NOT_READY             = -330, /* 模型服务未就绪或目录未注入 */
+    ERR_MODEL_UNKNOWN               = -331, /* 模型不存在 */
+    ERR_MODEL_MISSING               = -332, /* 缺模型依赖，缺失清单见 Data.missing_models */
+    ERR_MODEL_IN_USE                = -333, /* 模型被启用的事件或运行中的实例占用 */
+    ERR_MODEL_TASK_BUSY             = -334, /* 已有模型任务在执行 */
+    ERR_MODEL_TASK_NOT_FOUND        = -335, /* 模型任务不存在 */
+    ERR_MODEL_SPACE                 = -336, /* 存储空间不足 */
+    ERR_MODEL_VERIFY                = -337, /* 模型校验失败（大小或 SHA-256 不符） */
+    ERR_MODEL_FORMAT                = -338, /* 模型包格式错误或模型不支持 */
+    ERR_MODEL_IO                    = -339, /* 模型文件读写失败 */
+    ERR_MODEL_BUILTIN               = -340, /* 内置模型不允许删除 */
+
+    /* 运维平台下载错误（-1000 段），operation 返回后原样透传给网页 */
+    ERR_PLATFORM_TOKEN              = -1002, /* 运维平台登录失效（token 为空或过期） */
+    ERR_PLATFORM_NO_PACKAGE         = -1003, /* 平台上没有匹配的模型包 */
 } IpcRet_E;
 
 /**
  * @brief       : 返回码转成中文说明
  * @author      : zhouzirui
  * @param        {IpcRet_E} code 公共返回码枚举
- * @return       {*}
+ * @return       {const char*} 返回码对应的中文说明，未收录的码返回“未知错误”
+ * @note         : 返回值指向函数内的静态缓冲区，下一次调用会被覆盖；只能立即使用或复制，
+ *                 不能长期保存，也不能在多线程里并发调用。
  */
 const char* to_string(IpcRet_E code); 
 

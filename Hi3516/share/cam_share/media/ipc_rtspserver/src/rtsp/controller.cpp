@@ -70,6 +70,27 @@ bool Controller::Header(const char *name, std::string *value) const
     return true;
 }
 
+void Controller::ChallengeAuth(const AuthConfig &auth, StringView nonce, bool stale)
+{
+    AuthConfig challenge = auth;
+    // 旧 live555 选择最后一个 Digest，混合模式将 MD5 放在 SHA256 后。
+    if (auth.algorithm != DigestAlgorithm::Md5)
+    {
+        challenge.algorithm = DigestAlgorithm::Sha256;
+        connection_->AddHeader("WWW-Authenticate", BuildDigestChallenge(challenge, nonce, stale));
+    }
+    if (auth.algorithm != DigestAlgorithm::Sha256)
+    {
+        challenge.algorithm = DigestAlgorithm::Md5;
+        connection_->AddHeader("WWW-Authenticate", BuildDigestChallenge(challenge, nonce, stale));
+    }
+    if (auth.mode == AuthMode::DigestBasic)
+    {
+        connection_->AddHeader("WWW-Authenticate", "Basic realm=\"" + auth.realm + "\"");
+    }
+    connection_->Respond(kStatusUnauthorized, "Unauthorized");
+}
+
 bool Controller::CheckAuth(bool anonymous_allowed)
 {
     AuthConfig &auth = connection_->server().mutable_config().auth;
@@ -88,8 +109,7 @@ bool Controller::CheckAuth(bool anonymous_allowed)
 
     if (!has_header)
     {
-        connection_->AddHeader("WWW-Authenticate", BuildDigestChallenge(auth, nonce));
-        connection_->Respond(kStatusUnauthorized, "Unauthorized");
+        ChallengeAuth(auth, nonce);
         return false;
     }
 
@@ -100,21 +120,19 @@ bool Controller::CheckAuth(bool anonymous_allowed)
         return true;
     }
 
-    if (result == AuthResult::BadNonce)
+    const StringView supplied_nonce = DigestField(authorization, "nonce");
+    if (result == AuthResult::BadNonce && connection_->auth_state().nonce.MatchesExpired(supplied_nonce) &&
+        VerifyDigest(auth, connection_->request_method(), connection_->request_uri(), authorization, supplied_nonce) == AuthResult::Ok)
     {
-        /* nonce 过期：轮换后重新挑战，客户端会带新 nonce 重试。 */
-        connection_->auth_state().nonce.Rotate();
-        const std::string &fresh = connection_->auth_state().nonce.Current(connection_->now_ms(), auth.nonce_ttl_s);
-        connection_->AddHeader("WWW-Authenticate", BuildDigestChallenge(auth, fresh));
-        connection_->Respond(kStatusUnauthorized, "Unauthorized");
+        /* 仅凭据正确的过期请求可重试；旧 nonce 不能执行请求，也不累计密码错误。 */
+        ChallengeAuth(auth, nonce, true);
         return false;
     }
 
     const std::uint32_t failures = connection_->NoteAuthFailure();
     IPC_RTSP_LOGW(kTag, "认证失败 客户端:%s 累计:%u", connection_->peer_ip().c_str(), failures);
-    /* 普通认证失败（response 错）：nonce 未失效，附当前 challenge 让客户端直接重试。 */
-    connection_->AddHeader("WWW-Authenticate", BuildDigestChallenge(auth, nonce));
-    connection_->Respond(kStatusUnauthorized, "Unauthorized");
+    /* 未知 nonce 和错误凭据同样计数，返回当前 challenge，不延长其有效期。 */
+    ChallengeAuth(auth, nonce);
 
     if (failures >= auth.max_failures_per_connection)
     {
@@ -382,6 +400,9 @@ void Controller::HandleSetup()
     {
         connection_->server().ReleaseUdpTrack();
     }
+    /* Release 会 close(rtcp_fd)，必须先注销其读事件（Remove-before-close 契约，
+     * 原因见 Connection::UnregisterUdpRtcpWatch），否则悬空注册留在 EventLoop。 */
+    connection_->UnregisterUdpRtcpWatch(*track);
     track->Release();
 
     const Result established = connection_->EstablishTransport(*track, transport);

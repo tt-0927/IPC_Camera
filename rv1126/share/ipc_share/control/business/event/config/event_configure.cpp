@@ -43,6 +43,9 @@ CEventConfigure::CEventConfigure():
       m_unattendedObject(EVENT_UNATTENDED_OBJECT_DETECTION_CONFIG_FILE),
       m_objectRemoval(EVENT_OBJECT_REMOVAL_DETECTION_CONFIG_FILE),
       m_petRecognition(EVENT_PET_RECOGNITION_CONFIG_FILE),
+#if CAP_AI_PET_LEASH
+      m_petLeash(EVENT_PET_LEASH_CONFIG_FILE),
+#endif
       m_faceCapture(EVENT_FACE_CAPTURE_CONFIG_FILE),
       m_faceCompare(EVENT_FACE_COMPARE_CONFIG_FILE),
       m_overlayInfo(EVENT_FACE_CAPTURE_OVERLAY_INFO_FILE)
@@ -110,9 +113,39 @@ CEventConfigure::CEventConfigure():
       m_accessControlAbnormalPassage(EVENT_ACCESS_CONTROL_ABNORMAL_PASSAGE_INFO_FILE),
       m_socialRelationshipAnalysis(EVENT_SOCIAL_RELATIONSHIP_ANALYSIS_INFO_FILE),
       m_kitchenClothingCompliance(EVENT_KITCHEN_CLOTHING_COMPLIANCE_INFO_FILE),
+#ifdef CAP_SCENE_SAFE_CAMPUS
+      m_kitchenCleaningClothingCompliance(EVENT_KITCHEN_CLEANING_CLOTHING_COMPLIANCE_INFO_FILE),
+      m_corridorCrowding(EVENT_CORRIDOR_CROWDING_INFO_FILE),
+#endif
       m_fireEquipmentAbnormal(EVENT_FIRE_EQUIPMENT_ABNORMAL_INFO_FILE),
       m_fight(EVENT_FIGHT_DETCTION_INFO_FILE),
       m_mouseDetection(EVENT_MOUSE_DETECTION_INFO_FILE)
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+      ,
+      m_sopStep(EVENT_SOP_STEP_CONFIG_FILE),
+      m_scaleReading(EVENT_SCALE_READING_CONFIG_FILE),
+      m_surfaceDefect(EVENT_SURFACE_DEFECT_CONFIG_FILE),
+      m_instrumentDisplay(EVENT_INSTRUMENT_DISPLAY_CONFIG_FILE),
+      m_packageZone(EVENT_PACKAGE_ZONE_CONFIG_FILE),
+      m_petLeash(EVENT_PET_LEASH_CONFIG_FILE)
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+      ,
+      m_workUniform(EVENT_WORK_UNIFORM_CONFIG_FILE),
+      m_storageSlotGoods(EVENT_STORAGE_SLOT_GOODS_CONFIG_FILE),
+      m_emptyPallet(EVENT_EMPTY_PALLET_CONFIG_FILE)
+#endif
+#if CAP_SCENE_SMART_RETAIL
+      ,
+      m_flowHeatStatistics(EVENT_FLOW_HEAT_STATISTICS_CONFIG_FILE),
+      m_barCounterHygiene(EVENT_BAR_COUNTER_HYGIENE_CONFIG_FILE),
+      m_peopleCounting(EVENT_PEOPLE_COUNTING_CONFIG_FILE),
+      m_regionStay(EVENT_REGION_STAY_CONFIG_FILE),
+      m_shelfPlacement(EVENT_SHELF_PLACEMENT_CONFIG_FILE)
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+      , m_damageDetect(EVENT_DAMAGE_DETECT_CONFIG_FILE)
 #endif
 {
 }
@@ -446,6 +479,18 @@ int CEventConfigure::get_configure(Alarm::PetRecognition_S &alarm) const
     return m_petRecognition.get(alarm);
 }
 
+#if CAP_AI_PET_LEASH
+int CEventConfigure::set_configure(const Alarm::PetLeash_S &alarm)
+{
+    return m_petLeash.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::PetLeash_S &alarm) const
+{
+    return m_petLeash.get(alarm);
+}
+
+#endif
 int CEventConfigure::set_configure(const Alarm::FaceCapture_S &alarm)
 {
     return m_faceCapture.set(alarm);
@@ -855,6 +900,164 @@ int CEventConfigure::get_configure(Alarm::PeopleDensityDetection_S &alarm) const
 }
 #endif
 
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+int CEventConfigure::set_configure(const Alarm::SopStepDetection_S &alarm)
+{
+    return m_sopStep.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::SopStepDetection_S &alarm) const
+{
+    return m_sopStep.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::ScaleReadingDetection_S &alarm)
+{
+    return m_scaleReading.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::ScaleReadingDetection_S &alarm) const
+{
+    return m_scaleReading.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::SurfaceDefectDetection_S &alarm)
+{
+    return m_surfaceDefect.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::SurfaceDefectDetection_S &alarm) const
+{
+    return m_surfaceDefect.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::InstrumentDisplayDetection_S &alarm)
+{
+    return m_instrumentDisplay.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::InstrumentDisplayDetection_S &alarm) const
+{
+    return m_instrumentDisplay.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::PackageZoneDetection_S &alarm)
+{
+    return m_packageZone.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::PackageZoneDetection_S &alarm) const
+{
+    return m_packageZone.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::PetLeashDetection_S &alarm)
+{
+    return m_petLeash.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::PetLeashDetection_S &alarm) const
+{
+    return m_petLeash.get(alarm);
+}
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+int CEventConfigure::set_configure(const Alarm::WorkUniformDetection_S &alarm)
+{
+    return m_workUniform.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::WorkUniformDetection_S &alarm) const
+{
+    return m_workUniform.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::StorageSlotGoodsDetection_S &alarm)
+{
+    return m_storageSlotGoods.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::StorageSlotGoodsDetection_S &alarm) const
+{
+    return m_storageSlotGoods.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::EmptyPalletDetection_S &alarm)
+{
+    return m_emptyPallet.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::EmptyPalletDetection_S &alarm) const
+{
+    return m_emptyPallet.get(alarm);
+}
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+int CEventConfigure::set_configure(const Alarm::FlowHeatStatisticsDetection_S &alarm)
+{
+    return m_flowHeatStatistics.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::FlowHeatStatisticsDetection_S &alarm) const
+{
+    return m_flowHeatStatistics.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::BarCounterHygieneDetection_S &alarm)
+{
+    return m_barCounterHygiene.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::BarCounterHygieneDetection_S &alarm) const
+{
+    return m_barCounterHygiene.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::PeopleCountingDetection_S &alarm)
+{
+    return m_peopleCounting.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::PeopleCountingDetection_S &alarm) const
+{
+    return m_peopleCounting.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::RegionStayDetection_S &alarm)
+{
+    return m_regionStay.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::RegionStayDetection_S &alarm) const
+{
+    return m_regionStay.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::ShelfPlacementDetection_S &alarm)
+{
+    return m_shelfPlacement.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::ShelfPlacementDetection_S &alarm) const
+{
+    return m_shelfPlacement.get(alarm);
+}
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+int CEventConfigure::set_configure(const Alarm::DamageDetection_S &alarm)
+{
+    return m_damageDetect.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::DamageDetection_S &alarm) const
+{
+    return m_damageDetect.get(alarm);
+}
+#endif
+
 #ifdef SCENE_INTELLIGENCE
 int CEventConfigure::set_configure(const Alarm::ChannelOccupation_S &alarm)
 {
@@ -965,6 +1168,28 @@ int CEventConfigure::get_configure(Alarm::KitchenClothingCompliance_S &alarm) co
 {
     return m_kitchenClothingCompliance.get(alarm);
 }
+
+#ifdef CAP_SCENE_SAFE_CAMPUS
+int CEventConfigure::set_configure(const Alarm::KitchenCleaningClothingCompliance_S &alarm)
+{
+    return m_kitchenCleaningClothingCompliance.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::KitchenCleaningClothingCompliance_S &alarm) const
+{
+    return m_kitchenCleaningClothingCompliance.get(alarm);
+}
+
+int CEventConfigure::set_configure(const Alarm::CorridorCrowdingDetection_S &alarm)
+{
+    return m_corridorCrowding.set(alarm);
+}
+
+int CEventConfigure::get_configure(Alarm::CorridorCrowdingDetection_S &alarm) const
+{
+    return m_corridorCrowding.get(alarm);
+}
+#endif
 
 int CEventConfigure::set_configure(const Alarm::FireEquipmentAbnormalDetection_S &alarm)
 {

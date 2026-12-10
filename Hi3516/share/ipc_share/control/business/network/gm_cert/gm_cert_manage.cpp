@@ -9,6 +9,7 @@
 
 #include "gm_cert_manage.h"
 #include "openssl/cert_parser.h"
+#include "system_manage.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -16,10 +17,37 @@
 #include <cstdio>
 #include <cstring>
 #include <regex>
+#include <vector>
 #include <unistd.h>
 
 namespace
 {
+
+/**
+ * @brief   : 按证书槽位路径与语言返回证书功能名展示文案
+ * @param    {std::string} &strPath：证书槽位路径
+ * @param    {System::Language_E} enLanguage：展示语言
+ * @return   {const char *} 功能名文案；槽位路径未知时返回空串
+ * @note    : strFunction 只做 Web 展示，无内部逻辑消费，翻译不影响证书校验和删除匹配。
+ */
+const char *cert_function_text(const std::string &strPath, System::Language_E enLanguage)
+{
+    const bool bEnglish = (System::Language_E::ENGLISH == enLanguage);
+
+    if (GM_CA_TRUST_CERT == strPath)
+    {
+        return bEnglish ? "CA Certificate" : "CA证书";
+    }
+    if (GM_PLATFORM_CERT == strPath)
+    {
+        return bEnglish ? "Platform Certificate" : "平台证书";
+    }
+    if (GM_CA_DEVICE_CERT == strPath)
+    {
+        return bEnglish ? "Local Device Certificate" : "本地设备证书";
+    }
+    return "";
+}
 
 /**
  * @brief   : 拷贝普通文件内容
@@ -640,7 +668,7 @@ int CGmCertManage::cert_parse(const std::string strPath, Network::GmCertFileInfo
                        certInfo.bKeyUsageCRLSign);
             return ERR_CERT_FORMAT;
         }
-        stInfo.strFunction = "CA证书";
+        stInfo.strFunction = cert_function_name(stInfo.strPath);
     }
 
     if (stInfo.strPath == GM_PLATFORM_CERT)
@@ -666,7 +694,7 @@ int CGmCertManage::cert_parse(const std::string strPath, Network::GmCertFileInfo
          *     return ERR_CERT_FORMAT;
          * }
          */
-        stInfo.strFunction = "平台证书";
+        stInfo.strFunction = cert_function_name(stInfo.strPath);
     }
 
     /*
@@ -682,7 +710,7 @@ int CGmCertManage::cert_parse(const std::string strPath, Network::GmCertFileInfo
                        certInfo.bKeyUsageCRLSign);
             return ERR_CERT_FORMAT;
         }
-        stInfo.strFunction = "本地设备证书";
+        stInfo.strFunction = cert_function_name(stInfo.strPath);
     }
 
     /* 更新证书序号 */
@@ -708,6 +736,45 @@ int CGmCertManage::cert_parse(const std::string strPath, Network::GmCertFileInfo
             dlog_error("移动文件失败: %s -> %s, 返回码: %d", strPath.c_str(), stInfo.strPath.c_str(), nRet);
             return nRet;
         }
+    }
+
+    return OK;
+}
+
+std::string CGmCertManage::cert_function_name(const std::string &strPath)
+{
+    System::DeviceConfig_S stDeviceConfig;
+    SystemManage::instance()->get_device_config(stDeviceConfig);
+    return cert_function_text(strPath, stDeviceConfig.enLanguage);
+}
+
+int CGmCertManage::get_cert_info_list(std::set<Network::GmCertFileInfo_S> &astInfo)
+{
+    int nRet = CGmCertConfigure::instance()->get_configure(astInfo);
+    if (nRet != OK)
+    {
+        dlog_error("读取国密证书配置失败, 返回码: %d", nRet);
+        return nRet;
+    }
+
+    /*
+     * info: 配置里持久化的 strFunction 是上传时语言的文案，这里统一按槽位路径加当前语言重新生成，
+     * 保证 Web 切换语言后证书列表立即跟随。set 元素不能原地修改，借 vector 中转重建；
+     * 排序只依赖 nNum（GmCertFileInfo_S::operator<），重建不改变列表顺序。
+     */
+    System::DeviceConfig_S stDeviceConfig;
+    SystemManage::instance()->get_device_config(stDeviceConfig);
+
+    std::vector<Network::GmCertFileInfo_S> vecInfo(astInfo.begin(), astInfo.end());
+    astInfo.clear();
+    for (auto &stInfo : vecInfo)
+    {
+        const char *pFunctionText = cert_function_text(stInfo.strPath, stDeviceConfig.enLanguage);
+        if (pFunctionText[0] != '\0')
+        {
+            stInfo.strFunction = pFunctionText;
+        }
+        astInfo.insert(stInfo);
     }
 
     return OK;

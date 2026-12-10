@@ -3,7 +3,7 @@
  * @author tianl (tianl@kfb.cn)
  * @date 2026-07-28
  * @LastEditors  : qinjt@kfb.cn
- * @LastEditTime : 2026-07-28
+ * @LastEditTime : 2026-11-19
  *
  * @brief SdkHttpServer 模块接口与类型定义
  * 功能说明：
@@ -20,6 +20,7 @@
 #include <condition_variable>
 #include <thread>
 #include <atomic>
+#include <memory>
 #include <iostream>
 
 #include "Singleton.h"
@@ -62,10 +63,31 @@ public:
 	int startServer(uint32_t uPort = NETSDK_HTTP_DEFAULT_PORT);
 	int StopServer();
 	void InitSession();
+
+	/**
+	 * @brief 查询监听套接字的真实运行状态
+	 * @return true=正在监听；false=已停止或监听线程已异常退出
+	 * @note 与 m_bRunning 的区别：监听线程因 accept 层致命错误退出时
+	 *       m_bRunning 会被置 false，但外部缓存的状态可能仍是"运行中"，
+	 *       上层固件应以本接口的返回值判断服务是否存活。
+	 */
+	bool IsRunning() const;
+
 private:
 	uint16_t m_nPort{0U};
-    httplib::Server m_stServer;         	/* 服务器实例 */
-    std::thread m_stServerThread;      	/* 服务器运行线程 */
-    std::mutex m_stLifecycleMutex;
-    std::atomic<bool> m_bRunning{false};
+
+	/*
+	 * httplib::Server 一旦发生 accept 层致命错误，内部 is_decommissioned 会被
+	 * 永久置位，同一个对象后续 bind/listen 都会直接失败，无法原地恢复；因此每次
+	 * startServer() 都重建整个对象，用智能指针保证旧对象在监听线程退出后释放。
+	 */
+	std::unique_ptr<httplib::Server> m_pstServer;
+
+	std::thread m_stServerThread;      	/* 服务器运行线程 */
+
+	/* 保护 m_pstServer / m_bRunning / m_stServerThread 的启停时序；
+	 * 声明为 mutable 以便 const 的 IsRunning() 也能加锁读取。 */
+	mutable std::mutex m_stLifecycleMutex;
+
+	std::atomic<bool> m_bRunning{false};
 };

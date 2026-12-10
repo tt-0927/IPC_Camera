@@ -3,7 +3,7 @@
  * @Author       : zhouzr@kfb.cn
  * @Date         : 2026-03-02 15:32:46
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-07-22 11:17:41
+ * @LastEditTime : 2026-11-18 14:13:32
  * @Description  : 系统管理
  */
 
@@ -30,7 +30,6 @@
 #include "convert_interface.h"
 #include "user_manage.h"
 #include "time_manage.h"
-#include "xml_base.h"
 #include "email_manage.h"
 #include "ca_manage.h"
 #include "network_manage.h"
@@ -307,6 +306,12 @@ int SystemManage::system_reset_complete(std::function<void(int)> result)
         /* 网络参数重置 */
         Network::Info_S stNetInfo;
         CNetworkManage::instance()->set_system_networkInfo(stNetInfo, false);
+
+        /* RTC时间重置 */
+        if (CTimeManage::instance()->reset_system_time() != OK)
+        {
+            dlog_error("完全恢复: RTC时间重置失败");
+        }
 
         /* 删除配置文件 */
         std::string strDeleteAllJson = "rm -f " USER_DATA_PATH "*";
@@ -610,6 +615,9 @@ int SystemManage::export_device_param(System::AllDeviceParam_S &stAllDeviceParam
     Convert::read_file(EVENT_UNATTENDED_OBJECT_DETECTION_CONFIG_FILE, stAllDeviceParam.stUnattendedObject); /* Smart事件-物品遗留侦测 */
     Convert::read_file(EVENT_OBJECT_REMOVAL_DETECTION_CONFIG_FILE, stAllDeviceParam.stObjectRemoval); /* Smart事件-物品拿取侦测 */
     Convert::read_file(EVENT_PET_RECOGNITION_CONFIG_FILE, stAllDeviceParam.stPetRecognition);         /* Smart事件-宠物侦测 */
+#if CAP_AI_PET_LEASH
+    Convert::read_file(EVENT_PET_LEASH_CONFIG_FILE, stAllDeviceParam.stPetLeash);                     /* Smart事件-人宠共存识别 */
+#endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_GARBAGE_DETECT
     Convert::read_file(EVENT_GARBAGE_EXPOSURE_INFO_FILE, stAllDeviceParam.stGarbageExposure); /* Smart事件-人流统计 */
     Convert::read_file(EVENT_GARBAGE_OVERFLOW_INFO_FILE, stAllDeviceParam.stGarbageOverflow); /* Smart事件-人员密度检测 */
@@ -710,6 +718,9 @@ int SystemManage::import_device_param(System::AllDeviceParam_S &stAllDeviceParam
     Convert::write_file(EVENT_UNATTENDED_OBJECT_DETECTION_CONFIG_FILE, stAllDeviceParam.stUnattendedObject); /* Smart事件-物品遗留侦测 */
     Convert::write_file(EVENT_OBJECT_REMOVAL_DETECTION_CONFIG_FILE, stAllDeviceParam.stObjectRemoval); /* Smart事件-物品拿取侦测 */
     Convert::write_file(EVENT_PET_RECOGNITION_CONFIG_FILE, stAllDeviceParam.stPetRecognition);         /* Smart事件-宠物侦测 */
+#if CAP_AI_PET_LEASH
+    Convert::write_file(EVENT_PET_LEASH_CONFIG_FILE, stAllDeviceParam.stPetLeash);                     /* Smart事件-人宠共存识别 */
+#endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_GARBAGE_DETECT
     Convert::write_file(EVENT_GARBAGE_EXPOSURE_INFO_FILE, stAllDeviceParam.stGarbageExposure); /* Smart事件-垃圾暴露识别 */
     Convert::write_file(EVENT_GARBAGE_OVERFLOW_INFO_FILE, stAllDeviceParam.stGarbageOverflow); /* Smart事件-垃圾满溢识别 */

@@ -3,12 +3,57 @@
  * @Author       : huangjunda
  * @Date         : 2025-03-28 17:23:18
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-23 15:42:19
+ * @LastEditTime : 2026-11-18 14:13:45
  * @Description  : 多播 UDP 服务器
  */
 
 #include "multicast_udp_server.h"
 #include <algorithm>
+#include <stdlib.h>
+
+#if CAP_MULTICAST_PUGIXML
+/* 组播配网报文解析复用 GB28181 已链接的 pugixml，替代 libxml2 的 xml_base
+ * 路径；读取语义与旧路径对齐：节点缺失返回失败，节点存在但内容为空返回成功
+ * 且输出空串（配网工具缺可选字段时的旧行为） */
+#include <pugixml.hpp>
+
+/* 读取命名子节点的文本到定长缓冲；存在则拷贝内容并保证 NUL 终止
+ * （超长按缓冲截断，替代旧路径 strncpy 无终止符的越界隐患） */
+static bool multicast_readChildText(const pugi::xml_node &root, const char *nodeName, char *pOut, int nLen)
+{
+    pugi::xml_node node = root.child(nodeName);
+
+    if (node.empty())
+    {
+        return false;
+    }
+    snprintf(pOut, nLen, "%s", node.text().get());
+    return true;
+}
+
+/* 读取命名子节点的整型值；节点缺失或内容非法数值时返回失败。
+ * 旧路径对非数字内容静默按 0 处理属于宽松恢复行为，不移植：
+ * 非法 DHCP 值必须让调用方放弃本次配置，不得修改网络配置 */
+static bool multicast_readChildInt(const pugi::xml_node &root, const char *nodeName, int *pValue)
+{
+    char achBuf[16] = { 0 };
+    char *pEnd = NULL;
+    long nValue = 0;
+
+    if (false == multicast_readChildText(root, nodeName, achBuf, sizeof(achBuf)))
+    {
+        return false;
+    }
+
+    nValue = strtol(achBuf, &pEnd, 10);
+    if (pEnd == achBuf || '\0' != *pEnd)
+    {
+        return false;
+    }
+    *pValue = (int) nValue;
+    return true;
+}
+#endif
 
 void *CMulticastUdpServer::multicast_sendLoop()
 {
@@ -141,6 +186,64 @@ void CMulticastUdpServer::search_response(void *pParam)
     os_networkmulticast_send(achMsg, strlen(achMsg), this->m_stuMulticastHandle);
 }
 
+#if CAP_MULTICAST_PUGIXML
+void CMulticastUdpServer::config_response(void *pParam)
+{
+    UserRecv_S *pRecvParam = (UserRecv_S *) pParam;
+    ::Network::Info_S stInfo;
+    char achOldIp[LENGTH16] = { 0 };
+    char achNewIp[LENGTH16] = { 0 };
+    char achMask[LENGTH16] = { 0 };
+    char achGateway[LENGTH16] = { 0 };
+    char achDns[LENGTH16] = { 0 };
+    int nDhcp = 0;
+
+    /* 获取网卡信息 */
+    CNetworkManage::instance()->get_system_networkInfo(stInfo);
+
+    /* 按接收长度解析一次，报文截断或非法时拿不到根节点，后续字段读取失败返回 */
+    pugi::xml_document doc;
+    pugi::xml_node root = doc.load_buffer(pRecvParam->data, pRecvParam->lenght) ? doc.child("CONFIGNET") : pugi::xml_node();
+
+    /* 获取当前搜索工具要修改的IP */
+    if (false == multicast_readChildText(root, "oldIP", achOldIp, sizeof(achOldIp)))
+    {
+        dlog_error("获取搜索工具配置IP信息失败");
+        return;
+    }
+
+    /* 判断要修改的IP与本机IP是否相同,不相同则过滤掉 */
+    if (0 != stInfo.stIp.ipv4Ip.compare(achOldIp))
+    {
+        return;
+    }
+
+    /* 获取当前搜索工具设置的DHCP */
+    if (false == multicast_readChildInt(root, "DHCP", &nDhcp))
+    {
+        dlog_error("获取搜索工具配置DHCP信息失败");
+        return;
+    }
+
+    /* 获取返回字段信息 */
+    if (0 == nDhcp)
+    {
+        multicast_readChildText(root, "newIP", achNewIp, sizeof(achNewIp));
+        multicast_readChildText(root, "gateway", achGateway, sizeof(achGateway));
+
+        stInfo.stIp.ipv4Ip = achNewIp;
+        stInfo.stIp.ipv4Gateway = achGateway;
+    }
+    multicast_readChildText(root, "mask", achMask, sizeof(achMask));
+    multicast_readChildText(root, "DNS", achDns, sizeof(achDns));
+    stInfo.stIp.ipv4Mask = achMask;
+    stInfo.stDns.main = achDns;
+    stInfo.stIp.bEnableDhcp = nDhcp ? true : false;
+
+    /* 设置网卡信息 */
+    CNetworkManage::instance()->set_system_networkInfo(stInfo, false);
+}
+#else
 void CMulticastUdpServer::config_response(void *pParam)
 {
     UserRecv_S *pRecvParam = (UserRecv_S *) pParam;
@@ -194,7 +297,39 @@ void CMulticastUdpServer::config_response(void *pParam)
     /* 设置网卡信息 */
     CNetworkManage::instance()->set_system_networkInfo(stInfo, false);
 }
+#endif
 
+#if CAP_MULTICAST_PUGIXML
+void CMulticastUdpServer::reboot_response(void *pParam)
+{
+    UserRecv_S *pRecvParam = (UserRecv_S *) pParam;
+    char achDeviceId[LENGTH64] = { 0 };
+
+    /* 按接收长度解析一次，报文截断或非法时拿不到根节点，DeviceID 读取失败返回 */
+    pugi::xml_document doc;
+    pugi::xml_node root = doc.load_buffer(pRecvParam->data, pRecvParam->lenght) ? doc.child("CAMERA_REBOOT") : pugi::xml_node();
+
+    /* 获取当前搜索工具返回的摄像机UUID */
+    if (false == multicast_readChildText(root, "DeviceID", achDeviceId, sizeof(achDeviceId)))
+    {
+        dlog_error("获取搜索工具摄像机UUID信息失败");
+        return;
+    }
+
+    /* 判断发送的摄像机UUID与本机设备UUID是否相同,不相同则过滤掉 */
+    if (0 != m_strUuid.compare(achDeviceId))
+    {
+        return;
+    }
+
+    /* 直接生效,不需要重启 */
+    // dlog_debug("组播搜索工具配置摄像机网络信息直接生效,不需要重启");
+    SystemManage::instance()->system_reboot(
+        [](int nRet)
+        {
+        });
+}
+#else
 void CMulticastUdpServer::reboot_response(void *pParam)
 {
     UserRecv_S *pRecvParam = (UserRecv_S *) pParam;
@@ -221,3 +356,4 @@ void CMulticastUdpServer::reboot_response(void *pParam)
         {
         });
 }
+#endif

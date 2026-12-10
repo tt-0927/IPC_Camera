@@ -8,25 +8,28 @@
  */
 
 #include "email_manage.h"
+#include "email_event_formatter.h"
 #include "dlog.h"
 #include "network_convert.h"
 #include "convert_interface.h"
 #include "path_define.h"
+#include "system_manage.h"
 #include "time_utils.h"
 
 #include <functional>
+#include <utility>
 #include <vector>
 
 namespace
 {
-    /* 同批事件邮件聚合窗口（秒），窗口内到达的邮件合并为一封发送 */
-    const int MERGE_WINDOW_SEC = 3;
-    /* 合并邮件附件数量上限，超出部分丢弃 */
-    const size_t MAX_MERGE_ATTACHMENTS = 8;
-    /* 事件邮件队列上限，超出时丢弃最旧邮件防止积压 */
-    const size_t MAX_EVENT_QUEUE_SIZE = 50;
-    /* 发送间隔节流的等待轮询粒度（毫秒），保证关停时可及时退出 */
-    const int THROTTLE_POLL_MS = 500;
+/* 同批事件邮件聚合窗口（秒），窗口内到达的邮件合并为一封发送 */
+const int MERGE_WINDOW_SEC = 3;
+/* 合并邮件附件数量上限，超出部分丢弃 */
+const size_t MAX_MERGE_ATTACHMENTS = 8;
+/* 事件邮件队列上限，超出时丢弃最旧邮件防止积压 */
+const size_t MAX_EVENT_QUEUE_SIZE = 50;
+/* 发送间隔节流的等待轮询粒度（毫秒），保证关停时可及时退出 */
+const int THROTTLE_POLL_MS = 500;
 }
 
 CEmailManage::CEmailManage() : m_configFile(EMAIL_CONFIG_FILE), m_bTesting(false)
@@ -78,31 +81,58 @@ void CEmailManage::process_emailQueue()
             }
             stEmail = std::move(m_emailEventQueue.front());
             m_emailEventQueue.pop();
+            dlog_info("取出事件邮件: 事件[%s], 队列剩余[%zu]", stEmail.strEventName.c_str(), m_emailEventQueue.size());
 
-            /* 聚合窗口内等待同批事件邮件陆续入队，窗口结束后统一合并 */
-            m_emailCond.wait_for(lock, std::chrono::seconds(MERGE_WINDOW_SEC),
-                                 [this]()
-                                 {
-                                     return !m_running;
-                                 });
+            /*
+             * 聚合窗口用相对休眠累计单调时间：设备启动校时会让系统时钟跳变，
+             * 条件变量 wait_for 的超时可能迟迟不返回，导致首封邮件一直压着不发。
+             */
+            lock.unlock();
+            const long long llWindowEndMs = TimeUtils_NS::get_monotonicTimestampMs() + static_cast<long long>(MERGE_WINDOW_SEC) * 1000;
+            while (m_running && TimeUtils_NS::get_monotonicTimestampMs() < llWindowEndMs)
+            {
+                const long long llRemainMs = llWindowEndMs - TimeUtils_NS::get_monotonicTimestampMs();
+                const long long llSleepMs = llRemainMs < THROTTLE_POLL_MS ? llRemainMs : THROTTLE_POLL_MS;
+                std::this_thread::sleep_for(std::chrono::milliseconds(llSleepMs));
+            }
+            lock.lock();
 
             if (!m_running)
             {
                 break;
             }
 
-            /* 同类型事件只保留首条，其余合并主题/正文/附件 */
-            std::vector<std::string> vecMergedEvents;
-            vecMergedEvents.push_back(stEmail.strSubject);
+            /* 先取走聚合窗口内同批邮件：新旧路径混排时统一按旧逻辑合并，避免丢正文 */
+            std::vector<Network::EmailEventInfo_S> vecBatch;
+            vecBatch.push_back(std::move(stEmail));
             while (!m_emailEventQueue.empty())
             {
-                Network::EmailEventInfo_S stNext = std::move(m_emailEventQueue.front());
+                vecBatch.push_back(std::move(m_emailEventQueue.front()));
                 m_emailEventQueue.pop();
+            }
+
+            bool bAllStructured = true;
+            for (const auto &stItem : vecBatch)
+            {
+                if (stItem.strEventName.empty() || stItem.strEventTime.empty())
+                {
+                    bAllStructured = false;
+                    break;
+                }
+            }
+
+            stEmail = vecBatch.front();
+            std::vector<std::string> vecMergedNames;
+            std::vector<std::pair<std::string, std::string>> vecEventItems;
+            for (size_t i = 0; i < vecBatch.size(); ++i)
+            {
+                const Network::EmailEventInfo_S &stItem = vecBatch[i];
+                const std::string strItemName = bAllStructured ? stItem.strEventName : stItem.strSubject;
 
                 bool bDuplicated = false;
-                for (const auto &strEvent : vecMergedEvents)
+                for (const auto &strEventName : vecMergedNames)
                 {
-                    if (strEvent == stNext.strSubject)
+                    if (strEventName == strItemName)
                     {
                         bDuplicated = true;
                         break;
@@ -112,21 +142,34 @@ void CEmailManage::process_emailQueue()
                 {
                     continue;
                 }
-                vecMergedEvents.push_back(stNext.strSubject);
+                vecMergedNames.push_back(strItemName);
 
-                stEmail.strSubject += "、";
-                stEmail.strSubject += stNext.strSubject;
-                stEmail.strMessage += "\n";
-                stEmail.strMessage += stNext.strMessage;
-                stEmail.vecImageFile.insert(stEmail.vecImageFile.end(),
-                                            stNext.vecImageFile.begin(),
-                                            stNext.vecImageFile.end());
+                if (bAllStructured)
+                {
+                    vecEventItems.emplace_back(strItemName, stItem.strEventTime);
+                }
+                if (i > 0)
+                {
+                    if (!bAllStructured)
+                    {
+                        stEmail.strSubject += "、";
+                        stEmail.strSubject += strItemName;
+                        stEmail.strMessage += "\n";
+                        stEmail.strMessage += stItem.strMessage;
+                    }
+                    stEmail.vecImageFile.insert(stEmail.vecImageFile.end(), stItem.vecImageFile.begin(), stItem.vecImageFile.end());
+                }
+            }
+
+            if (bAllStructured && vecEventItems.size() > 1)
+            {
+                const System::Language_E enLanguage = stEmail.bEnglish ? System::Language_E::ENGLISH : System::Language_E::SIMP_CHINESE;
+                Network::CEmailEventFormatter::fill_merged(stEmail, enLanguage, vecEventItems);
             }
 
             if (stEmail.vecImageFile.size() > MAX_MERGE_ATTACHMENTS)
             {
-                dlog_warn("合并邮件附件数%zu超上限，仅保留前%zu张",
-                          stEmail.vecImageFile.size(), MAX_MERGE_ATTACHMENTS);
+                dlog_warn("合并邮件附件数%zu超上限，仅保留前%zu张", stEmail.vecImageFile.size(), MAX_MERGE_ATTACHMENTS);
                 stEmail.vecImageFile.resize(MAX_MERGE_ATTACHMENTS);
             }
         }
@@ -188,78 +231,26 @@ void CEmailManage::GetEmailInfo(Network::EmailInfo_S &stEmInfo)
     Convert::read_file(m_configFile, stEmInfo);
 }
 
-/* 设置邮件信息 */
+/* 设置邮件信息：6019 按全量配置处理，字段原值覆盖，空值即清空 */
 int CEmailManage::SetEmailInfo(const Network::EmailInfo_S &stNewEmInfo)
 {
-    /* 获取发件人信息 */
-    if (!stNewEmInfo.stSender.strName.empty() && !stNewEmInfo.stSender.strAddress.empty())
+    /* 不做“空值=不修改”的猜测：关闭认证时前端若清空就存空值，若保留则留到再次开启认证时使用 */
+    const int nOldCaptureInterval = m_EmInfo.nCaptureTimeInterval;
+    m_EmInfo = stNewEmInfo;
+    /* 抓图间隔 <= 0 属于无效值，保留当前设置 */
+    if (m_EmInfo.nCaptureTimeInterval <= 0)
     {
-        m_EmInfo.stSender = stNewEmInfo.stSender;
-        dlog_info("设置发件人名字：%s，发件人地址：%s", stNewEmInfo.stSender.strName.c_str(), stNewEmInfo.stSender.strAddress.c_str());
-    }
-    else
-    {
-        dlog_info("清空发件人信息");
-    }
-
-    /* 获取SMTP服务器信息 */
-    if ((stNewEmInfo.stServer.nPort > 0) && !stNewEmInfo.stServer.strAddress.empty())
-    {
-        m_EmInfo.stServer = stNewEmInfo.stServer;
-        dlog_info("设置SMTP服务器端口号：%d，服务器地址：%s", stNewEmInfo.stServer.nPort, stNewEmInfo.stServer.strAddress.c_str());
-    }
-    else
-    {
-        dlog_info("清空SMTP服务器信息");
+        m_EmInfo.nCaptureTimeInterval = nOldCaptureInterval;
+        dlog_warn("抓图间隔无效，保留原值%d", nOldCaptureInterval);
     }
 
-    /* 是否开启加密 */
-    m_EmInfo.bTlsEnable = stNewEmInfo.bTlsEnable;
-
-    /* 是否开启TLS认证 */
-    if (m_EmInfo.bTlsEnable)
+    if (Convert::write_file(m_configFile, m_EmInfo) != OK)
     {
-        dlog_info("设置加密");
+        dlog_error("保存邮件配置失败：%s", m_configFile.c_str());
+        return ERR;
     }
-    else
-    {
-        dlog_info("不设置加密");
-    }
-    /* 是否开启图片附件 */
-    m_EmInfo.bImageAttachment = stNewEmInfo.bImageAttachment;
-    if (stNewEmInfo.nCaptureTimeInterval > 0)
-    {
-        m_EmInfo.nCaptureTimeInterval = stNewEmInfo.nCaptureTimeInterval;
-        dlog_info("抓图间隔设置为：%d", m_EmInfo.nCaptureTimeInterval);
-    }
-
-    /* 服务器认证信息 */
-    m_EmInfo.bEnServerAuthentication = stNewEmInfo.bEnServerAuthentication;
-    /* 设置服务器用户名和密码 */
-    if (m_EmInfo.bEnServerAuthentication)
-    {
-        dlog_info("开启SMTP服务器认证");
-        if (!stNewEmInfo.strUserName.empty() && !stNewEmInfo.strPassword.empty())
-        {
-            m_EmInfo.strUserName = stNewEmInfo.strUserName;
-            m_EmInfo.strPassword = stNewEmInfo.strPassword;
-            dlog_info("设置SMTP服务器认证用户名：%s，密码：%s", m_EmInfo.strUserName.c_str(), m_EmInfo.strPassword.c_str());
-        }
-        else
-        {
-            dlog_info("清空SMTP服务器认证信息");
-        }
-    }
-    else
-    {
-        dlog_info("不开启SMTP服务器认证");
-    }
-
-    /* 收件人信息初始化 */
-    m_EmInfo.stRecipient.clear();
-    m_EmInfo.stRecipient = stNewEmInfo.stRecipient;
-    Convert::write_file(m_configFile, m_EmInfo);
-    return 0;
+    dlog_info("保存邮件配置完成");
+    return OK;
 }
 
 /* 发送测试邮件 */
@@ -358,14 +349,18 @@ int CEmailManage::SendTestEmail(const Network::EmailUser_S &stTestRecipient, std
             nRet = -1;
         }
 
-        /* 设置邮件标题 */
-        stSmtp.SetSubject(TEST_SUBJECT);
+        /* 设置邮件标题和正文：跟随设备语言 */
+        Network::EmailEventInfo_S stTestEmail;
+        System::DeviceConfig_S stDeviceConfig;
+        SystemManage::instance()->get_device_config(stDeviceConfig);
+        Network::CEmailEventFormatter::fill_test(stTestEmail, stDeviceConfig.enLanguage);
+        stSmtp.SetSubject(stTestEmail.strSubject.c_str());
         /* 设置邮件优先级 */
         stSmtp.SetXPriority(XPRIORITY_NORMAL);
         stSmtp.SetXMailer(XMAILER);
 
         /* 邮件消息 */
-        stSmtp.AddMsgLine(TEST_MESSAGE);
+        stSmtp.AddMsgLine(stTestEmail.strMessage.c_str());
 
         dlog_info("开始发送测试邮件");
         /* 发送邮件 */

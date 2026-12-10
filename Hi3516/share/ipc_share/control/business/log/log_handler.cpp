@@ -16,6 +16,7 @@
 #include "dlog.h"
 #include "path_define.h"
 #include "convert_interface.h"
+#include "system_manage.h"
 
 using namespace Db;
 
@@ -79,28 +80,37 @@ void LogHandler::write(Log::Info_S stInfo)
             
     }
 
+    System::DeviceConfig_S stDeviceConfig;
+    SystemManage::instance()->get_device_config(stDeviceConfig);
+    const bool bEnglish = (System::Language_E::ENGLISH == stDeviceConfig.enLanguage);
+
     std::string  strAction;
-    strAction = to_string((Log::Action_E)stInfo.nAction); 
+    strAction = to_string((Log::Action_E)stInfo.nAction, bEnglish);
     
     if(!stInfo.chnName.empty() && stInfo.user.empty())
     {
-        strMsg = "通道 " + stInfo.chnName + " " + strAction;
+        strMsg = bEnglish ? "Channel " + stInfo.chnName + " " + strAction
+                          : "通道 " + stInfo.chnName + " " + strAction;
     }
     else if(!stInfo.user.empty() && !stInfo.host.empty() && stInfo.chnName.empty())
     {
-        strMsg = "远程用户：" + stInfo.user + " 主机地址：" + stInfo.host + " " + strAction;
+        strMsg = bEnglish ? "Remote user: " + stInfo.user + " Host: " + stInfo.host + " " + strAction
+                          : "远程用户：" + stInfo.user + " 主机地址：" + stInfo.host + " " + strAction;
     }
     else if(!stInfo.user.empty() && !stInfo.host.empty() && !stInfo.chnName.empty())
     {
-        strMsg = "远程用户：" + stInfo.user + " 主机地址：" + stInfo.host + "操作通道" + stInfo.chnName + " " + strAction;
+        strMsg = bEnglish ? "Remote user: " + stInfo.user + " Host: " + stInfo.host + " Channel " + stInfo.chnName + " " + strAction
+                          : "远程用户：" + stInfo.user + " 主机地址：" + stInfo.host + "操作通道" + stInfo.chnName + " " + strAction;
     }
     else if(!stInfo.user.empty() && stInfo.host.empty())
     {
-        strMsg = "本地用户：" + stInfo.user  + " " + strAction;
+        strMsg = bEnglish ? "Local user: " + stInfo.user + " " + strAction
+                          : "本地用户：" + stInfo.user  + " " + strAction;
     }
     else if(!stInfo.user.empty() && stInfo.host.empty() && !stInfo.chnName.empty())
     {
-        strMsg = "本地用户：" + stInfo.user + "操作通道" + stInfo.chnName  + " " + strAction;
+        strMsg = bEnglish ? "Local user: " + stInfo.user + " Channel " + stInfo.chnName + " " + strAction
+                          : "本地用户：" + stInfo.user + "操作通道" + stInfo.chnName  + " " + strAction;
     }
     else
     {

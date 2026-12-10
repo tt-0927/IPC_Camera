@@ -1230,8 +1230,9 @@ int CUserManage::generate_online_userId()
 
     /* 保存随机部分 */
     int randomPart = dis(gen);
-    /* 保存最终在线用户ID */
-    int nUniqueId = (nSeconds % 1000000) * 10000 + randomPart;
+    /* 结果必须落在 int 正数范围：取模 1000000 后乘 10000 会超过 INT_MAX，
+       2026-12 起会生成负 ID，Web 端因 userId>0 判定而无法绑定会话 */
+    int nUniqueId = (nSeconds % 200000) * 10000 + randomPart;
 
     return nUniqueId;
 }

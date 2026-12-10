@@ -202,6 +202,11 @@ void CEventManage::set_event_type(Event::AlgorithmConfig_S &change, Event::Type_
     case Event::Type::PET_RECOGNITION: /* 宠物识别 */
         change.nEnPetRecognition = bEnable;
         break;
+#if CAP_AI_PET_LEASH
+    case Event::Type::PET_LEASH: /* 人宠共存识别（人宠物牵绳识别阶段 1） */
+        change.nEnPetLeash = bEnable;
+        break;
+#endif
     case Event::Type::FACE_COMPARE: /* 人脸比对 */
         change.nEnFaceCompare = bEnable;
         break;
@@ -354,6 +359,14 @@ void CEventManage::set_event_type(Event::AlgorithmConfig_S &change, Event::Type_
     case Event::Type::MOUSE_INFESTATION: /* 鼠患识别 */
         change.nMouseDetection = bEnable;
         break;
+#ifdef CAP_SCENE_SAFE_CAMPUS
+    case Event::Type::KITCHEN_CLEANING_CLOTHING_COMPLIANCE: /* 后厨清洗穿戴规范 */
+        change.nKitchenCleaningClothingCompliance = bEnable;
+        break;
+    case Event::Type::CORRIDOR_CROWDING: /* 楼道拥挤 */
+        change.nCorridorCrowding = bEnable;
+        break;
+#endif
 #endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
 case Event::Type::SMOKE_FIRE: /* 烟火识别 */
@@ -375,6 +388,27 @@ break;
     case Event::Type::PEOPLE_DENSITY_DETECTION: /* 人员密度检测 */
         change.nEnPeopleDensityDetection = bEnable;
         break;
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    case Event::Type::SOP_STEP: change.nEnSopStep = bEnable; break;
+    case Event::Type::SCALE_READING: change.nEnScaleReading = bEnable; break;
+    case Event::Type::SURFACE_DEFECT: change.nEnSurfaceDefect = bEnable; break;
+    case Event::Type::INSTRUMENT_DISPLAY: change.nEnInstrumentDisplay = bEnable; break;
+    case Event::Type::PACKAGE_ZONE: change.nEnPackageZone = bEnable; break;
+    case Event::Type::PET_LEASH: change.nEnPetLeash = bEnable; break;
+    case Event::Type::SHELF_PLACEMENT: change.nEnShelfPlacement = bEnable; break;
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    case Event::Type::WORK_UNIFORM: change.nEnWorkUniform = bEnable; break;
+    case Event::Type::STORAGE_SLOT_GOODS: change.nEnStorageSlotGoods = bEnable; break;
+    case Event::Type::EMPTY_PALLET: change.nEnEmptyPallet = bEnable; break;
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    case Event::Type::FLOW_HEAT_STATISTICS: change.nEnFlowHeatStatistics = bEnable; break;
+    case Event::Type::BAR_COUNTER_HYGIENE: change.nEnBarCounterHygiene = bEnable; break;
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    case Event::Type::DAMAGE_DETECT: change.nEnDamageDetect = bEnable; break;
 #endif
     /* 未知或无效类型 */
     default:
@@ -624,6 +658,9 @@ void CEventManage::print_algorithm_config_changes(const Event::AlgorithmConfig_S
         {          &Event::AlgorithmConfig_S::nEnUnattendedObject,             "物品遗留" },
         {             &Event::AlgorithmConfig_S::nEnObjectRemoval,             "物品拿取" },
         {            &Event::AlgorithmConfig_S::nEnPetRecognition,             "宠物识别" },
+#if CAP_AI_PET_LEASH
+        {                  &Event::AlgorithmConfig_S::nEnPetLeash,       "人宠共存识别" },
+#endif
         {               &Event::AlgorithmConfig_S::nEnFaceCapture,             "人脸抓拍" },
 #ifdef SCENE_INTELLIGENCE
         /* 场景智能 */
@@ -674,6 +711,27 @@ void CEventManage::print_algorithm_config_changes(const Event::AlgorithmConfig_S
 #if CAP_AI_PEOPLE_STATISTICS
         {      &Event::AlgorithmConfig_S::nEnPeopleFlowStatistics,             "人流统计" },
         {    &Event::AlgorithmConfig_S::nEnPeopleDensityDetection,       "人员密度检测" },
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+        { &Event::AlgorithmConfig_S::nEnSopStep, "SOP作业步骤识别" },
+        { &Event::AlgorithmConfig_S::nEnScaleReading, "卡尺/直尺刻度识别" },
+        { &Event::AlgorithmConfig_S::nEnSurfaceDefect, "表面缺陷识别" },
+        { &Event::AlgorithmConfig_S::nEnInstrumentDisplay, "仪表与设备显示状态识别" },
+        { &Event::AlgorithmConfig_S::nEnPackageZone, "分类包裹分区管理" },
+        { &Event::AlgorithmConfig_S::nEnPetLeash, "人宠牵引绳识别" },
+        { &Event::AlgorithmConfig_S::nEnShelfPlacement, "货架摆放识别" },
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+        { &Event::AlgorithmConfig_S::nEnWorkUniform, "工服识别" },
+        { &Event::AlgorithmConfig_S::nEnStorageSlotGoods, "库位货物检测" },
+        { &Event::AlgorithmConfig_S::nEnEmptyPallet, "空托盘识别" },
+#endif
+#if CAP_SCENE_SMART_RETAIL
+        { &Event::AlgorithmConfig_S::nEnFlowHeatStatistics, "客流热力统计" },
+        { &Event::AlgorithmConfig_S::nEnBarCounterHygiene, "吧台卫生情况检查" },
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+        { &Event::AlgorithmConfig_S::nEnDamageDetect, "破损检测" },
 #endif
     };
 

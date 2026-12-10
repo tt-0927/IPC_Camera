@@ -107,6 +107,11 @@ public:
      */
     Result SendNal(const std::uint8_t *nal, std::size_t size, std::uint32_t raw_ts, bool au_end);
 
+    /** 发送下一个 RTP 分片；offset 从 0 开始，成功后推进到 size 表示 NAL 完成。
+     * 重试须保持 NAL 数据与时间戳不变，失败时 offset 与 RTP 序号不变。
+     */
+    Result SendNalNext(const std::uint8_t *nal, std::size_t size, std::uint32_t raw_ts, bool au_end, std::size_t *offset);
+
     /**
      * @brief 发送裸 RTP 负载（音频）。
      *

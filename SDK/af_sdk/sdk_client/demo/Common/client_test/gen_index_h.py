@@ -21,7 +21,17 @@ for line in html.split('\n'):
 
 lines.append(';')
 
+new_content = '\n'.join(lines) + '\n'
+
+# 内容未变化时不写文件，避免构建系统因时间戳变化而重复编译 main.cpp
+if os.path.exists(OUT_PATH):
+    with open(OUT_PATH, "r", encoding="utf-8") as f:
+        old_content = f.read()
+    if old_content == new_content:
+        print(f"无变化: {OUT_PATH}")
+        raise SystemExit(0)
+
 with open(OUT_PATH, "w", encoding="utf-8") as f:
-    f.write('\n'.join(lines) + '\n')
+    f.write(new_content)
 
 print(f"生成: {OUT_PATH} ({len(lines)} 行)")

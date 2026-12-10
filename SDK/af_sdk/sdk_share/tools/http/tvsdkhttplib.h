@@ -178,7 +178,13 @@
 #endif
 
 #ifndef CPPHTTPLIB_LISTEN_BACKLOG
-#define CPPHTTPLIB_LISTEN_BACKLOG 5
+// Upstream defaults to 5, which is too small for slow-core devices such as
+// cameras. Once the accept loop is slowed down by a congested worker pool the
+// kernel completion queue overflows and Linux silently drops new SYNs, which
+// the client observes as a connect timeout / blocked login. The backlog only
+// costs kernel memory (no extra threads or user-space resources), so raising
+// it to 64 is a cheap and effective safety margin.
+#define CPPHTTPLIB_LISTEN_BACKLOG 64
 #endif
 
 #ifndef CPPHTTPLIB_MAX_LINE_LENGTH
@@ -8669,6 +8675,22 @@ inline bool Server::listen_internal() {
           std::this_thread::sleep_for(std::chrono::microseconds{1});
           continue;
         } else if (errno == EINTR || errno == EAGAIN) {
+          continue;
+        }
+        // Transient accept failures that must NOT tear down the listening
+        // socket: the socket itself is still valid, only this single accept
+        // attempt failed, and the condition is expected to clear by itself.
+        //   ECONNABORTED - peer reset the connection before accept() completed
+        //                  (most common on Linux; POSIX says to ignore it)
+        //   ENFILE       - system-wide open file descriptor table is full
+        //   ENOBUFS/ENOMEM - kernel out of buffers/memory (realistic on a
+        //                  resource-constrained camera)
+        //   EOPNOTSUPP/EPROTO - transient protocol/option error
+        // Retrying after a short sleep avoids a hot spin while the resource
+        // shortage recovers.
+        if (errno == ECONNABORTED || errno == ENFILE || errno == ENOBUFS ||
+            errno == ENOMEM || errno == EOPNOTSUPP || errno == EPROTO) {
+          std::this_thread::sleep_for(std::chrono::microseconds{1});
           continue;
         }
         if (svr_sock_ != INVALID_SOCKET) {

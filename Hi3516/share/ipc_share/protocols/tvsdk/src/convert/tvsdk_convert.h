@@ -205,6 +205,61 @@ void ToReflectiveClothing(const NET_ReflectiveClothingCfg_S &src, Alarm::Reflect
 
 void FillPetRecognitionInfo(const Alarm::PetRecognition_S &src, NET_PetRecognitionInfo_S &dst);
 void ToPetRecognition(const NET_PetRecognitionInfo_S &src, Alarm::PetRecognition_S &dst);
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+void FillDamageDetectCfg(const Alarm::DamageDetection_S &src, NET_DamageDetectCfg_S &dst);
+void ToDamageDetect(const NET_DamageDetectCfg_S &src, Alarm::DamageDetection_S &dst);
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+void FillPackageZoneCfg(const Alarm::PackageZoneDetection_S &src, NET_PackageZoneCfg_S &dst);
+void ToPackageZone(const NET_PackageZoneCfg_S &src, Alarm::PackageZoneDetection_S &dst);
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+void FillStorageSlotGoodsCfg(const Alarm::StorageSlotGoodsDetection_S &src, NET_StorageSlotGoodsCfg_S &dst);
+void ToStorageSlotGoods(const NET_StorageSlotGoodsCfg_S &src, Alarm::StorageSlotGoodsDetection_S &dst);
+void FillEmptyPalletCfg(const Alarm::EmptyPalletDetection_S &src, NET_EmptyPalletCfg_S &dst);
+void ToEmptyPallet(const NET_EmptyPalletCfg_S &src, Alarm::EmptyPalletDetection_S &dst);
+void FillWorkUniformCfg(const Alarm::WorkUniformDetection_S &src, NET_WorkUniformCfg_S &dst);
+void ToWorkUniform(const NET_WorkUniformCfg_S &src, Alarm::WorkUniformDetection_S &dst);
+#endif
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @brief 将 IPC 客流热力统计配置转换为 SDK 客流热力统计配置
+ * @author ITC
+ * @param [in]  src IPC 侧配置，含开关、灵敏度、识别框区域、布防时间与联动
+ * @param [out] dst SDK 侧配置，函数内先整体清零再逐字段填充
+ * @return 无返回值
+ */
+void FillFlowHeatStatisticsCfg(const Alarm::FlowHeatStatisticsDetection_S &src, NET_FlowHeatStatisticsCfg_S &dst);
+
+/**
+ * @brief 将 SDK 客流热力统计配置转换为 IPC 客流热力统计配置
+ * @author ITC
+ * @param [in]  src SDK 侧配置
+ * @param [out] dst IPC 侧配置
+ * @return 无返回值
+ */
+void ToFlowHeatStatistics(const NET_FlowHeatStatisticsCfg_S &src, Alarm::FlowHeatStatisticsDetection_S &dst);
+
+/**
+ * @brief 将 IPC 吧台卫生情况检查配置转换为 SDK 吧台卫生情况检查配置
+ * @author ITC
+ * @param [in]  src IPC 侧配置，含开关、灵敏度、带名字的多区域、布防时间与联动
+ * @param [out] dst SDK 侧配置，函数内先整体清零再逐字段填充
+ * @return 无返回值
+ * @note 区域数量按 BAR_COUNTER_HYGIENE_RULE_MAX 截断，超出部分丢弃
+ */
+void FillBarCounterHygieneCfg(const Alarm::BarCounterHygieneDetection_S &src, NET_BarCounterHygieneCfg_S &dst);
+
+/**
+ * @brief 将 SDK 吧台卫生情况检查配置转换为 IPC 吧台卫生情况检查配置
+ * @author ITC
+ * @param [in]  src SDK 侧配置
+ * @param [out] dst IPC 侧配置
+ * @return 无返回值
+ */
+void ToBarCounterHygiene(const NET_BarCounterHygieneCfg_S &src, Alarm::BarCounterHygieneDetection_S &dst);
+#endif
 #if defined(SCENE_INTELLIGENCE) || CAP_AI_SMOKE_FIRE_DETECT
 void FillSmokeFireCfg(const Alarm::SmokeFireDetection_S &src, NET_SmokeFireCfg_S &dst);
 void ToSmokeFire(const NET_SmokeFireCfg_S &src, Alarm::SmokeFireDetection_S &dst);
@@ -244,6 +299,24 @@ void FillKeyAreaAbnormalStayInfo(const Alarm::KeyAreaAbnormalStayDetection_S &sr
 void ToKeyAreaAbnormalStay(const NET_KeyAreaAbnormalStayInfo_S &src, Alarm::KeyAreaAbnormalStayDetection_S &dst);
 void FillOpenFlameLeaveInfo(const Alarm::OpenFlameLeaveDetection_S &src, NET_OpenFlameLeaveInfo_S &dst);
 void ToOpenFlameLeave(const NET_OpenFlameLeaveInfo_S &src, Alarm::OpenFlameLeaveDetection_S &dst);
+void FillQueueCrowdingInfo(const Alarm::QueueCrowdingDetection_S &src, NET_QueueCrowdingInfo_S &dst);
+void ToQueueCrowding(const NET_QueueCrowdingInfo_S &src, Alarm::QueueCrowdingDetection_S &dst);
+void FillKitchenUnrelatedPersonInfo(const Alarm::KitchenUnrelatedPersonEntry_S &src, NET_KitchenUnrelatedPersonInfo_S &dst);
+void ToKitchenUnrelatedPerson(const NET_KitchenUnrelatedPersonInfo_S &src, Alarm::KitchenUnrelatedPersonEntry_S &dst);
+void FillAccessControlAbnormalInfo(const Alarm::AccessControlAbnormalPassage_S &src, NET_AccessControlAbnormalInfo_S &dst);
+void ToAccessControlAbnormal(const NET_AccessControlAbnormalInfo_S &src, Alarm::AccessControlAbnormalPassage_S &dst);
+void FillSocialRelationshipInfo(const Alarm::SocialRelationshipAnalysis_S &src, NET_SocialRelationshipInfo_S &dst);
+void ToSocialRelationship(const NET_SocialRelationshipInfo_S &src, Alarm::SocialRelationshipAnalysis_S &dst);
+void FillKitchenClothingInfo(const Alarm::KitchenClothingCompliance_S &src, NET_KitchenClothingInfo_S &dst);
+void ToKitchenClothing(const NET_KitchenClothingInfo_S &src, Alarm::KitchenClothingCompliance_S &dst);
+void FillFireEquipmentAbnormalInfo(const Alarm::FireEquipmentAbnormalDetection_S &src, NET_FireEquipmentAbnormalInfo_S &dst);
+void ToFireEquipmentAbnormal(const NET_FireEquipmentAbnormalInfo_S &src, Alarm::FireEquipmentAbnormalDetection_S &dst);
+void FillFightDetectionInfo(const Alarm::FightDetection_S &src, NET_FightDetectionInfo_S &dst);
+void ToFightDetection(const NET_FightDetectionInfo_S &src, Alarm::FightDetection_S &dst);
+void FillMouseDetectionInfo(const Alarm::MouseDetection_S &src, NET_MouseDetectionInfo_S &dst);
+void ToMouseDetection(const NET_MouseDetectionInfo_S &src, Alarm::MouseDetection_S &dst);
+void FillRooftopStayInfo(const Alarm::RooftopStayDetection_S &src, NET_RooftopStayInfo_S &dst);
+void ToRooftopStay(const NET_RooftopStayInfo_S &src, Alarm::RooftopStayDetection_S &dst);
 
 #endif
 

@@ -15,4 +15,5 @@ output/*
 device.txt
 sensor.txt
 project.txt
+language.txt
 build_count.txt

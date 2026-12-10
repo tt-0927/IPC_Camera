@@ -77,10 +77,10 @@ int main()
 
 	g_newConfig.portMap =
 		{
-			{0, 80, "0.0.0.0", 80, 0},	  // HTTP (80→80)
-			{1, 554, "0.0.0.0", 554, 0},  // RTSP (554→554)
-			{2, 443, "0.0.0.0", 443, 0},  // HTTPS (443→443)
-			{3, 8000, "0.0.0.0", 8000, 0} // 自定义服务 (8000→8000)
+			{Network::PortType_E::HTTP_PORT_TYPE, 80, "0.0.0.0", 80, 0},	  // HTTP (80→80)
+			{Network::PortType_E::RTSP_PORT_TYPE, 554, "0.0.0.0", 554, 0},  // RTSP (554→554)
+			{Network::PortType_E::HTTPS_PORT_TYPE, 443, "0.0.0.0", 443, 0},  // HTTPS (443→443)
+			{Network::PortType_E::SERVER_PORT_TYPE, 8000, "0.0.0.0", 8000, 0} // 服务端口（预留，设备侧暂无服务监听 8000）
 		};
 	CUpnpManage::instance()->init();
 

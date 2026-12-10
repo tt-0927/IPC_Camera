@@ -97,6 +97,7 @@ set(IPC_RTSP_SOURCES
     src/adapter/smolrtsp_shim.c
     src/support/log.cpp
     src/support/md5.cpp
+    src/support/sha256.cpp
     src/support/text.cpp
     src/support/time.cpp
     src/net/event_loop.cpp
@@ -135,7 +136,11 @@ target_include_directories(ipc_rtspserver
         "${IPC_RTSP_GENERATED_DIR}")
 
 target_compile_features(ipc_rtspserver PRIVATE cxx_std_11)
-set_target_properties(ipc_rtspserver PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(ipc_rtspserver PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+    CXX_STANDARD 11
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
 
 # libevent 用 PUBLIC：`net/event_loop.h` 会包含 `<event2/util.h>`，静态库的链接依赖
 # 必须传递给最终目标（产品侧只包含 `ipc_rtsp/*.h`，不受影响）。`ipc_event_core`

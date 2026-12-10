@@ -25,16 +25,10 @@
 #include "crypto_init.h"
 // #include "event_manage.h"
 
-
-
-
-
-
-
 /* 日志记录单个日志文件的最大大小 */
 #define MAX_LOG_SIZE  (2 * 1024 * 1024) // 2MB
 /* 日志记录最大保留的日志文件数量 */
-#define MAX_LOG_FILES (12)
+#define MAX_LOG_FILES (6)
 
 /* 进程是否捕获信号而退出标志 */
 static std::atomic<bool> g_bExit(false);
@@ -42,7 +36,7 @@ static std::atomic<bool> g_bExit(false);
 // 定义全局文件描述符
 static int g_fd_spk_val = -1;
 static int g_fd_lo_val = -1;
-
+extern std::atomic<bool> g_bExit;
 
 // Audio静音函数
 static void emergencyMute() 
@@ -280,7 +274,7 @@ int main(int argc, char *argv[])
 
     dlog_trace("启动主程序");
 
-    /* 初始化进程时区运行时，保证后续线程继承正确的 SIGHUP 屏蔽状态 */
+    /* 初始化进程时区：启动时加载一次，运行中由控制通道消息触发重载 */
     TimezoneRuntime_NS::init_timezone_runtime("stream");
 
     /* 初始化所有模块 */ 

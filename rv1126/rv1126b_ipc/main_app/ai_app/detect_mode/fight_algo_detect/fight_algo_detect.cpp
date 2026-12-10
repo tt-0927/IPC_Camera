@@ -319,7 +319,7 @@ void CFightAlgoDetect::processFight(const std::vector<DetectedTarget_S> &vecResu
     /* 报警帧补目标框与小图 裁剪异常仅缺小图不影响上报 */
     if (bAlarm && pstHitTarget != nullptr && !m_fullRgbMat.empty())
     {
-        stContext.nObjectType = 1; /* 人 */
+        stContext.nObjectType = OBJECT_TYPE_PEOPLE;
         stContext.fConfidence = pstHitTarget->fConfidence;
         stContext.nLeft   = (int)pstHitTarget->fX1;
         stContext.nTop    = (int)pstHitTarget->fY1;

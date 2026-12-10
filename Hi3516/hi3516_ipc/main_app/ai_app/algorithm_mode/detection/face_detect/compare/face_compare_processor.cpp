@@ -17,11 +17,14 @@
 #include <unistd.h>
 
 #include "capture_ctrl.h"
+#include "email_event_formatter.h"
 #include "email_manage.h"
 #include "event_configure.h"
+#include "event_linkage_dict.h"
 #include "face_detect_worker.hpp"
 #include "face_manage.h"
 #include "storage_manage.h"
+#include "system_manage.h"
 #include "time_utils.h"
 #include "video_frame_jpeg_encoder.hpp"
 
@@ -635,22 +638,13 @@ void CFaceCompareProcessor::handleCompareLinkage(bool bSuccess,
     {
         Network::EmailEventInfo_S stEmailInfo;
 
-        std::string strCompareResult;
-        if (bSuccess)
-        {
-            stEmailInfo.strSubject = "人脸比对成功";
-            strCompareResult = "人脸比对成功";
-        }
-        else
-        {
-            stEmailInfo.strSubject = "人脸比对失败";
-            strCompareResult = "人脸比对失败";
-        }
-        std::ostringstream oss;
-        oss << "人脸比对结果: " << strCompareResult << "\n"
-            << "日期: " << TimeUtils_NS::get_currentDateWithDash() << "\n"
-            << "时间: " << TimeUtils_NS::get_currentTimeWithColon();
-        stEmailInfo.strMessage = oss.str();
+        const Event::Type_E enEmailEventType = bSuccess ? Event::Type_E::FACE_COMPARE_SUCCESS : Event::Type_E::FACE_COMPARE_FAIL;
+        System::DeviceConfig_S stDeviceConfig;
+        SystemManage::instance()->get_device_config(stDeviceConfig);
+        Network::CEmailEventFormatter::fill_event(stEmailInfo,
+                                                  stDeviceConfig.enLanguage,
+                                                  EventLinkageDict::get_email_event_name(stDeviceConfig.enLanguage, enEmailEventType),
+                                                  TimeUtils_NS::get_currentTimestampMs());
         stEmailInfo.vecImageFile = vecImageFile;
         CEmailManage::instance()->HandleEmail(stEmailInfo);
     }

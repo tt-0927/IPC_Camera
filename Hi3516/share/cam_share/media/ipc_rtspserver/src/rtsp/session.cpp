@@ -26,6 +26,9 @@ void TrackRuntime::Release()
     /* 释放 GOP 快照引用，让 cache 可以及时回收旧代次存储。 */
     reader.Detach();
     last_live_sequence = 0;
+    udp_pending = UdpPendingFrame();
+    udp_next_send_ms = 0;
+    udp_last_warn_ms = 0;
 
     rtcp.SendBye();
     rtcp.Configure(nullptr, true, 1, nullptr, -1, std::string());
@@ -102,6 +105,18 @@ TrackRuntime *Session::FindByRtcpChannel(std::uint8_t channel)
     for (TrackRuntime &track : tracks_)
     {
         if (track.setup && track.kind == TransportKind::TcpInterleaved && track.rtcp_channel == channel)
+        {
+            return &track;
+        }
+    }
+    return nullptr;
+}
+
+TrackRuntime *Session::FindByRtcpFd(int fd)
+{
+    for (TrackRuntime &track : tracks_)
+    {
+        if (track.setup && track.kind == TransportKind::Udp && track.rtcp_fd == fd)
         {
             return &track;
         }

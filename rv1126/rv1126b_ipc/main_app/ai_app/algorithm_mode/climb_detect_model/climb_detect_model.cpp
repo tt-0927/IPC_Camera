@@ -153,6 +153,7 @@ int CClimbDetectModel::process(const InData_S &stInData, std::vector<DetectedTar
         stResult.fY2         = static_cast<float>(stBox.stBoxs.nY2);
         stResult.fConfidence = stBox.fConfidence;
         stResult.nLabel      = stBox.nLabel;
+        stResult.nObjectType = OBJECT_TYPE_PEOPLE; /* 攀爬目标为人 */
         vecResults.push_back(stResult);
     }
     restoreCoords(vecResults, fScale, nPadX, nPadY, stInData.inMat.cols, stInData.inMat.rows);

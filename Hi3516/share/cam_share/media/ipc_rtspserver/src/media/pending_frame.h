@@ -15,6 +15,7 @@
 
 #include "ipc_rtsp/frame.h"
 #include "ipc_rtsp/types.h"
+#include "media/annexb_scanner.h"
 
 #include <array>
 #include <cstddef>
@@ -33,14 +34,38 @@ struct FrameInfo
     bool has_parameter_set = false;
     /* VCL NAL 数量，用于 AU 边界判定。 */
     std::size_t vcl_count = 0;
+    /* memory: 只借用共享帧内的数据，必须随同一帧传递；超出容量时回退扫描。 */
+    std::array<NalRange, 8> nals{};
+    std::size_t nal_count = 0;
+    bool nals_complete = false;
 };
+
+/** 复用完整索引；多 slice 等超容量 AU 保留原扫描行为。 */
+template <typename Fn>
+std::size_t ForEachFrameNal(Codec codec, const SharedVideoFrame &frame, const FrameInfo &info, Fn fn)
+{
+    if (!info.nals_complete)
+    {
+        return ForEachNal(codec, frame.data.get(), frame.size, fn);
+    }
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < info.nal_count; ++i)
+    {
+        ++count;
+        if (!fn(info.nals[i]))
+        {
+            break;
+        }
+    }
+    return count;
+}
 
 /** 待发帧：只持有共享引用与元数据，不复制 payload。 */
 struct PendingFrame
 {
     /* 共享帧（payload 引用，零拷贝扇出）。 */
     SharedVideoFrame frame;
-    /* 帧元数据（pts_us 单位 us；无真实 PTS 时 hub 已规范为单调钟）。 */
+    /* 帧元数据（pts_us 单位 us；无真实 PTS 时邮箱已补入口单调钟）。 */
     VideoFrameMeta meta;
     /* 扫描分析结果。 */
     FrameInfo info;

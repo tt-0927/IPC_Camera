@@ -693,6 +693,17 @@ void Task::Retrieval::DownloadImageFileInfo::handle()
     std::vector<Capture_NS::CaptureInfo_S> stCaptureInfos;
     Convert::to_struct(m_taskData, stCaptureInfos);
 
+    if (!stCaptureInfos.empty())
+    {
+        /* 操作日志-远程下载图片（记录下载已发起，打包结果经异步返回） */
+        Log::Info_S stLogInfo;
+        stLogInfo.nType = Log::OPERATION;
+        stLogInfo.user = m_user;
+        stLogInfo.nAction = Log::REMOTE_BACKUP_IMAGES;
+        stLogInfo.host = m_strUserIp;
+        LogHandler::instance()->write(stLogInfo);
+    }
+
     std::string strTmpDir = std::string(CAPTURE_PATH) + "/tmp";
 
     if (PosixFs_NS::exists(strTmpDir))

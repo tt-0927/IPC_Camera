@@ -3,7 +3,7 @@
  * @Author       : zhouzirui
  * @Date         : 2025-03-21 10:24:45
  * @LastEditors  : zhouzr@kfb.cn
- * @LastEditTime : 2026-09-16 17:08:15
+ * @LastEditTime : 2026-11-07 09:14:30
  * @Description  : 流媒体视频模块
  */
 
@@ -15,8 +15,10 @@
 #include "isp_control.h"
 #include "stream_server.h"
 #include "action_code.h"
+#if CAP_LOCAL_STORAGE
 #include "capture_ctrl.h"
 #include "record_ctrl.h"
+#endif
 #include "system_utils.h"
 #if CAP_RTMP_PUSH
 #include "push_stream.h"
@@ -175,6 +177,8 @@ IpcRet_E CStreamVideo::init()
     Video_NS::VideoConfig_S stVideoConfigJpeg = videoConfigs[VENC_CHN_SUB];
     stVideoConfigJpeg.nId = VENC_CHN_JPEG;
     stVideoConfigJpeg.enVideoCodec = Video_NS::VideoCodec_E::JPEG;
+    /* JPEG 快照通道不支持 SVC，不能沿用子码流的 SVC 开关 */
+    stVideoConfigJpeg.enSvcEnable = Video_NS::SvcMode_E::SVC_MODE_DISABLE;
     stVideoConfigJpeg.stVideoResolution.nWidth = m_pVpssHandle[VPSS_MAIN_SUB]->astVpssChnAttr[VPSS_CHANNEL_AI].nWidth;
     stVideoConfigJpeg.stVideoResolution.nHeight = m_pVpssHandle[VPSS_MAIN_SUB]->astVpssChnAttr[VPSS_CHANNEL_AI].nHeight;
     /* 两帧JPEG组成一张完整图片，帧率设置为2 */
@@ -990,13 +994,14 @@ void CStreamVideo::initCallbackBinding()
 
     /* 注册视频配置应用接口，由 CAVConfigure 通过抽象接口触发业务侧配置应用 */
     CAVConfigure::instance()->setAVVideoConfigApplier(this);
-
+    #if CAP_LOCAL_STORAGE
     /* 获取jpeg编码通道参数回调 */
     CCaptureCtrl::instance()->get_jpegVencParamCallback(
         [this](unsigned int &unWidth, unsigned int &unHeight, unsigned int &nUqFactor) -> int
         {
             return this->getJpegVencParam(unWidth, unHeight, nUqFactor);
         });
+    #endif
 }
 
 int CStreamVideo::sync_record_video_config(const Video_NS::VideoConfig_S &stVideoConfig)

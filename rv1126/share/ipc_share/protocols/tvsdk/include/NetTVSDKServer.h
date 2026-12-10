@@ -727,12 +727,31 @@ extern "C" {
 #define NET_ALARM_FIRE_EQUIPMENT_ABNORMAL   (NET_ALARM_BASE_AI + 0x41)    // 消防设施异常
 #define NET_ALARM_MOUSE_INFESTATION         (NET_ALARM_BASE_AI + 0x42)    // 鼠患识别
 #define NET_ALARM_KITCHEN_CLOTHING          (NET_ALARM_BASE_AI + 0x43)    // 后厨穿戴规范
+#define NET_ALARM_PET_RECOGNITION           (NET_ALARM_BASE_AI + 0x44)    // 宠物识别
+
+/* 智慧零售场景：五个事件各带专用载荷结构体。
+ * 0x45/0x46 沿用原命令码但载荷由通用 AI 目标体换成专用体，
+ * 0x47-0x49 为本次新申请的命令码 */
+#if CAP_SCENE_SMART_RETAIL
+#define NET_ALARM_FLOW_HEAT_STATISTICS      (NET_ALARM_BASE_AI + 0x45)    // 客流热力统计 载荷 NET_AlarmFlowHeatInfo_S
+#define NET_ALARM_BAR_COUNTER_HYGIENE       (NET_ALARM_BASE_AI + 0x46)    // 吧台卫生情况检查 载荷 NET_AlarmBarCounterInfo_S
+#define NET_ALARM_PEOPLE_COUNTING           (NET_ALARM_BASE_AI + 0x47)    // 人员计数 载荷 NET_AlarmPeopleCountingInfo_S
+#define NET_ALARM_REGION_STAY               (NET_ALARM_BASE_AI + 0x48)    // 区域停留识别 载荷 NET_AlarmRegionStayInfo_S
+#define NET_ALARM_SHELF_PLACEMENT           (NET_ALARM_BASE_AI + 0x49)    // 货架摆放识别 载荷 NET_AlarmShelfPlacementInfo_S
+#endif
 
 
 // > 音频智能
 #define NET_ALARM_AUDIO_ANOMALY      (NET_ALARM_BASE_AI + 0x50)    // 音频异常
 #define NET_ALARM_AUDIO_SUDDEN_RISE  (NET_ALARM_BASE_AI + 0x51)    // 声强陡升检测
 #define NET_ALARM_AUDIO_SUDDEN_DROP  (NET_ALARM_BASE_AI + 0x52)    // 声强突降检测
+
+/* 课堂AI分析：班级级即时事件，沿用 AI 目标类载荷 NET_AlarmAiObjectInfo_S。
+ * 取 AI 段内现网未用的 0x60/0x61 */
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+#define NET_ALARM_CLASSROOM_GUIDING   (NET_ALARM_BASE_AI + 0x60)    // 课堂-教师指导（学生机班级级）
+#define NET_ALARM_CLASSROOM_INTERACT  (NET_ALARM_BASE_AI + 0x61)    // 课堂-师生互动（学生机班级级）
+#endif
 
 /**
  * @brief 交通/车辆相关 (0x4000 - 0x40FF)
@@ -762,6 +781,32 @@ extern "C" {
 #define NET_ALARM_PEOPLE_FLOW_STATISTICS      (NET_ALARM_BASE_STATISTICS + 0x01) // 人流统计
 #define NET_ALARM_PEOPLE_DENSITY_STATISTICS   (NET_ALARM_BASE_STATISTICS + 0x02) // 人员密度统计
 #define NET_ALARM_STATISTICS_TARGET_MAX_NUM   2
+
+/* 课堂AI统计推送 */
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+#define NET_ALARM_CLASSROOM_STATISTICS_BASE      0x6200
+#define NET_ALARM_CLASSROOM_STATISTICS_COUNTERS  (NET_ALARM_CLASSROOM_STATISTICS_BASE + 0x00) // 0x6200 累计计数
+#define NET_ALARM_CLASSROOM_STATISTICS_SEGMENTS   (NET_ALARM_CLASSROOM_STATISTICS_BASE + 0x01) // 0x6201 行为段
+#define NET_ALARM_CLASSROOM_STATISTICS_ALERTS     (NET_ALARM_CLASSROOM_STATISTICS_BASE + 0x02) // 0x6202 预警边沿
+
+/* 报文头魔数 "CST1"（小端读作 0x31545343）：平台按它判"这是课堂统计而不是别的 0x62xx" */
+#define NET_CLASSROOM_STATS_MAGIC    0x31545343
+#define NET_CLASSROOM_STATS_VERSION  1
+#define NET_CLASSROOM_STATS_SEG_MAX   24   /* 单包段数上限 */
+#define NET_CLASSROOM_STATS_ALERT_MAX 8    /* 单包预警上限 */
+#define NET_CLASSROOM_STATS_ALERT_NUM 12   /* 预警类别数（顺序即计数报文 nAlertBegin[] 下标） */
+
+/* 计数报文 u32Flags 位（每一位都是"这个数能不能这样读"的开关） */
+#define NET_CLASSROOM_STATS_FLAG_ATTEND_ENABLE    0x00000001
+#define NET_CLASSROOM_STATS_FLAG_ABSENT_KNOWN     0x00000002
+#define NET_CLASSROOM_STATS_FLAG_ATTEND_CLOSED    0x00000004
+#define NET_CLASSROOM_STATS_FLAG_CLASS_STARTED    0x00000008
+#define NET_CLASSROOM_STATS_FLAG_TEACHER_PRESENT  0x00000010
+#define NET_CLASSROOM_STATS_FLAG_TEACHER_SEEN     0x00000020
+#define NET_CLASSROOM_STATS_FLAG_SESSION_FINAL    0x00000040
+#define NET_CLASSROOM_STATS_FLAG_ATTENTION_KNOWN  0x00000080
+
+#endif
 
 /**
  * 抓拍类告警 (0x6100 - 0x61FF)
@@ -1376,6 +1421,41 @@ typedef enum tagNETTVCfgCmd
     NET_GET_ROOFTOP_STAY_INFO             = 630,           /* 获取天台滞留配置 参见NET_RooftopStayInfo_S */
     NET_SET_ROOFTOP_STAY_INFO             = 631,           /* 设置天台滞留配置 参见NET_RooftopStayInfo_S */
 #endif 
+
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    NET_GET_CLASSROOM_PODIUM_STATE        = 632,           /* 获取教师机讲台状态 参见NET_ClassroomPodiumState_S */
+    NET_SET_CLASSROOM_COURSE_INFO         = 633,           /* 下发课程/名单（课前） 参见NET_ClassroomCourseInfo_S */
+    NET_GET_CLASSROOM_COURSE_INFO         = 634,           /* 读回课程/名单 参见NET_ClassroomCourseInfo_S */
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+    NET_GET_DAMAGE_DETECT_CFG             = 635,           /* 获取破损检测配置 参见NET_DamageDetectCfg_S */
+    NET_SET_DAMAGE_DETECT_CFG             = 636,           /* 设置破损检测配置 参见NET_DamageDetectCfg_S */
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+    NET_GET_PACKAGE_ZONE_CFG              = 637,           /* 获取分类包裹分区管理配置 参见NET_PackageZoneCfg_S */
+    NET_SET_PACKAGE_ZONE_CFG              = 638,           /* 设置分类包裹分区管理配置 参见NET_PackageZoneCfg_S */
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+    NET_GET_STORAGE_SLOT_GOODS_CFG        = 639,           /* 获取库位货物检测配置 参见NET_StorageSlotGoodsCfg_S */
+    NET_SET_STORAGE_SLOT_GOODS_CFG        = 640,           /* 设置库位货物检测配置 参见NET_StorageSlotGoodsCfg_S */
+    NET_GET_EMPTY_PALLET_CFG              = 641,           /* 获取空托盘识别配置 参见NET_EmptyPalletCfg_S */
+    NET_SET_EMPTY_PALLET_CFG              = 642,           /* 设置空托盘识别配置 参见NET_EmptyPalletCfg_S */
+    NET_GET_WORK_UNIFORM_CFG              = 643,           /* 获取工服识别配置 参见NET_WorkUniformCfg_S */
+    NET_SET_WORK_UNIFORM_CFG              = 644,           /* 设置工服识别配置 参见NET_WorkUniformCfg_S */
+#endif
+#if CAP_SCENE_SMART_RETAIL
+    NET_GET_FLOW_HEAT_STATISTICS_CFG      = 645,           /* 获取客流热力统计配置 参见NET_FlowHeatStatisticsCfg_S */
+    NET_SET_FLOW_HEAT_STATISTICS_CFG      = 646,           /* 设置客流热力统计配置 参见NET_FlowHeatStatisticsCfg_S */
+    NET_GET_BAR_COUNTER_HYGIENE_CFG       = 647,           /* 获取吧台卫生情况检查配置 参见NET_BarCounterHygieneCfg_S */
+    NET_SET_BAR_COUNTER_HYGIENE_CFG       = 648,           /* 设置吧台卫生情况检查配置 参见NET_BarCounterHygieneCfg_S */
+    NET_GET_PEOPLE_COUNTING_CFG           = 651,           /* 获取人员计数配置 参见NET_PeopleCountingCfg_S */
+    NET_SET_PEOPLE_COUNTING_CFG           = 652,           /* 设置人员计数配置 参见NET_PeopleCountingCfg_S */
+    NET_GET_REGION_STAY_CFG               = 653,           /* 获取区域停留识别配置 参见NET_RegionStayCfg_S */
+    NET_SET_REGION_STAY_CFG               = 654,           /* 设置区域停留识别配置 参见NET_RegionStayCfg_S */
+    NET_GET_SHELF_PLACEMENT_CFG           = 649,           /* 获取货架摆放识别配置 参见NET_ShelfPlacementCfg_S */
+    NET_SET_SHELF_PLACEMENT_CFG           = 650,           /* 设置货架摆放识别配置 参见NET_ShelfPlacementCfg_S */
+#endif
     NET_CFG_INVALID                  = 0xFFFF            /* 无效值  Invalid value */
 
 }NET_CONFIG_COMMAND_E;
@@ -3825,6 +3905,232 @@ typedef struct tagNET_AlarmStatisticsInfo
  */
 typedef NET_AlarmStatisticsInfo_S* pNET_AlarmStatisticsInfo_S;
 
+/* 单次上报最多携带的触发区域数，与配置侧多区域上限保持一致 */
+#define NET_ALARM_REGION_MAX_NUM  4
+
+/**
+ * @struct tagNET_AlarmRegionItem
+ * @brief 多区域触发告警中的单个区域明细
+ */
+typedef struct tagNET_AlarmRegionItem
+{
+    UINT32 uRuleID;                                      /* 规则 ID，即配置里区域的序号 */
+    UINT32 uPeopleCount;                                 /* 该区域内人数，不做人数统计的事件恒为 0 */
+    UINT32 uPointCount;                                  /* 区域多边形有效顶点数 */
+    float  afPointX[NET_AI_SIMPLE_REGION_POINT_MAX_NUM]; /* 顶点 X 坐标，沿用配置下发时的原始取值 */
+    float  afPointY[NET_AI_SIMPLE_REGION_POINT_MAX_NUM]; /* 顶点 Y 坐标 */
+    BYTE   byReserved[32];                               /* 保留字段 */
+} NET_AlarmRegionItem_S;
+
+/**
+ * @brief 区域明细结构体指针类型
+ */
+typedef NET_AlarmRegionItem_S* pNET_AlarmRegionItem_S;
+
+/**
+ * @struct tagNET_AlarmRegionTriggerInfo
+ * @brief 多区域触发类告警(0x303B 明火离人 / 0x303E 排队拥堵)
+ * @note 只上报本次触发命中的区域，未触发区域不出现在 stRegions 中；
+ *       结构体含两个大图数组，两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmRegionTriggerInfo
+{
+    UINT32 uAlarmType;                           /* 报警类型/命令码 */
+    UINT32 uChannel;                             /* 通道号 */
+    UINT32 uRegionCount;                         /* 触发区域数量，取值 1~NET_ALARM_REGION_MAX_NUM */
+    UINT32 uObjectType;                          /* 目标类型(0:未知 1:人 2:车 ... 可扩展) */
+    float  fConfidence;                          /* 置信度 0~1 */
+    INT32  nLeft;                                /* 目标框 left */
+    INT32  nTop;                                 /* 目标框 top */
+    INT32  nRight;                               /* 目标框 right */
+    INT32  nBottom;                              /* 目标框 bottom */
+    CHAR   strObjectID[NET_LEN_64];              /* 目标ID(可选) */
+    NET_AlarmRegionItem_S stRegions[NET_ALARM_REGION_MAX_NUM]; /* 触发区域明细列表 */
+    INT64  llTimestampMs;                        /* 报警时间戳，单位毫秒 */
+    BYTE   byPanoramaImg[NET_PIC_DATA_MAX_LEN];  /* 全景 JPEG 二进制图片 */
+    UINT32 uPanoramaImgLen;                      /* 全景 JPEG 图片长度 */
+    BYTE   byImgData[NET_PIC_DATA_MAX_LEN];      /* 报警图片数据(特写小图) */
+    UINT32 uImgLen;                              /* 图片长度 */
+    BYTE   byReserved[64];                       /* 保留字段 */
+} NET_AlarmRegionTriggerInfo_S;
+
+/**
+ * @brief 多区域触发类告警结构体指针类型
+ */
+typedef NET_AlarmRegionTriggerInfo_S* pNET_AlarmRegionTriggerInfo_S;
+
+/* 智慧零售场景单次上报最多携带的目标明细数，区域上限沿用 NET_ALARM_REGION_MAX_NUM */
+#define NET_ALARM_RETAIL_TARGET_MAX_NUM  8
+
+/**
+ * @struct tagNET_AlarmRetailTarget
+ * @brief 智慧零售场景单个目标明细：类别、置信度、识别框坐标
+ * @note 人员计数、区域停留识别、客流热力统计、吧台卫生情况检查共用
+ */
+typedef struct tagNET_AlarmRetailTarget
+{
+    UINT32      uObjectType;                      /* 目标类型(0:未知 1:人 2:车 ... 可扩展) */
+    float       fConfidence;                      /* 置信度 0~1 */
+    INT32       nLeft;                            /* 目标框 left */
+    INT32       nTop;                             /* 目标框 top */
+    INT32       nRight;                           /* 目标框 right */
+    INT32       nBottom;                          /* 目标框 bottom */
+    INT32       nTrackId;                         /* 目标跟踪 ID，未知填 -1 */
+    BYTE        byReserved[32];                   /* 保留字段 */
+} NET_AlarmRetailTarget_S;
+
+/**
+ * @brief 智慧零售场景单个目标明细结构体指针类型
+ */
+typedef NET_AlarmRetailTarget_S* pNET_AlarmRetailTarget_S;
+
+/**
+ * @struct tagNET_AlarmRetailRegion
+ * @brief 智慧零售场景单个区域明细：区域 id、区域坐标、文字类目
+ * @note 区域 id 取配置里区域的序号；strCategory 承载「缺货类别」「错误货物类别」这类
+ *       文字类目，无该语义的事件保持为空
+ */
+typedef struct tagNET_AlarmRetailRegion
+{
+    UINT32      uRuleID;                                       /* 区域 id，即配置里区域的序号 */
+    UINT32      uPointCount;                                   /* 区域多边形有效顶点数 */
+    float       afPointX[NET_AI_SIMPLE_REGION_POINT_MAX_NUM];  /* 顶点 X 坐标，沿用配置下发时的原始取值 */
+    float       afPointY[NET_AI_SIMPLE_REGION_POINT_MAX_NUM];  /* 顶点 Y 坐标 */
+    CHAR        strCategory[NET_LEN_64];                       /* 缺货/错误货物类别等文字类目，无该语义时为空 */
+    BYTE        byReserved[32];                                /* 保留字段 */
+} NET_AlarmRetailRegion_S;
+
+/**
+ * @brief 智慧零售场景单个区域明细结构体指针类型
+ */
+typedef NET_AlarmRetailRegion_S* pNET_AlarmRetailRegion_S;
+
+/**
+ * @struct tagNET_AlarmPeopleCountingInfo
+ * @brief 智慧零售-人员计数告警(0x3047)
+ * @note uTargetCount 为本次携带的目标明细数量（不超过 NET_ALARM_RETAIL_TARGET_MAX_NUM），
+ *       uPeopleCount 为画面内人员总数，两者不等时说明明细被截断；
+ *       结构体含大图数组，两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmPeopleCountingInfo
+{
+    UINT32      uAlarmType;                                             /* 报警类型/命令码 */
+    UINT32      uChannel;                                               /* 通道号 */
+    UINT32      uTargetCount;                                           /* 本次携带的人员目标明细数量 */
+    UINT32      uPeopleCount;                                           /* 人员数量总数 */
+    NET_AlarmRetailTarget_S stTargets[NET_ALARM_RETAIL_TARGET_MAX_NUM]; /* 人员目标明细列表 */
+    INT64       llTimestampMs;                                          /* 报警时间戳，单位毫秒 */
+    BYTE        byPanoramaImg[NET_PIC_DATA_MAX_LEN];                    /* 全景 JPEG 二进制图片 */
+    UINT32      uPanoramaImgLen;                                        /* 全景 JPEG 图片长度 */
+    BYTE        byReserved[64];                                         /* 保留字段 */
+} NET_AlarmPeopleCountingInfo_S;
+
+/**
+ * @brief 人员计数告警结构体指针类型
+ */
+typedef NET_AlarmPeopleCountingInfo_S* pNET_AlarmPeopleCountingInfo_S;
+
+/**
+ * @struct tagNET_AlarmRegionStayInfo
+ * @brief 智慧零售-区域停留识别告警(0x3048)
+ * @note 在人员计数载荷基础上增加停留时长与目标特写；结构体含两个大图数组，
+ *       两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmRegionStayInfo
+{
+    UINT32      uAlarmType;                                             /* 报警类型/命令码 */
+    UINT32      uChannel;                                               /* 通道号 */
+    UINT32      uStayDurationSec;                                       /* 停留时长，单位秒 */
+    UINT32      uTargetCount;                                           /* 本次携带的停留人员目标明细数量 */
+    UINT32      uPeopleCount;                                           /* 停留人员数量总数 */
+    NET_AlarmRetailTarget_S stTargets[NET_ALARM_RETAIL_TARGET_MAX_NUM]; /* 停留人员目标明细列表 */
+    INT64       llTimestampMs;                                          /* 报警时间戳，单位毫秒 */
+    BYTE        byPanoramaImg[NET_PIC_DATA_MAX_LEN];                    /* 全景 JPEG 二进制图片 */
+    UINT32      uPanoramaImgLen;                                        /* 全景 JPEG 图片长度 */
+    BYTE        byTargetImg[NET_PIC_DATA_MAX_LEN];                      /* 目标特写 JPEG 二进制图片 */
+    UINT32      uTargetImgLen;                                          /* 目标特写 JPEG 图片长度 */
+    BYTE        byReserved[64];                                         /* 保留字段 */
+} NET_AlarmRegionStayInfo_S;
+
+/**
+ * @brief 区域停留识别告警结构体指针类型
+ */
+typedef NET_AlarmRegionStayInfo_S* pNET_AlarmRegionStayInfo_S;
+
+/**
+ * @struct tagNET_AlarmShelfPlacementInfo
+ * @brief 智慧零售-货架摆放识别告警(0x3049)
+ * @note 缺货清单与摆放错误清单分开上报，各自最多 NET_ALARM_REGION_MAX_NUM 条；
+ *       结构体含大图数组，两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmShelfPlacementInfo
+{
+    UINT32      uAlarmType;                                        /* 报警类型/命令码 */
+    UINT32      uChannel;                                          /* 通道号 */
+    UINT32      uOutOfStockCount;                                  /* 缺货区域数量 */
+    UINT32      uMisplacedCount;                                   /* 摆放错误区域数量 */
+    NET_AlarmRetailRegion_S stOutOfStock[NET_ALARM_REGION_MAX_NUM]; /* 缺货区域明细：区域 id、区域坐标、缺货类别 */
+    NET_AlarmRetailRegion_S stMisplaced[NET_ALARM_REGION_MAX_NUM];  /* 摆放错误区域明细：区域 id、区域坐标、错误货物类别 */
+    INT64       llTimestampMs;                                     /* 报警时间戳，单位毫秒 */
+    BYTE        byPanoramaImg[NET_PIC_DATA_MAX_LEN];               /* 全景 JPEG 二进制图片 */
+    UINT32      uPanoramaImgLen;                                   /* 全景 JPEG 图片长度 */
+    BYTE        byReserved[64];                                    /* 保留字段 */
+} NET_AlarmShelfPlacementInfo_S;
+
+/**
+ * @brief 货架摆放识别告警结构体指针类型
+ */
+typedef NET_AlarmShelfPlacementInfo_S* pNET_AlarmShelfPlacementInfo_S;
+
+/**
+ * @struct tagNET_AlarmFlowHeatInfo
+ * @brief 智慧零售-客流热力统计告警(沿用 0x3045，载荷由通用 AI 目标体换成专用体)
+ * @note 字段与人员计数一致，差别在统计口径；识别框坐标的 2D 投影由客户端完成，
+ *       设备侧只给像素坐标；结构体含大图数组，两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmFlowHeatInfo
+{
+    UINT32      uAlarmType;                                             /* 报警类型/命令码 */
+    UINT32      uChannel;                                               /* 通道号 */
+    UINT32      uTargetCount;                                           /* 本次携带的人头目标明细数量 */
+    UINT32      uPeopleCount;                                           /* 人头数量总数 */
+    NET_AlarmRetailTarget_S stTargets[NET_ALARM_RETAIL_TARGET_MAX_NUM]; /* 人头目标明细列表 */
+    INT64       llTimestampMs;                                          /* 报警时间戳，单位毫秒 */
+    BYTE        byPanoramaImg[NET_PIC_DATA_MAX_LEN];                    /* 全景 JPEG 二进制图片 */
+    UINT32      uPanoramaImgLen;                                        /* 全景 JPEG 图片长度 */
+    BYTE        byReserved[64];                                         /* 保留字段 */
+} NET_AlarmFlowHeatInfo_S;
+
+/**
+ * @brief 客流热力统计告警结构体指针类型
+ */
+typedef NET_AlarmFlowHeatInfo_S* pNET_AlarmFlowHeatInfo_S;
+
+/**
+ * @struct tagNET_AlarmBarCounterInfo
+ * @brief 智慧零售-吧台卫生情况检查告警(沿用 0x3046，载荷由通用 AI 目标体换成专用体)
+ * @note 不合格区域与不合格目标分别成表，区域最多 NET_ALARM_REGION_MAX_NUM 条；
+ *       结构体含大图数组，两端按指针引用传参，禁止栈上拷贝
+ */
+typedef struct tagNET_AlarmBarCounterInfo
+{
+    UINT32      uAlarmType;                                             /* 报警类型/命令码 */
+    UINT32      uChannel;                                               /* 通道号 */
+    UINT32      uRegionCount;                                           /* 不合格区域数量 */
+    UINT32      uTargetCount;                                           /* 不合格目标数量 */
+    NET_AlarmRetailRegion_S stRegions[NET_ALARM_REGION_MAX_NUM];        /* 不合格区域明细：区域 id、区域坐标 */
+    NET_AlarmRetailTarget_S stTargets[NET_ALARM_RETAIL_TARGET_MAX_NUM]; /* 不合格目标明细：类别、置信度、识别框 */
+    INT64       llTimestampMs;                                          /* 报警时间戳，单位毫秒 */
+    BYTE        byPanoramaImg[NET_PIC_DATA_MAX_LEN];                    /* 全景 JPEG 二进制图片 */
+    UINT32      uPanoramaImgLen;                                        /* 全景 JPEG 图片长度 */
+    BYTE        byReserved[64];                                         /* 保留字段 */
+} NET_AlarmBarCounterInfo_S;
+
+/**
+ * @brief 吧台卫生情况检查告警结构体指针类型
+ */
+typedef NET_AlarmBarCounterInfo_S* pNET_AlarmBarCounterInfo_S;
+
 /* ==================== 通用抓拍结构体 ==================== */
 
 #define NET_CAPTURE_CROP_MAX_NUM 8 /* 单次抓拍最多裁剪小图数量 */
@@ -5253,6 +5559,241 @@ typedef struct tagNET_PetRecognitionInfo
 
 typedef NET_PetRecognitionInfo_S* pNET_PetRecognitionInfo_S;
 
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @struct tagNET_DamageDetectCfg
+ * @brief 破损检测配置信息 Damage detection configuration
+ * @note 用于NET_GET_DAMAGE_DETECT_CFG/NET_SET_DAMAGE_DETECT_CFG
+ */
+typedef struct tagNET_DamageDetectCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 破损检测区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_DamageDetectCfg_S;
+
+typedef NET_DamageDetectCfg_S* pNET_DamageDetectCfg_S;
+#endif
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+/**
+ * @struct tagNET_PackageZoneCfg
+ * @brief 分类包裹分区管理配置信息 Package zone management configuration
+ * @note 用于NET_GET_PACKAGE_ZONE_CFG/NET_SET_PACKAGE_ZONE_CFG
+ */
+typedef struct tagNET_PackageZoneCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 分类包裹分区管理区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_PackageZoneCfg_S;
+
+typedef NET_PackageZoneCfg_S* pNET_PackageZoneCfg_S;
+#endif
+
+#if CAP_SCENE_SMART_WAREHOUSING
+/**
+ * @struct tagNET_StorageSlotGoodsCfg
+ * @brief 库位货物检测配置信息 Storage slot goods detection configuration
+ * @note 用于NET_GET_STORAGE_SLOT_GOODS_CFG/NET_SET_STORAGE_SLOT_GOODS_CFG
+ */
+typedef struct tagNET_StorageSlotGoodsCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 库位货物检测区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_StorageSlotGoodsCfg_S;
+
+typedef NET_StorageSlotGoodsCfg_S* pNET_StorageSlotGoodsCfg_S;
+
+/**
+ * @struct tagNET_EmptyPalletCfg
+ * @brief 空托盘识别配置信息 Empty pallet detection configuration
+ * @note 用于NET_GET_EMPTY_PALLET_CFG/NET_SET_EMPTY_PALLET_CFG
+ */
+typedef struct tagNET_EmptyPalletCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 空托盘识别区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_EmptyPalletCfg_S;
+
+typedef NET_EmptyPalletCfg_S* pNET_EmptyPalletCfg_S;
+
+/**
+ * @struct tagNET_WorkUniformCfg
+ * @brief 工服识别配置信息 Work uniform detection configuration
+ * @note 用于NET_GET_WORK_UNIFORM_CFG/NET_SET_WORK_UNIFORM_CFG
+ */
+typedef struct tagNET_WorkUniformCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 工服识别区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_WorkUniformCfg_S;
+
+typedef NET_WorkUniformCfg_S* pNET_WorkUniformCfg_S;
+#endif
+
+#if CAP_SCENE_SMART_RETAIL
+/**
+ * @struct tagNET_FlowHeatStatisticsCfg
+ * @brief 客流热力统计配置信息 Flow heat statistics configuration
+ * @note 用于NET_GET_FLOW_HEAT_STATISTICS_CFG/NET_SET_FLOW_HEAT_STATISTICS_CFG
+ */
+typedef struct tagNET_FlowHeatStatisticsCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 客流热力统计识别框区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_FlowHeatStatisticsCfg_S;
+
+typedef NET_FlowHeatStatisticsCfg_S* pNET_FlowHeatStatisticsCfg_S;
+
+/**
+ * @brief 吧台卫生情况检查最大区域数量，与设备侧结构体数组长度保持一致
+ */
+#define NET_BAR_COUNTER_HYGIENE_RULE_MAX 4
+
+/**
+ * @struct tagNET_BarCounterHygieneRegion
+ * @brief 吧台卫生情况检查单个区域，带区域名称 Bar counter hygiene region with name
+ */
+typedef struct tagNET_BarCounterHygieneRegion
+{
+    CHAR        strName[NET_LEN_64];                 /* 区域名称，用于区分同一事件下的多块吧台区域 */
+    INT32       uPointCount;                         /* 区域顶点数量，最多32个 */
+    FLOAT       afPointX[32];                        /* 区域顶点X坐标数组 [0.0-1.0] */
+    FLOAT       afPointY[32];                        /* 区域顶点Y坐标数组 [0.0-1.0] */
+    BYTE        byRes[64];                           /* 保留字段 */
+}NET_BarCounterHygieneRegion_S;
+
+typedef NET_BarCounterHygieneRegion_S* pNET_BarCounterHygieneRegion_S;
+
+/**
+ * @struct tagNET_BarCounterHygieneCfg
+ * @brief 吧台卫生情况检查配置信息 Bar counter hygiene configuration
+ * @note 用于NET_GET_BAR_COUNTER_HYGIENE_CFG/NET_SET_BAR_COUNTER_HYGIENE_CFG
+ */
+typedef struct tagNET_BarCounterHygieneCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    INT32       nRuleCount;                          /* 区域数量，最多4个 */
+    NET_BarCounterHygieneRegion_S stRule[NET_BAR_COUNTER_HYGIENE_RULE_MAX]; /* 吧台区域规则，每个区域带名称 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_BarCounterHygieneCfg_S;
+
+typedef NET_BarCounterHygieneCfg_S* pNET_BarCounterHygieneCfg_S;
+
+/**
+ * @struct tagNET_PeopleCountingCfg
+ * @brief 人员计数配置信息 People counting configuration
+ * @note 用于NET_GET_PEOPLE_COUNTING_CFG/NET_SET_PEOPLE_COUNTING_CFG
+ */
+typedef struct tagNET_PeopleCountingCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_PeopleCountingCfg_S;
+
+typedef NET_PeopleCountingCfg_S* pNET_PeopleCountingCfg_S;
+
+/**
+ * @struct tagNET_RegionStayCfg
+ * @brief 区域停留识别配置信息 Region stay detection configuration
+ * @note 用于NET_GET_REGION_STAY_CFG/NET_SET_REGION_STAY_CFG
+ */
+typedef struct tagNET_RegionStayCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    NET_SmartRegion_S   stRegion;                    /* 区域停留识别框区域 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_RegionStayCfg_S;
+
+typedef NET_RegionStayCfg_S* pNET_RegionStayCfg_S;
+
+/**
+ * @brief 货架摆放识别最大区域数量，与设备侧结构体数组长度保持一致
+ */
+#define NET_SHELF_PLACEMENT_RULE_MAX 4
+
+/**
+ * @struct tagNET_ShelfPlacementRule
+ * @brief 货架摆放识别单个区域，带区域名称 Shelf placement rule with name
+ */
+typedef struct tagNET_ShelfPlacementRule
+{
+    CHAR        strName[NET_LEN_64];                 /* 区域名称，用于区分同一事件下的多块货架区域 */
+    INT32       uPointCount;                         /* 区域顶点数量，最多32个 */
+    FLOAT       afPointX[32];                        /* 区域顶点X坐标数组 [0.0-1.0] */
+    FLOAT       afPointY[32];                        /* 区域顶点Y坐标数组 [0.0-1.0] */
+    BYTE        byRes[64];                           /* 保留字段 */
+}NET_ShelfPlacementRule_S;
+
+typedef NET_ShelfPlacementRule_S* pNET_ShelfPlacementRule_S;
+
+/**
+ * @struct tagNET_ShelfPlacementCfg
+ * @brief 货架摆放识别配置信息 Shelf placement detection configuration
+ * @note 用于NET_GET_SHELF_PLACEMENT_CFG/NET_SET_SHELF_PLACEMENT_CFG
+ */
+typedef struct tagNET_ShelfPlacementCfg
+{
+    UINT32      uChannel;                            /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL        bEnable;                             /* 是否启用 0-不启用 1-启用 */
+    BOOL        bDynamicAnalysisEnable;              /* 是否启用动态分析 */
+    INT32       nSensitivity;                        /* 灵敏度[1,100] */
+    INT32       nRuleCount;                          /* 区域数量，最多4个 */
+    NET_ShelfPlacementRule_S stRule[NET_SHELF_PLACEMENT_RULE_MAX]; /* 货架区域规则，每个区域带名称 */
+    NET_AlarmSchedule_S stAlarmSchedule;             /* 布防时间 */
+    NET_LinkageList_S   stLinkageList;               /* 联动配置 */
+    BYTE        byRes[256];                          /* 保留字段 */
+}NET_ShelfPlacementCfg_S;
+
+typedef NET_ShelfPlacementCfg_S* pNET_ShelfPlacementCfg_S;
+#endif
+
 /**
  * @struct tagNET_ClimbFenceInfo
  * @brief 翻越围栏配置信息 Climb fence detection configuration
@@ -5492,13 +6033,14 @@ typedef NET_KeyAreaAbnormalStayInfo_S* pNET_KeyAreaAbnormalStayInfo_S;
  * @struct tagNET_OpenFlameLeaveInfo
  * @brief 明火离人检测配置信息
  * @note 用于NET_GET_OPEN_FLAME_LEAVE_INFO/NET_SET_OPEN_FLAME_LEAVE_INFO
- * @note 单区域规则，与明火识别(NET_OpenFlameCfg_S)为不同事件
+ * @note 多区域规则（最多4个），与明火识别(NET_OpenFlameCfg_S)为不同事件
  */
 typedef struct tagNET_OpenFlameLeaveInfo
 {
     UINT32                uChannel;        /* 通道号，IPC单通道设备填0 */
     BOOL                  bEnable;         /* 是否启用 0-不启用 1-启用 */
-    NET_SmartRegionRule_S stRule;          /* 明火离人规则（单区域） */
+    INT32                 uRuleCount;      /* 规则数量，最多4个 */
+    NET_SmartRegionRule_S stRule[4];       /* 明火离人规则，最多4个，nTimeThreshold为离人时间、nSensitivity为灵敏度 */
     NET_AlarmSchedule_S   stAlarmSchedule; /* 布防时间 */
     NET_LinkageList_S     stLinkageList;   /* 联动配置 */
     BYTE                  byReserved[256]; /* 保留字段 */
@@ -5510,17 +6052,18 @@ typedef NET_OpenFlameLeaveInfo_S* pNET_OpenFlameLeaveInfo_S;
 /**
  * @struct tagNET_QueueCrowdingInfo
  * @brief 排队拥挤检测配置信息 Queue crowding detection configuration
- * @note 用于NET_GET_QUEUE_CROWDING_INFO/NET_SET_QUEUE_CROWDING_INFO；单区域规则
+ * @note 用于NET_GET_QUEUE_CROWDING_INFO/NET_SET_QUEUE_CROWDING_INFO；多区域规则（最多4个）
+ * @note 每条规则的 nSensitivity 表示该区域内的面积占比[1,100]，不使用 nTimeThreshold
  */
 typedef struct tagNET_QueueCrowdingInfo
 {
-    UINT32              uChannel;        /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
-    BOOL                bEnable;         /* 是否启用 0-不启用 1-启用 */
-    INT32               nSensitivity;    /* 灵敏度 1~100 */
-    NET_SmartRegion_S   stRegion;        /* 检测区域，点数为0表示整幅画面 */
-    NET_AlarmSchedule_S stAlarmSchedule; /* 布防时间 */
-    NET_LinkageList_S   stLinkageList;   /* 联动配置 */
-    BYTE                byReserved[256]; /* 保留字段 */
+    UINT32                uChannel;        /* 通道号，IPC单通道设备填0  Channel ID, 0 for IPC */
+    BOOL                  bEnable;         /* 是否启用 0-不启用 1-启用 */
+    INT32                 uRuleCount;      /* 规则数量，最多4个 */
+    NET_SmartRegionRule_S stRule[4];       /* 排队拥挤规则，最多4个，nSensitivity 为面积占比 */
+    NET_AlarmSchedule_S   stAlarmSchedule; /* 布防时间 */
+    NET_LinkageList_S     stLinkageList;   /* 联动配置 */
+    BYTE                  byReserved[256]; /* 保留字段 */
 }NET_QueueCrowdingInfo_S;
 
 typedef NET_QueueCrowdingInfo_S* pNET_QueueCrowdingInfo_S;
@@ -6883,6 +7426,216 @@ typedef struct tagNET_IllegalParkingCap
 
 typedef NET_IllegalParkingCap_S* pNET_IllegalParkingCap_S;
 
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+/* 教师机讲台状态查询（NET_GET_CLASSROOM_PODIUM_STATE）：平台收到学生机 0x3060/0x3061
+   后主动来问「讲台有没有人」，empty⇒指导成立、occupied⇒互动成立 */
+/**
+ * @enum tagNETTVClassroomPodiumState
+ * @brief 教师机讲台区域人员状态（NET_GET_CLASSROOM_PODIUM_STATE=632 响应 nState 取值）
+ * @note  以枚举取代原散落的宏定义，便于类型约束与集中维护；
+ *        底层仍为 int，nState 字段保持 INT32 不变，二进制布局兼容。
+ */
+typedef enum tagNETTVClassroomPodiumState
+{
+    NET_CLASSROOM_PODIUM_UNKNOWN  = 0,   /* 没有答案（没判过/讲台没画/归属关） */
+    NET_CLASSROOM_PODIUM_EMPTY    = 1,   /* 讲台区域无人 */
+    NET_CLASSROOM_PODIUM_OCCUPIED = 2    /* 讲台区域有人 */
+} NET_CLASSROOM_PODIUM_STATE_E;
+
+
+/**
+ * @struct tagNET_ClassroomPodiumState
+ * @brief 教师机讲台状态（下行查询响应）
+ * @note  llAgeMs 是判定那拍到查询时刻的墙钟差，-1=还没判过；
+ *        平台据此判断这个答案现在还算不算数（感知停摆时帧时不前进，不能用帧时算 age）
+ */
+typedef struct tagNET_ClassroomPodiumState
+{
+    UINT32      uChannel;        /* 通道号，课堂单路填 0 */
+    INT32       nState;          /* 取值见 NET_CLASSROOM_PODIUM_STATE_E */
+    INT32       nReserved0;      /* 0 */
+    INT64       llAgeMs;         /* 判定那拍到查询时刻的墙钟差；-1=还没判过 */
+    CHAR        strReason[32];   /* 成因：ok/unconfigured/off/no_frame/... */
+    BYTE        byReserved[64];  /* 保留字段 */
+} NET_ClassroomPodiumState_S;
+
+
+typedef NET_ClassroomPodiumState_S* pNET_ClassroomPodiumState_S;
+
+/* 课程/名单下发（NET_SET_CLASSROOM_COURSE_INFO=633 / NET_GET_CLASSROOM_COURSE_INFO=634）：
+   平台课前把一节课的课程身份 + 教室 + 直播 + 师生名单推给设备。名单是变长的，
+   故载荷用 JSON 信封（szCourseJson）而非定长数组——照片地址只存不取（考勤暂缓），
+   JSON 里就是一个 photo 字段，待平台确认拿取方式后再接取图/建库，线格式不必再改。
+   平台下发/读回时须按 sizeof(NET_ClassroomCourseInfo_S) 分配缓冲区。 */
+#define NET_CLASSROOM_COURSE_JSON_MAX  32768   /* 课程/名单 JSON 上限（UTF-8，含照片地址） */
+
+typedef struct tagNET_ClassroomCourseInfo
+{
+    UINT32      uChannel;        /* 通道号，课堂单路填 0 */
+    INT32       nReserved0;      /* 0 */
+    CHAR        strCourseJson[NET_CLASSROOM_COURSE_JSON_MAX]; /* 课程/名单 JSON，NUL 结尾 */
+    BYTE        byReserved[64];  /* 保留字段 */
+} NET_ClassroomCourseInfo_S;
+
+typedef NET_ClassroomCourseInfo_S* pNET_ClassroomCourseInfo_S;
+
+/**
+ * @struct tagNET_ClassroomStatsHead
+ * @brief 课堂统计报文头（三条命令码共用，64 字节定长）
+ * @note  llSessionId 是会话幂等键的一半：新会话从 1 重新计 u32MsgSeq，
+ *        平台把 (llSessionId, u32MsgSeq) 当联合主键，同一 PK 重复到达直接丢弃。
+ *        u32MsgSeq 在一次会话内跨三类报文单调递增。
+ */
+typedef struct tagNET_ClassroomStatsHead
+{
+    UINT32      u32Magic;        /* NET_CLASSROOM_STATS_MAGIC */
+    UINT16      u16Version;      /* NET_CLASSROOM_STATS_VERSION */
+    UINT16      u16MsgType;      /* 报文类型：1=计数 2=段 3=预警 */
+    UINT32      u32MsgSeq;       /* 会话内 1 起单调递增，三类报文共用一条序列 */
+    UINT32      u32PayloadLen;   /* 头之后的字节数 */
+    UINT32      u32Flags;        /* 计数报文的位定义见 NET_CLASSROOM_STATS_FLAG_*；段/预警填 0 */
+    UINT32 u32Channel;      /* 通道号；单通道 IPC 填 0（占用原有对齐填充位，头长度不变） */
+    INT64       llSessionId;     /* 会话起点（单调毫秒） */
+    INT64       llSessionWallMs; /* 会话起点（墙钟毫秒） */
+    INT64       llWallMs;        /* 本包生成时刻（墙钟毫秒） */
+    INT64       llMonoMs;        /* 本包生成时刻（单调毫秒，设备内对账用） */
+    INT32       nDeviceRole;     /* 0=板机 / 1=教师机 / 2=学生机（按部署配置 role 自动填） */
+    INT32       nReserved;       /* 0 */
+} NET_ClassroomStatsHead_S;
+
+typedef NET_ClassroomStatsHead_S* pNET_ClassroomStatsHead_S;
+
+/**
+ * @struct tagNET_ClassroomStatsCounters
+ * @brief 课堂累计计数报文（0x6200）
+ * @note  所有计数字段都是**本会话累计值**，不是增量；「规避相同累加次数」靠
+ *        (会话, 序号) 幂等 + 覆盖写实现：平台收到新包直接替换旧值即可。
+ *        人数类 -1 = 设备不知道（没有下发应到人数/底库未交付），不是 0。
+ */
+typedef struct tagNET_ClassroomStatsCounters
+{
+    NET_ClassroomStatsHead_S stHead;
+
+    /* ---- 出勤 ---- */
+    INT32       nPresentNum;       /* 到课人数（已过时长门）；-1 = 未启用/未知 */
+    INT32       nNamedNum;         /* 其中已识别身份的人数 */
+    INT32       nExpectedNum;      /* 应到人数；-1 = 未知 */
+    INT32       nAbsentNum;        /* 应到−实到；>0 缺勤，<0 超员；-1 时看 FLAG_ABSENT_KNOWN */
+    UINT32      u32Flags;          /* NET_CLASSROOM_STATS_FLAG_*（与头里那份同值） */
+    INT32       nReserved0;
+    INT64       llClassStartWallMs;/* 「本课第一份有学生的样本」的墙钟；0 = 还没开始 */
+
+    /* ---- 当前画面（最近一份群体样本）---- */
+    INT32       nPersonMax;        /* 本会话屏上人数峰值 */
+    INT32       nPersonNum;        /* 当前屏上人数（含无证据行） */
+    INT32       nStudentNum;
+    INT32       nTeacherNum;
+    INT32       nStuEvidence;      /* 当前有骨骼证据的学生数（比率分母） */
+
+    /* ---- 学生动作次数（顺序：低头/抬头/转头/举手/站立/讨论）---- */
+    INT32       nActionBegin[6];
+    /* ---- 学生表情次数（顺序：愤怒/厌恶/恐惧/快乐/中性/悲伤/惊喜）---- */
+    INT32       nExprBegin[7];
+    /* ---- 教学行为（顺序：讲授/指导/板书/互动/巡视）---- */
+    INT32       nTeachBegin[5];
+    INT64       llTeachActiveMs[5];/* 该类行为累计时长（段 END 时结算，会话结束封口） */
+    /* ---- 学生行为（顺序：听讲/实践/演示/阅读/讨论）---- */
+    INT32       nStudyBegin[5];
+    INT64       llStudyActiveMs[5];
+
+    /* ---- AI 预警（顺序：未到/拖堂/早退/缺勤/中途离课/未巡视/接打电话/参与度低/纪律差/聚集/趴桌/玩手机）---- */
+    INT32       nAlertBegin[NET_CLASSROOM_STATS_ALERT_NUM];
+
+    /* ---- 当前读数 ---- */
+    INT32       nLeftMid;          /* 当前判定为中途离课的人数 */
+    INT32       nStuAttentionPct;  /* 专注度百分比 0~100；-1 = 无证据（flags 的 ATTENTION_KNOWN） */
+    INT32       nDisciplinePct;    /* 违纪占比（低头+背身+手机）/有证据学生；-1 = 无证据 */
+    INT32       nGatherNum;        /* 当前最大站立聚集人数；0 = 无 */
+    INT32       nDeskLeanNum;      /* 当前连续低头超过 desk_hold_sec 的人数 */
+    INT32       nPatrolAgeSec;     /* 距上次巡视的秒数；本课还没巡过时从上课起算；-1 = 还没上课 */
+    UINT32      u32AlertActiveMask;/* 当前处于激活态的预警位（位号 = 预警类别下标）*/
+    UINT32      u32Reserved1;
+} NET_ClassroomStatsCounters_S;
+
+typedef NET_ClassroomStatsCounters_S* pNET_ClassroomStatsCounters_S;
+
+/**
+ * @struct tagNET_ClassroomStatsSegItem
+ * @brief 一条行为段（自包含：起止/时长都在里面，不依赖前后包配对）
+ */
+typedef struct tagNET_ClassroomStatsSegItem
+{
+    BYTE        u8Kind;           /* 1=教学行为（206~210） 2=学生行为（107~111） */
+    BYTE        u8Phase;          /* 1=BEGIN 2=UPDATE 3=END */
+    UINT16      u16Behavior;      /* 行为号 107/108/109/110/111 或 206~210 */
+    INT32       nPersonId;        /* 跟踪 ID；班级级哨兵为 0 */
+    INT32       nSeatId;          /* 座位号；未分配 -1 */
+    INT32       nExprClass;       /* 非表情段恒 -1（预留，表情段不走本通道）*/
+    INT32       nReserved;        /* 0 */
+    INT64       llBeginWallMs;    /* 段起点（墙钟毫秒）*/
+    INT64       llEndWallMs;      /* 段终点；BEGIN 行填 0 */
+    INT64       llDurationMs;     /* BEGIN 行填 0；END 行 = 终点−起点 */
+    INT64       llEventSeq;       /* 与报表 events[] 对账用的事件序号；0 = 没进过事件环 */
+} NET_ClassroomStatsSegItem_S;
+
+typedef NET_ClassroomStatsSegItem_S* pNET_ClassroomStatsSegItem_S;
+
+/**
+ * @struct tagNET_ClassroomStatsSegments
+ * @brief 行为段批量报文（0x6201）
+ */
+typedef struct tagNET_ClassroomStatsSegments
+{
+    NET_ClassroomStatsHead_S  stHead;
+    UINT32                    u32Count;     /* 1..NET_CLASSROOM_STATS_SEG_MAX */
+    UINT32                    u32Reserved;
+    NET_ClassroomStatsSegItem_S arrItems[NET_CLASSROOM_STATS_SEG_MAX];
+} NET_ClassroomStatsSegments_S;
+
+typedef NET_ClassroomStatsSegments_S* pNET_ClassroomStatsSegments_S;
+
+/**
+ * @struct tagNET_ClassroomStatsAlertItem
+ * @brief 一条预警记录
+ * @note  平台只对 phase==BEGIN 计数；UPDATE 只更新当前值，END 关闭这一段。
+ *        value 的含义随类型变（人数/百分比/秒），见对接文档。
+ */
+typedef struct tagNET_ClassroomStatsAlertItem
+{
+    UINT16      u16Type;         /* 预警类别 0~11 */
+    UINT16      u16Phase;        /* 1=BEGIN 2=UPDATE 3=END */
+    INT32       nValue;          /* BEGIN/UPDATE/END 时的读数；无读数填 1 */
+    INT64       llWallMs;        /* 本记录生成时刻（墙钟）*/
+    INT64       llBeginWallMs;   /* 这一段预警的起点（BEGIN 行 = llWallMs）*/
+    INT64       llDurationMs;    /* END 行 = llWallMs − llBeginWallMs；BEGIN/UPDATE 填 0 */
+    INT64       llEventSeq;      /* 预留：与事件对账；当前恒 0 */
+} NET_ClassroomStatsAlertItem_S;
+
+typedef NET_ClassroomStatsAlertItem_S* pNET_ClassroomStatsAlertItem_S;
+
+/**
+ * @struct tagNET_ClassroomStatsAlerts
+ * @brief 预警边沿批量报文（0x6202）
+ */
+typedef struct tagNET_ClassroomStatsAlerts
+{
+    NET_ClassroomStatsHead_S     stHead;
+    UINT32                       u32Count;   /* 1..NET_CLASSROOM_STATS_ALERT_MAX */
+    UINT32                       u32Reserved;
+    NET_ClassroomStatsAlertItem_S arrItems[NET_CLASSROOM_STATS_ALERT_MAX];
+} NET_ClassroomStatsAlerts_S;
+
+typedef NET_ClassroomStatsAlerts_S* pNET_ClassroomStatsAlerts_S;
+
+/* 平台 ABI：尺寸一改就 BUILD-FAIL，而不是让平台读到错位字段 */
+static_assert(sizeof(NET_ClassroomStatsHead_S) == 64, "classroom stats head must stay 64 bytes");
+static_assert(sizeof(NET_ClassroomStatsCounters_S) == 376, "classroom counters payload is a platform ABI");
+static_assert(sizeof(NET_ClassroomStatsSegItem_S) == 56, "classroom segment item is a platform ABI");
+static_assert(sizeof(NET_ClassroomStatsSegments_S) == 1416, "classroom segments payload is a platform ABI");
+static_assert(sizeof(NET_ClassroomStatsAlertItem_S) == 40, "classroom alert item is a platform ABI");
+static_assert(sizeof(NET_ClassroomStatsAlerts_S) == 392, "classroom alerts payload is a platform ABI");
+#endif
+
 /**
  * @struct tagNET_SmartCap
  * @brief 智能能力集  Smart capability set
@@ -7560,6 +8313,35 @@ NET_API BOOL STDCALL NET_serverRegisterSetReflectiveClothingConfigCb(NET_CB_SetD
 /* 智能事件配置回调注册接口 */
 NET_API BOOL STDCALL NET_serverRegisterGetPetRecognitionInfoCb(NET_CB_GetDevConfigByCommand pCb);
 NET_API BOOL STDCALL NET_serverRegisterSetPetRecognitionInfoCb(NET_CB_SetDevConfigByCommand pCb);
+
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION || CAP_SCENE_SMART_WAREHOUSING
+NET_API BOOL STDCALL NET_serverRegisterGetDamageDetectConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetDamageDetectConfigCb(NET_CB_SetDevConfigByCommand pCb);
+#endif
+#if CAP_SCENE_INDUSTRIAL_PARK_EXHIBITION
+NET_API BOOL STDCALL NET_serverRegisterGetPackageZoneConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetPackageZoneConfigCb(NET_CB_SetDevConfigByCommand pCb);
+#endif
+#if CAP_SCENE_SMART_WAREHOUSING
+NET_API BOOL STDCALL NET_serverRegisterGetStorageSlotGoodsConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetStorageSlotGoodsConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetEmptyPalletConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetEmptyPalletConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetWorkUniformConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetWorkUniformConfigCb(NET_CB_SetDevConfigByCommand pCb);
+#endif
+#if CAP_SCENE_SMART_RETAIL
+NET_API BOOL STDCALL NET_serverRegisterGetFlowHeatStatisticsConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetFlowHeatStatisticsConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetBarCounterHygieneConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetBarCounterHygieneConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetPeopleCountingConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetPeopleCountingConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetRegionStayConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetRegionStayConfigCb(NET_CB_SetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterGetShelfPlacementConfigCb(NET_CB_GetDevConfigByCommand pCb);
+NET_API BOOL STDCALL NET_serverRegisterSetShelfPlacementConfigCb(NET_CB_SetDevConfigByCommand pCb);
+#endif
 NET_API BOOL STDCALL NET_serverRegisterGetClimbFenceInfoCb(NET_CB_GetDevConfigByCommand pCb);
 NET_API BOOL STDCALL NET_serverRegisterSetClimbFenceInfoCb(NET_CB_SetDevConfigByCommand pCb);
 

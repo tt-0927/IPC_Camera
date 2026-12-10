@@ -130,6 +130,8 @@ if [ "${DEVICE_TYPE}" == "TV-3881T" ]; then
     UPGRADE_ID_INDEX=881
 elif [ "${DEVICE_TYPE}" == "TV-3882TI" ]; then
     UPGRADE_ID_INDEX=882
+elif [ "${DEVICE_TYPE}" == "TV-3882H" ]; then
+    UPGRADE_ID_INDEX=82H
 elif [ "${DEVICE_TYPE}" == "TV-3881TJY" ]; then
     UPGRADE_ID_INDEX=81J
 fi
@@ -267,17 +269,6 @@ copy_app_files() {
     #拷贝config配置
     cp -a ${CONFIG_PATH}/design_data/* ${UPGRADE_PATH}/${RUN_PATH}/.config/design_data/
 
-    # 课堂 AI 分析默认配置：仅课堂型号下发；缺省 enable=false，由网页/接口显式开启
-    if [[ "$DEVICE_TYPE" == "TV-3881TJY" ]]; then
-        if [ -f "${CONFIG_PATH}/classroom/classroom_config.json" ]; then
-            cp -a "${CONFIG_PATH}/classroom/classroom_config.json" \
-                  "${UPGRADE_PATH}/${RUN_PATH}/.config/user_data/"
-            info "已下发课堂 AI 分析默认配置"
-        else
-            warn "未找到课堂 AI 分析默认配置: ${CONFIG_PATH}/classroom/classroom_config.json"
-        fi
-    fi
-
     #服务器所有执行文件到bin目录
     cp -r ${BIN_PATH:?}/* ${UPGRADE_PATH}/${RUN_PATH}/bin
 
@@ -340,6 +331,8 @@ copy_app_files() {
         cp -a ${IQ_PATH}/sc831hai_default_default.json ${UPGRADE_PATH}/etc/iqfiles
     elif [ "$DEVICE_TYPE" == "TV-3881T" ]; then
         cp -a ${IQ_PATH}/sc850sl_default_default.json ${UPGRADE_PATH}/etc/iqfiles
+    elif [ "$DEVICE_TYPE" == "TV-3882H" ]; then
+        cp -a ${IQ_PATH}/sc831hai_882H_default_default.json ${UPGRADE_PATH}/etc/iqfiles/sc831hai_default_default.json
     elif [ "$DEVICE_TYPE" == "TV-3881TJY" ]; then
         cp -a ${IQ_PATH}/sc850sl_default_default.json ${UPGRADE_PATH}/etc/iqfiles
     else
@@ -362,12 +355,16 @@ copy_model_files() {
     if [ "$IS_COPY_MODEL" = true ]; then
         echo "拷贝模型文件..."
 
-        if [ "${DEVICE_TYPE}" == "TV-3881T" ]; then
+        if [[ "${DEVICE_TYPE}" == "TV-3881T" || "${DEVICE_TYPE}" == "TV-3882H" ]]; then
         cp -a ${MODEL_PATH}/*Detect* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*Face* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*LicensePlateRec* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*group* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*Attribute* ${UPGRADE_PATH}/${RUN_PATH}/model/
+        cp -a ${MODEL_PATH}/kitchen_itc_yolov8n_1024x576_v3_rv1126b.rknn ${UPGRADE_PATH}/${RUN_PATH}/model/
+        cp -a ${MODEL_PATH}/*fight* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 打架斗殴模型相关
+        cp -a ${MODEL_PATH}/*Climbing* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 攀爬模型相关
+        cp -a ${MODEL_PATH}/*Mouse* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 鼠患识别相关
         elif [ "${DEVICE_TYPE}" == "TV-3881TJY" ]; then
         cp -a ${TV_3881TJY_MODEL_PATH}/* ${UPGRADE_PATH}/${RUN_PATH}/model/
         elif [ "${DEVICE_TYPE}" == "TV-3882TI" ]; then
@@ -376,8 +373,12 @@ copy_model_files() {
         cp -a ${MODEL_PATH}/*LicensePlateRec* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*group* ${UPGRADE_PATH}/${RUN_PATH}/model/
         cp -a ${MODEL_PATH}/*Attribute* ${UPGRADE_PATH}/${RUN_PATH}/model/
-        #cp -a ${MODEL_PATH}/internvl3-1B-Instruct_vision_rv1126b.rknn ${UPGRADE_PATH}/${RUN_PATH}/model/
+        cp -a ${MODEL_PATH}/internvl3-1B-Instruct_vision_rv1126b.rknn ${UPGRADE_PATH}/${RUN_PATH}/model/
         #cp -a ${MODEL_PATH}/internvl3-1b-instruct_122_w8a8_rv1126b.rkllm ${UPGRADE_PATH}/${RUN_PATH}/model/
+        #cp -a ${MODEL_PATH}/kitchen_itc_yolov8n_1024x576_v3_rv1126b.rknn ${UPGRADE_PATH}/${RUN_PATH}/model/
+        cp -a ${MODEL_PATH}/*fight* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 打架斗殴模型相关
+        cp -a ${MODEL_PATH}/*Climbing* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 攀爬模型相关
+        cp -a ${MODEL_PATH}/*Mouse* ${UPGRADE_PATH}/${RUN_PATH}/model/ # 鼠患识别相关
         fi
     else
         echo "不拷贝模型文件..."

@@ -24,7 +24,12 @@
 #include <condition_variable>
 
 #include "NetTVSDKClientInterface.h"
+
+/* 前置声明（CAlarmListener 定义于全局作用域）：裁剪 BU_SJCL 时仅声明不引入 */
+class CAlarmListener;
+#ifndef BU_SJCL_EXCLUDE
 #include "BG6_ZHSJ/BU_SJCL/AlarmListener.h"
+#endif
 
 using namespace tvsdk;
 
@@ -199,13 +204,23 @@ private:
      * @brief SSE长连接循环线程函数（备用心跳方式）
      */
     /**
-     * @brief   : 回收线程对象：非当前线程则 join，否则 detach。
+     * @brief   : 回收线程对象：非当前线程则有界等待后 join，否则（超时/自回收）detach。
      * @param [in,out] stThread 待回收的线程对象，回收后不可再使用。
+     * @param [in] pExited 与该线程配对的退出标志（由 SpawnLoopThread 创建并登记）。
      * @return  无
-     * @note 必须在未持有 m_stThreadLifecycleMutex 的情况下调用，
-     *        否则会与线程自身争锁导致死锁。
+     * @note 必须在未持有 m_stThreadLifecycleMutex 的情况下调用；
+     *       循环线程卡死（半开 TCP 在飞请求）时 3 秒兜底后 detach。
      */
-    static void ReapThread(std::thread &stThread);
+    void ReapThread(std::thread &stThread, std::shared_ptr<std::atomic<bool>> pExited);
+
+    /**
+     * @brief   : 创建会话循环线程的统一入口：shared_from_this 自持 + 退出登记。
+     * @param [in] fn 循环函数（HeartbeatLoop / ReconnectLoop / SseLoop）。
+     * @param [in,out] rpExited 输出：与本线程配对的、新生成的退出标志。
+     * @return  新线程对象。
+     * @note 自持保证超时 detach 后线程仍能安全跑完循环并登记退出。
+     */
+    std::thread SpawnLoopThread(void (CUserSession::*fn)(), std::shared_ptr<std::atomic<bool>> &rpExited);
 
     void SseLoop();
 
@@ -303,6 +318,14 @@ private:
      * 使 join 不再受 1 秒切片的睡眠相位影响（登出路径耗时的主要来源）。 */
     std::mutex m_stRunWaitMutex;
     std::condition_variable m_cvRunWait;
+
+    /* 循环线程退出登记：SpawnLoopThread 生成独立标志配对存放在 m_pXXXExited，
+     * 线程结束时置位并 notify m_cvLoopExit，ReapThread 据此做有界 join。 */
+    std::mutex m_stLoopExitMutex;
+    std::condition_variable m_cvLoopExit;
+    std::shared_ptr<std::atomic<bool>> m_pSseExited;
+    std::shared_ptr<std::atomic<bool>> m_pHeartbeatExited;
+    std::shared_ptr<std::atomic<bool>> m_pReconnectExited;
 
     /* Alarm members */
     std::shared_ptr<CAlarmListener> m_pAlarmManager;

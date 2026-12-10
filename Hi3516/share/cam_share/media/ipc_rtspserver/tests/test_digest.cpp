@@ -10,9 +10,12 @@
 #include "auth/digest.h"
 
 #include "support/md5.h"
+#include "support/sha256.h"
 #include "support/text.h"
 
 #include "test_support.h"
+
+#include <cstdio>
 
 using namespace ipc_rtsp;
 using namespace ipc_rtsp::detail;
@@ -145,4 +148,101 @@ RTSP_TEST_CASE(nonce_store_rotates_and_matches)
     RTSP_CHECK(second != first);
     RTSP_CHECK(store.Matches(second));
     RTSP_CHECK(!store.Matches(first));
+}
+
+RTSP_TEST_CASE(digest_stale_challenge_matches_vlc_2016_parser)
+{
+    const AuthConfig config = MakeConfig();
+    const std::string challenge = BuildDigestChallenge(config, "new-nonce", true);
+    char realm[128] = {};
+    char nonce[128] = {};
+    char stale[16] = {};
+    /* 保留 live555 2016.11.28 的参数顺序要求，加宽度限制避免测试缓冲溢出。 */
+    RTSP_CHECK_EQ(std::sscanf(challenge.c_str(), "Digest realm=\"%127[^\"]\", nonce=\"%127[^\"]\", stale=%15[a-zA-Z]", realm, nonce, stale),
+                  3);
+    RTSP_CHECK_EQ(std::string(stale), std::string("true"));
+    RTSP_CHECK_EQ(std::string(nonce), std::string("new-nonce"));
+    RTSP_CHECK(BuildDigestChallenge(config, "new-nonce").find("stale=") == std::string::npos);
+}
+
+RTSP_TEST_CASE(nonce_expiry_boundary_retains_only_one_previous_value)
+{
+    NonceStore store;
+    const std::string first = store.Current(1000, 300);
+    RTSP_CHECK_EQ(store.Current(301000, 300), first);
+    RTSP_CHECK(!store.MatchesExpired(first));
+    const std::string second = store.Current(301001, 300);
+    RTSP_CHECK(first != second);
+    RTSP_CHECK(store.MatchesExpired(first));
+    RTSP_CHECK(!store.Matches(first));
+    RTSP_CHECK(!store.MatchesExpired(second));
+    RTSP_CHECK(!store.MatchesExpired("unknown"));
+    store.Current(601002, 300);
+    RTSP_CHECK(!store.MatchesExpired(first));
+    RTSP_CHECK(store.MatchesExpired(second));
+    store.Rotate();
+    RTSP_CHECK(!store.MatchesExpired(second));
+}
+
+RTSP_TEST_CASE(sha256_fips_and_block_boundary_vectors)
+{
+    RTSP_CHECK_EQ(Sha256Hex(""), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+    RTSP_CHECK_EQ(Sha256Hex("abc"), std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(1000000, 'a')), std::string("cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(55, 'a')), std::string("9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(56, 'a')), std::string("b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(63, 'a')), std::string("7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(64, 'a')), std::string("ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(65, 'a')), std::string("635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(119, 'a')), std::string("31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(120, 'a')), std::string("2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(127, 'a')), std::string("c57e9278af78fa3cab38667bef4ce29d783787a2f731d4e12200270f0c32320a"));
+    RTSP_CHECK_EQ(Sha256Hex(std::string(128, 'a')), std::string("6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e"));
+    std::string binary;
+    for (unsigned i = 0; i < 256; ++i)
+        binary.push_back(static_cast<char>(i));
+    RTSP_CHECK_EQ(Sha256Hex(binary), std::string("40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"));
+}
+
+RTSP_TEST_CASE(auth_algorithms_and_modes_use_independent_digest_vectors)
+{
+    // 固定响应由 Python hashlib 独立计算，不能以被测 hash 同时构造和验证。
+    AuthConfig config;
+    config.user = "camera";
+    config.realm = "test realm";
+    config.password = "test password";
+    const std::string prefix = "Digest username=\"camera\", realm=\"test realm\", nonce=\"nonce1\", uri=\"/live\", ";
+    const std::string md5 = prefix + "algorithm=MD5, response=\"a0b9fd29b20286998291b0c35e802ece\"";
+    const std::string sha = prefix + "algorithm=SHA-256, response=\"9965c4846b3a446339a6d32c54e9b6a0672eaafa872cd97ad1cf23f0476e8dfe\"";
+    const std::string sha_qop = prefix + "algorithm=SHA-256, qop=auth, nc=00000001, cnonce=\"client1\", "
+                                         "response=\"69b2cfd9abdd85b7c2af5487fdfd30fee593b3d6f88c0158ce9b570504515b50\"";
+    const std::string basic = "Basic Y2FtZXJhOnRlc3QgcGFzc3dvcmQ=";
+    for (AuthMode mode : { AuthMode::Digest, AuthMode::DigestBasic })
+    {
+        config.mode = mode;
+        for (DigestAlgorithm algorithm : { DigestAlgorithm::Md5, DigestAlgorithm::Sha256, DigestAlgorithm::Md5Sha256 })
+        {
+            config.algorithm = algorithm;
+            RTSP_CHECK((VerifyDigest(config, "PLAY", "/live", md5, "nonce1") == AuthResult::Ok) == (algorithm != DigestAlgorithm::Sha256));
+            RTSP_CHECK((VerifyDigest(config, "PLAY", "/live", sha, "nonce1") == AuthResult::Ok) == (algorithm != DigestAlgorithm::Md5));
+            RTSP_CHECK((VerifyDigest(config, "PLAY", "/live", sha_qop, "nonce1") == AuthResult::Ok) == (algorithm != DigestAlgorithm::Md5));
+            RTSP_CHECK((VerifyDigest(config, "PLAY", "/live", basic, "nonce1") == AuthResult::Ok) == (mode == AuthMode::DigestBasic));
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", basic + "x", "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5 + ", algorithm=unknown", "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5 + ", qop=auth-int", "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5 + ", qop=auth, qop=auth", "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5 + ", qop=auth", "nonce1") != AuthResult::Ok);
+            config.password = "wrong";
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5, "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", sha_qop, "nonce1") != AuthResult::Ok);
+            RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", basic, "nonce1") != AuthResult::Ok);
+            config.password = "test password";
+        }
+    }
+    config.mode = AuthMode::Digest;
+    config.algorithm = DigestAlgorithm::Sha256;
+    RTSP_CHECK(VerifyDigest(config, "PLAY", "/live", md5.substr(0, prefix.size()) + md5.substr(prefix.size() + 15), "nonce1") !=
+               AuthResult::Ok);
+    RTSP_CHECK(BuildDigestChallenge(config, "new", true).find("stale=true, algorithm=SHA-256") != std::string::npos);
+    RTSP_CHECK(DigestField("Digest username=\"x, algorithm=SHA-256\", algorithm=MD5", "algorithm") == "MD5");
 }

@@ -1,6 +1,7 @@
-if(ENABLE_GAT1400)
+# 门控：外部 -DENABLE_GAT1400 兼容保留；hi3516 设备画像经 IPC_CAP_GAT1400 开启
+if(ENABLE_GAT1400 OR IPC_CAP_GAT1400)
     include(${CMAKE_CURRENT_LIST_DIR}/viid/viid.cmake)
-    message(STATUS "==== GAT1400 support ====")
+    message("==========> [${PROJECT_NAME}] 使用[GAT1400]模块 (ProtocolAccess) <===========")
     # 使能GAT1400代码相关宏定义
     add_compile_definitions(ENABLE_GAT1400_SRC)
 
@@ -20,6 +21,4 @@ if(ENABLE_GAT1400)
     endforeach()
 
     list(APPEND SRC_LIST ${GAT1400_LIST})
-else()
-    message(STATUS "==== GAT1400 not support ====")
 endif()

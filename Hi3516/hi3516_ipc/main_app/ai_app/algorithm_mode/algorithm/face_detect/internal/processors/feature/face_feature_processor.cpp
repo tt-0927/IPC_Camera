@@ -14,12 +14,17 @@
 #include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
-
+#if CAP_LOCAL_STORAGE
 #include "capture_ctrl.h"
+#include "storage_manage.h"
+#endif
+#include "email_event_formatter.h"
 #include "email_manage.h"
+#include "event_linkage_dict.h"
 #include "face_capture_processor.hpp"
 #include "face_manage.h"
-#include "storage_manage.h"
+#include "system_manage.h"
+
 #include "time_utils.h"
 #include "video_frame_jpeg_encoder.hpp"
 namespace
@@ -1434,7 +1439,7 @@ void CFaceFeatureProcessor::handleCompareLinkage(bool bSuccess,
     stEventInfo.nChnId = nChnId < 0 ? 0 : nChnId;
     stEventInfo.strStartTime = TimeUtils_NS::get_currentDateWithDash() + " " + TimeUtils_NS::get_currentTimeWithColon();
     stEventInfo.strEndTime = stEventInfo.strStartTime;
-
+    #if CAP_LOCAL_STORAGE
     if (stOptions.bUploadSdCard && CStorageManage::instance()->get_SdCardStatus() == SD_CARD_STATUS_E::NORMAL)
     {
         const int nCaptureRet = CCaptureCtrl::instance()->set_event_capture(false, stEventInfo);
@@ -1452,7 +1457,7 @@ void CFaceFeatureProcessor::handleCompareLinkage(bool bSuccess,
             dlog_error("人脸比对事件[211]启动抓图失败: ret[%d]", nCaptureRet);
         }
     }
-
+    #endif
     if (!strPanoramaImagePath.empty())
     {
         strUploadImagePath = strPanoramaImagePath;
@@ -1488,22 +1493,13 @@ void CFaceFeatureProcessor::handleCompareLinkage(bool bSuccess,
     {
         Network::EmailEventInfo_S stEmailInfo;
 
-        std::string compareResult;
-        if (bSuccess)
-        {
-            stEmailInfo.strSubject = "人脸比对成功";
-            compareResult = "人脸比对成功";
-        }
-        else
-        {
-            stEmailInfo.strSubject = "人脸比对失败";
-            compareResult = "人脸比对失败";
-        }
-        std::ostringstream oss;
-        oss << "人脸比对结果: " << compareResult << "\n"
-            << "日期: " << TimeUtils_NS::get_currentDateWithDash() << "\n"
-            << "时间: " << TimeUtils_NS::get_currentTimeWithColon();
-        stEmailInfo.strMessage = oss.str();
+        const Event::Type_E enEmailEventType = bSuccess ? Event::Type_E::FACE_COMPARE_SUCCESS : Event::Type_E::FACE_COMPARE_FAIL;
+        System::DeviceConfig_S stDeviceConfig;
+        SystemManage::instance()->get_device_config(stDeviceConfig);
+        Network::CEmailEventFormatter::fill_event(stEmailInfo,
+                                                  stDeviceConfig.enLanguage,
+                                                  EventLinkageDict::get_email_event_name(stDeviceConfig.enLanguage, enEmailEventType),
+                                                  TimeUtils_NS::get_currentTimestampMs());
         stEmailInfo.vecImageFile = vecImageFile;
         CEmailManage::instance()->HandleEmail(stEmailInfo);
     }
