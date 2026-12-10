@@ -2504,6 +2504,7 @@ void deal(Json::Object* pRootJson, NET_ClassroomPodiumState_S& stInfo, bool bOut
     convert.field(pRootJson, "AgeMs", llAgeMs);
     stInfo.llAgeMs = static_cast<INT64>(llAgeMs);
     convert.field(pRootJson, "Reason", stInfo.strReason);
+    convert.field(pRootJson, "Reason", stInfo.szReason);
 }
 
 void deal(Json::Object* pRootJson, NET_ClassroomCourseInfo_S& stInfo, bool bOutStruct)
@@ -2518,4 +2519,7 @@ void deal(Json::Object* pRootJson, NET_ClassroomCourseInfo_S& stInfo, bool bOutS
     convert.field(pRootJson, "DeviceRole", stInfo.nDeviceRole);
     convert.field(pRootJson, "CourseJson", stInfo.strCourseJson);
 }
+    convert.field(pRootJson, "CourseJson", stInfo.szCourseJson);
+}
+
 }

@@ -1497,10 +1497,10 @@ typedef enum tagNETTVCfgCmd
     NET_SET_MOUSE_DETECTION_INFO          = 629,    /* 设置鼠患识别配置, 参见 #NET_MouseDetectionInfo_S */
     NET_GET_ROOFTOP_STAY_INFO             = 630,    /* 获取天台滞留配置, 参见 #NET_RooftopStayInfo_S */
     NET_SET_ROOFTOP_STAY_INFO             = 631,    /* 设置天台滞留配置, 参见 #NET_RooftopStayInfo_S */
-
     NET_GET_CLASSROOM_PODIUM_STATE        = 632,    /* 获取教师机讲台状态, 参见 #NET_ClassroomPodiumState_S */
     NET_SET_CLASSROOM_COURSE_INFO         = 633,    /* 下发课程/名单（课前）, 参见 #NET_ClassroomCourseInfo_S */
     NET_GET_CLASSROOM_COURSE_INFO         = 634,    /* 读回课程/名单, 参见 #NET_ClassroomCourseInfo_S */
+
 
     NET_GET_DAMAGE_DETECT_CFG            = 635,    /* 获取破损检测配置, 参见 #NET_DamageDetectCfg_S */
     NET_SET_DAMAGE_DETECT_CFG            = 636,    /* 设置破损检测配置, 参见 #NET_DamageDetectCfg_S */
@@ -4710,6 +4710,10 @@ typedef enum tagNETTVClassroomPodiumState
     NET_CLASSROOM_PODIUM_EMPTY    = 1,   /* 讲台区域无人 */
     NET_CLASSROOM_PODIUM_OCCUPIED = 2    /* 讲台区域有人 */
 } NET_CLASSROOM_PODIUM_STATE_E;
+/* 教师机讲台状态查询（NET_GET_CLASSROOM_PODIUM_STATE） */
+#define NET_CLASSROOM_PODIUM_UNKNOWN   0   /* 没有答案（没判过/讲台没画/归属关） */
+#define NET_CLASSROOM_PODIUM_EMPTY     1   /* 讲台区域无人 */
+#define NET_CLASSROOM_PODIUM_OCCUPIED  2   /* 讲台区域有人 */
 
 /**
  * @struct tagNET_ClassroomPodiumState
@@ -4723,6 +4727,10 @@ typedef struct tagNET_ClassroomPodiumState
     INT32       nReserved0;      /* 0 */
     INT64       llAgeMs;         /* 判定那拍到查询时刻的墙钟差；-1=还没判过 */
     CHAR        strReason[32];   /* 成因：ok/unconfigured/off/no_frame/... */
+    INT32       nState;          /* NET_CLASSROOM_PODIUM_* */
+    INT32       nReserved0;      /* 0 */
+    INT64       llAgeMs;         /* 判定那拍到查询时刻的墙钟差；-1=还没判过 */
+    CHAR        szReason[32];    /* 成因：ok/unconfigured/off/no_frame/... */
     BYTE        byReserved[64];  /* 保留字段 */
 } NET_ClassroomPodiumState_S;
 
@@ -4737,6 +4745,9 @@ typedef struct tagNET_ClassroomCourseInfo
     INT32       nDeviceRole;     /* 0 教师机/1 学生机/2 未分档(ROLE_BOTH)；角色以 JSON 内 device_role 为准 */
     INT32       nReserved0;      /* 0 */
     CHAR        strCourseJson[NET_CLASSROOM_COURSE_JSON_MAX]; /* 课程/名单 JSON，NUL 结尾 */
+    INT32       nDeviceRole;     /* 0 教师机/1 学生机/2 板机 */
+    INT32       nReserved0;      /* 0 */
+    CHAR        szCourseJson[NET_CLASSROOM_COURSE_JSON_MAX]; /* 课程/名单 JSON，null 结尾 */
     BYTE        byReserved[64];  /* 保留字段 */
 } NET_ClassroomCourseInfo_S;
 

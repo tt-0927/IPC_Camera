@@ -63,6 +63,9 @@ struct EventTriggerContext_S
        （ev_seq 是 uint64，塞不进 int 的 nTargetId）；默认空 = 旧行为不变 */
     std::string strObjectId;
     /* TVSDK 目标类型，0:未知 1:人 2:车 3:非机动车 4:人脸 */
+    /* TVSDK 结构体 strObjectID 的可选覆盖：非空时推送层用它而不是 to_string(nTargetId) */
+    std::string strObjectId;
+    /* TVSDK 目标类型，0:未知 1:人 2:车 */
     int nObjectType = 0;
     /* TVSDK 目标置信度，范围 0~1 */
     float fConfidence = 0.0f;

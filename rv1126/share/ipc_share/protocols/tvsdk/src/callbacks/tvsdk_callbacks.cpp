@@ -9182,6 +9182,7 @@ static NET_COMMON_ECODE_E cb_get_dev_config(INT32 dwChannelID, INT32 dwCommand, 
         const std::string strData = normalize_data_json(outJson);
         /* 信封定长（预编译库 ABI 钉死 NET_CLASSROOM_COURSE_JSON_MAX，不可扩）：toJson 会比下发原文
            多出 valid/recv_ms/student_count 等元字段，满员名单（256 学生 + 照片地址）可能
+           多出 valid/recv_ms/student_count/device_role 等元字段，满员名单（256 学生 + 照片地址）可能
            SET 收得下、读回却超信封。超了宁可诚实报失败，也不 strncpy 静默截断成半截坏 JSON 让平台
            解析错。 */
         if (strData.size() >= NET_CLASSROOM_COURSE_JSON_MAX)
@@ -9191,6 +9192,7 @@ static NET_COMMON_ECODE_E cb_get_dev_config(INT32 dwChannelID, INT32 dwCommand, 
             return NET_E_GET_CFG_FAILED;
         }
         std::strncpy(pOut->strCourseJson, strData.c_str(), NET_CLASSROOM_COURSE_JSON_MAX - 1);
+        std::strncpy(pOut->szCourseJson, strData.c_str(), NET_CLASSROOM_COURSE_JSON_MAX - 1);
         return NET_E_SUCCEED;
     }
 
@@ -9227,6 +9229,7 @@ static NET_COMMON_ECODE_E cb_get_dev_config(INT32 dwChannelID, INT32 dwCommand, 
         pOut->nState = NET_CLASSROOM_PODIUM_UNKNOWN;
     pOut->llAgeMs = (INT64)llAgeMs;
     std::strncpy(pOut->strReason, strReason.c_str(), sizeof(pOut->strReason) - 1);
+    std::strncpy(pOut->szReason, strReason.c_str(), sizeof(pOut->szReason) - 1);
     return NET_E_SUCCEED;
 }
 
@@ -9236,6 +9239,8 @@ static NET_COMMON_ECODE_E cb_get_dev_config(INT32 dwChannelID, INT32 dwCommand, 
    等由存储层校验拒绝，这里只看任务 Return。**不分机型**：同一份报文教师机/学生机
    都接受，信封与 JSON 均不再带 device_role（信封 nDeviceRole 删除）；机型由设备配置决定，落档时按本机角色
    只留所需名单。照片地址只落档不取（考勤暂缓）。 */
+   （AC 2954 → SetCourseInfo → 网关 → 引擎落档）。角色不符/缺 course_id 等由
+   存储层校验拒绝，这里只看任务 Return。照片地址只落档不取（考勤暂缓）。 */
 static NET_COMMON_ECODE_E cb_set_dev_config(INT32 dwChannelID, INT32 dwCommand, LPVOID lpInBuffer)
 {
     if (NET_SET_CLASSROOM_COURSE_INFO != dwCommand)
@@ -9245,6 +9250,7 @@ static NET_COMMON_ECODE_E cb_set_dev_config(INT32 dwChannelID, INT32 dwCommand, 
 
     const NET_ClassroomCourseInfo_S *pIn = (const NET_ClassroomCourseInfo_S *)lpInBuffer;
     const char *pszJson = pIn->strCourseJson;
+    const char *pszJson = pIn->szCourseJson;
     size_t nLen = 0;
     while (nLen < NET_CLASSROOM_COURSE_JSON_MAX && '\0' != pszJson[nLen])
         ++nLen;
@@ -9261,6 +9267,15 @@ static NET_COMMON_ECODE_E cb_set_dev_config(INT32 dwChannelID, INT32 dwCommand, 
 
 void register_all()
 {
+#if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
+    /* 讲台状态查询走通用 GetDevConfig 回调 */
+    NET_serverRegisterGetDevConfigCb(cb_get_dev_config);
+    /* 课程/名单下发走通用 SetDevConfig 回调（633），与 634 读回同一条任务链 */
+    if (!NET_serverRegisterSetDevConfigCb(cb_set_dev_config))
+    {
+        dlog_error("TVSDK注册课程下发回调失败: command[%d]", NET_SET_CLASSROOM_COURSE_INFO);
+    }
+#endif
     NET_serverRegisterGetDeviceInfoCb(cb_get_device_info_impl);
     NET_serverRegisterDeviceControlCb(cb_device_control);
     NET_serverRegisterGetVideoEncodeCapCb(cb_get_video_encode_cap);

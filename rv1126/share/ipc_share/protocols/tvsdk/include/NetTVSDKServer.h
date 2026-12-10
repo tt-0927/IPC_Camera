@@ -1419,7 +1419,7 @@ typedef enum tagNETTVCfgCmd
     NET_GET_MOUSE_DETECTION_INFO          = 628,           /* 获取鼠患识别配置 参见NET_MouseDetectionInfo_S */
     NET_SET_MOUSE_DETECTION_INFO          = 629,           /* 设置鼠患识别配置 参见NET_MouseDetectionInfo_S */
     NET_GET_ROOFTOP_STAY_INFO             = 630,           /* 获取天台滞留配置 参见NET_RooftopStayInfo_S */
-    NET_SET_ROOFTOP_STAY_INFO             = 631,           /* 设置天台滞留配置 参见NET_RooftopStayInfo_S */
+    NET_SET_ROOFTOP_STAY_INFO             = 631,           /* 设置天台滞留配置  参见NET_RooftopStayInfo_S */
 #endif 
 
 #if defined(CAP_TV3881TJY_CLASSROOM_CONFIG) && CAP_TV3881TJY_CLASSROOM_CONFIG
@@ -7442,6 +7442,9 @@ typedef enum tagNETTVClassroomPodiumState
     NET_CLASSROOM_PODIUM_OCCUPIED = 2    /* 讲台区域有人 */
 } NET_CLASSROOM_PODIUM_STATE_E;
 
+#define NET_CLASSROOM_PODIUM_UNKNOWN   0   /* 没有答案（没判过/讲台没画/归属关） */
+#define NET_CLASSROOM_PODIUM_EMPTY     1   /* 讲台区域无人 */
+#define NET_CLASSROOM_PODIUM_OCCUPIED  2   /* 讲台区域有人 */
 
 /**
  * @struct tagNET_ClassroomPodiumState
@@ -7460,6 +7463,12 @@ typedef struct tagNET_ClassroomPodiumState
 } NET_ClassroomPodiumState_S;
 
 
+    INT32       nState;          /* NET_CLASSROOM_PODIUM_* */
+    INT32       nReserved0;      /* 0 */
+    INT64       llAgeMs;         /* 判定那拍到查询时刻的墙钟差；-1=还没判过 */
+    CHAR        szReason[32];    /* 成因：ok/unconfigured/off/no_frame/... */
+    BYTE        byRes[64];       /* 保留字段 */
+
 typedef NET_ClassroomPodiumState_S* pNET_ClassroomPodiumState_S;
 
 /* 课程/名单下发（NET_SET_CLASSROOM_COURSE_INFO=633 / NET_GET_CLASSROOM_COURSE_INFO=634）：
@@ -7475,9 +7484,19 @@ typedef struct tagNET_ClassroomCourseInfo
     INT32       nReserved0;      /* 0 */
     CHAR        strCourseJson[NET_CLASSROOM_COURSE_JSON_MAX]; /* 课程/名单 JSON，NUL 结尾 */
     BYTE        byReserved[64];  /* 保留字段 */
+    INT32       nDeviceRole;     /* 0 教师机/1 学生机/2 板机；SET 可选填，设备校验与本机一致 */
+    INT32       nReserved0;      /* 0 */
+    CHAR        szCourseJson[NET_CLASSROOM_COURSE_JSON_MAX]; /* 课程/名单 JSON，null 结尾 */
+    BYTE        byRes[64];       /* 保留字段 */
 } NET_ClassroomCourseInfo_S;
 
 typedef NET_ClassroomCourseInfo_S* pNET_ClassroomCourseInfo_S;
+
+
+/* 报文头魔数 "CST1"（小端读作 0x31545343）：平台按它判"这是课堂统计而不是别的 0x62xx" */
+
+/* 计数报文 u32Flags 位（每一位都是"这个数能不能这样读"的开关） */
+
 
 /**
  * @struct tagNET_ClassroomStatsHead
@@ -7634,6 +7653,7 @@ static_assert(sizeof(NET_ClassroomStatsSegItem_S) == 56, "classroom segment item
 static_assert(sizeof(NET_ClassroomStatsSegments_S) == 1416, "classroom segments payload is a platform ABI");
 static_assert(sizeof(NET_ClassroomStatsAlertItem_S) == 40, "classroom alert item is a platform ABI");
 static_assert(sizeof(NET_ClassroomStatsAlerts_S) == 392, "classroom alerts payload is a platform ABI");
+
 #endif
 
 /**

@@ -60,6 +60,8 @@ void push_tvsdk_event_alarm(Event::Type_E enEventType, bool bEventEnded, int nCh
  * @return   {int} 客户端数量；SDK 未初始化或不可用时 <0
  * @note    : 产品码判"推了有没有人听"只认这一处，不再各自 include control_manage.h
  *            直推——与两扇推送门同一方向：平台交互经框架出口。
+ * @brief   : 获取当前 TVSDK 客户端数量
+ * @return  {int} 客户端数量；未启用 TVSDK 时返回 -1
  */
 int tvsdk_client_count();
 
@@ -74,6 +76,10 @@ int tvsdk_client_count();
  *            事件，没有 Event::Type_E 可映射，但 SDK 交互仍收口在本框架模块里
  *            （客户端闸、诊断日志、返回信号与告警门同一套纪律），产品树不直推。
  *            载荷结构体的权威定义在 share 协议头（NET_ClassroomStats*），这里只搬字节。
+ * @param    {int} lCommand 命令码
+ * @param    {const void *} pData 报文数据
+ * @param    {int} dwBufLen 报文长度
+ * @return   {int} 成功返回 0，失败返回负值
  */
 int push_tvsdk_classroom_stats_alarm(int lCommand, const void *pData, int dwBufLen);
 #endif

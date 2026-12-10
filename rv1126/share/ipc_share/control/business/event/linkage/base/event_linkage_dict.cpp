@@ -1545,6 +1545,7 @@ int EventLinkageDict::push_tvsdk_classroom_stats_alarm(int lCommand, const void 
     }
     /* 客户端闸与告警门同一口径：没有 TVSDK 客户端时不上送（调用方另有 ready() 预检，
        这里再判一次是因为"两扇门之间客户端可能掉线"——重复判的成本是一次计数读取） */
+    /* 没有 TVSDK 客户端时不上送（调用方另有 ready() 预检，这里再判一次防掉线） */
     if (ControlManage::instance()->tvsdk_get_client_count() <= 0)
     {
         return -1;
