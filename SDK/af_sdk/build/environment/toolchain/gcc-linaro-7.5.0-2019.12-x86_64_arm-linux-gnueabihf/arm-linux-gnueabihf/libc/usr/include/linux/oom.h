@@ -1,20 +1,3 @@
-#ifndef __INCLUDE_LINUX_OOM_H
-#define __INCLUDE_LINUX_OOM_H
-
-/*
- * /proc/<pid>/oom_score_adj set to OOM_SCORE_ADJ_MIN disables oom killing for
- * pid.
- */
-#define OOM_SCORE_ADJ_MIN	(-1000)
-#define OOM_SCORE_ADJ_MAX	1000
-
-/*
- * /proc/<pid>/oom_adj set to -17 protects from the oom killer for legacy
- * purposes.
- */
-#define OOM_DISABLE (-17)
-/* inclusive */
-#define OOM_ADJUST_MIN (-16)
-#define OOM_ADJUST_MAX 15
-
-#endif /* __INCLUDE_LINUX_OOM_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:92bd03cf5cdc844ef7a2fd3baedeb6f2b991b9fdea085dd865be0c705bc4376c
+size 448

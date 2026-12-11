@@ -1,17 +1,3 @@
-#ifndef _XT_RPATH_H
-#define _XT_RPATH_H
-
-#include <linux/types.h>
-
-enum {
-	XT_RPFILTER_LOOSE = 1 << 0,
-	XT_RPFILTER_VALID_MARK = 1 << 1,
-	XT_RPFILTER_ACCEPT_LOCAL = 1 << 2,
-	XT_RPFILTER_INVERT = 1 << 3,
-};
-
-struct xt_rpfilter_info {
-	__u8 flags;
-};
-
-#endif
+version https://git-lfs.github.com/spec/v1
+oid sha256:49827d24522f35dc2d0b8f52b75845f58b460e2bb6a94da95be0d2fa2a19bcf0
+size 257

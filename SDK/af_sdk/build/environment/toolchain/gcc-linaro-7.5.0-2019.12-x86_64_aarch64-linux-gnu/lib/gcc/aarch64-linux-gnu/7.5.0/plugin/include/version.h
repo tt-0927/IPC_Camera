@@ -1,6 +1,3 @@
-#ifndef GCC_VERSION_H
-#define GCC_VERSION_H
-extern const char version_string[];
-extern const char pkgversion_string[];
-extern const char bug_report_url[];
-#endif /* ! GCC_VERSION_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:3a0a065e85a2ce8da42ffaf700a760ce30967b31b85bdcd33e80f89e8f85be4b
+size 184

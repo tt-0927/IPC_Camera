@@ -1,11 +1,3 @@
-#ifndef GCC_TM_P_H
-#define GCC_TM_P_H
-#ifdef IN_GCC
-# include "config/arm/arm-flags.h"
-# include "config/arm/arm-isa.h"
-# include "config/arm/arm-protos.h"
-# include "config/arm/aarch-common-protos.h"
-# include "config/linux-protos.h"
-# include "tm-preds.h"
-#endif
-#endif /* GCC_TM_P_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:d2ce2fc210dcbd68df396c0d7adc51bcabf9ec63da320ac06bb77a4aa535965f
+size 289

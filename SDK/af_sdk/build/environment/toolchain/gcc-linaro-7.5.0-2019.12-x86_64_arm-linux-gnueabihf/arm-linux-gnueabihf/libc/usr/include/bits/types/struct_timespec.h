@@ -1,14 +1,3 @@
-#ifndef __timespec_defined
-#define __timespec_defined 1
-
-#include <bits/types.h>
-
-/* POSIX.1b structure for a time value.  This is like a `struct timeval' but
-   has nanoseconds instead of microseconds.  */
-struct timespec
-{
-  __time_t tv_sec;		/* Seconds.  */
-  __syscall_slong_t tv_nsec;	/* Nanoseconds.  */
-};
-
-#endif
+version https://git-lfs.github.com/spec/v1
+oid sha256:93d94b4f759f0910281ee375cd6a87140c9352aa94bf0a8f272adcff0c01b5da
+size 321

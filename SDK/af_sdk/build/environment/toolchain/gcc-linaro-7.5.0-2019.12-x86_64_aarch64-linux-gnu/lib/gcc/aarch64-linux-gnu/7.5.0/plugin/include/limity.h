@@ -1,10 +1,3 @@
-/* This administrivia gets added to the end of limits.h
-   if the system has its own version of limits.h.  */
-
-#else /* not _GCC_LIMITS_H_ */
-
-#ifdef _GCC_NEXT_LIMITS_H
-#include_next <limits.h>		/* recurse down to the real one */
-#endif
-
-#endif /* not _GCC_LIMITS_H_ */
+version https://git-lfs.github.com/spec/v1
+oid sha256:281813879fe05668e6a3cc520ef294c7fd3f01f75dd67cb5e363c3ffdf37cb1b
+size 270

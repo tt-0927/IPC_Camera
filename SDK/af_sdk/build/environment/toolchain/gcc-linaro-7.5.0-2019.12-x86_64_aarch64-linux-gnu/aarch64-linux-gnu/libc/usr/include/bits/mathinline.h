@@ -1,12 +1,3 @@
-/* This file should provide inline versions of math functions.
-
-   Surround GCC-specific parts with #ifdef __GNUC__, and use `__extern_inline'.
-
-   This file should define __MATH_INLINES if functions are actually defined as
-   inlines.  */
-
-#if !defined __NO_MATH_INLINES && defined __OPTIMIZE__
-
-/* Here goes the real code.  */
-
-#endif
+version https://git-lfs.github.com/spec/v1
+oid sha256:c22f8558fdde36c4763bfc6196a265a9e4bad364fadad0e7b0fee0436e70c657
+size 337

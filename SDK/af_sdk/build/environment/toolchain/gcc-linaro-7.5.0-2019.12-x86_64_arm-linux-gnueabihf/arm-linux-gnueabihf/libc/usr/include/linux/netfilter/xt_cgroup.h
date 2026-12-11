@@ -1,24 +1,3 @@
-#ifndef _XT_CGROUP_H
-#define _XT_CGROUP_H
-
-#include <linux/types.h>
-#include <linux/limits.h>
-
-struct xt_cgroup_info_v0 {
-	__u32 id;
-	__u32 invert;
-};
-
-struct xt_cgroup_info_v1 {
-	__u8		has_path;
-	__u8		has_classid;
-	__u8		invert_path;
-	__u8		invert_classid;
-	char		path[PATH_MAX];
-	__u32		classid;
-
-	/* kernel internal data */
-	void		*priv __attribute__((aligned(8)));
-};
-
-#endif /* _XT_CGROUP_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:fa247937768f48a1c10a20c5ec9f30eb85513ee1c4ef8d7213b0aff94b0dff49
+size 400

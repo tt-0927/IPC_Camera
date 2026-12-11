@@ -1,17 +1,3 @@
-/*
- * wanrouter.h	Legacy declarations kept around until X25 is removed
- */
-
-#ifndef _ROUTER_H
-#define _ROUTER_H
-
-/* 'state' defines */
-enum wan_states
-{
-	WAN_UNCONFIGURED,	/* link/channel is not configured */
-	WAN_DISCONNECTED,	/* link/channel is disconnected */
-	WAN_CONNECTING,		/* connection is in progress */
-	WAN_CONNECTED		/* link/channel is operational */
-};
-
-#endif /* _ROUTER_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:c8ad2daa2fe41c89f02f7e15c4c6dc160cd3c18e2c41c78a4df012d04e9d1fea
+size 390

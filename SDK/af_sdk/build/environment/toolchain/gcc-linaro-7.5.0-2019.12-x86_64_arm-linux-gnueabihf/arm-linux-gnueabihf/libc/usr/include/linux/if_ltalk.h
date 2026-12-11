@@ -1,9 +1,3 @@
-#ifndef __LINUX_LTALK_H
-#define __LINUX_LTALK_H
-
-#define LTALK_HLEN		1
-#define LTALK_MTU		600
-#define LTALK_ALEN		1
-
-
-#endif /* __LINUX_LTALK_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:308d57d3b0ff408b3ad6b5943924e722dee667ac1be5d9c3487a282e36ccd3c6
+size 147

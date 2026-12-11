@@ -1,15 +1,3 @@
-#ifndef __clock_t_defined
-#define __clock_t_defined 1
-
-#include <bits/types.h>
-
-__BEGIN_NAMESPACE_STD
-/* Returned by `clock'.  */
-typedef __clock_t clock_t;
-__END_NAMESPACE_STD
-
-#if defined __USE_XOPEN || defined __USE_POSIX
-__USING_NAMESPACE_STD(clock_t)
-#endif
-
-#endif
+version https://git-lfs.github.com/spec/v1
+oid sha256:c09b194d7a057f35775a488f348066f01307916fce6453e143107928fb384134
+size 271

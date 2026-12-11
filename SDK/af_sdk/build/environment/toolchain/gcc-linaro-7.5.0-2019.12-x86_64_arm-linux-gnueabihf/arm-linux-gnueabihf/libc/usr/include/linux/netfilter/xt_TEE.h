@@ -1,14 +1,3 @@
-#ifndef _XT_TEE_TARGET_H
-#define _XT_TEE_TARGET_H
-
-#include <linux/netfilter.h>
-
-struct xt_tee_tginfo {
-	union nf_inet_addr gw;
-	char oif[16];
-
-	/* used internally by the kernel */
-	struct xt_tee_priv *priv __attribute__((aligned(8)));
-};
-
-#endif /* _XT_TEE_TARGET_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:c0bf3062af42bd7a0d368eae7eacce605c37ac0cdcd3e64a254cfcd42a65205f
+size 270

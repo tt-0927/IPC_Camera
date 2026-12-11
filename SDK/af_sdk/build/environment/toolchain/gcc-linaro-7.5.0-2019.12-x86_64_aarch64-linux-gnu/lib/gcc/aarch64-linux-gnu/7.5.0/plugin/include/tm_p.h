@@ -1,9 +1,3 @@
-#ifndef GCC_TM_P_H
-#define GCC_TM_P_H
-#ifdef IN_GCC
-# include "config/aarch64/aarch64-protos.h"
-# include "config/arm/aarch-common-protos.h"
-# include "config/linux-protos.h"
-# include "tm-preds.h"
-#endif
-#endif /* GCC_TM_P_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:8210b2659400a89ff32b8c1a1399ebac26e0777a86e4a32f11d42b95328994a1
+size 229

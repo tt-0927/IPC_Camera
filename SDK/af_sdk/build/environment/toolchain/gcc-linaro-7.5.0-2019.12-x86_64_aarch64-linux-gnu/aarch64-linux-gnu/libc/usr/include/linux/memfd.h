@@ -1,8 +1,3 @@
-#ifndef _LINUX_MEMFD_H
-#define _LINUX_MEMFD_H
-
-/* flags for memfd_create(2) (unsigned int) */
-#define MFD_CLOEXEC		0x0001U
-#define MFD_ALLOW_SEALING	0x0002U
-
-#endif /* _LINUX_MEMFD_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:45e09a6393588de0a9f450ee37c6ccf6568f8d292ac2242a508bcfec355dafbd
+size 186

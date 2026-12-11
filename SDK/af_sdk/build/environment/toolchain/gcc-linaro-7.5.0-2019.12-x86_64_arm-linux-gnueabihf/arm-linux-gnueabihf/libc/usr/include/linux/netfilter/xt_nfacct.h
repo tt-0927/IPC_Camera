@@ -1,13 +1,3 @@
-#ifndef _XT_NFACCT_MATCH_H
-#define _XT_NFACCT_MATCH_H
-
-#include <linux/netfilter/nfnetlink_acct.h>
-
-struct nf_acct;
-
-struct xt_nfacct_match_info {
-	char		name[NFACCT_NAME_MAX];
-	struct nf_acct	*nfacct;
-};
-
-#endif /* _XT_NFACCT_MATCH_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:c03e5ef9adbfe716b92d1b3cf63149d86a6cefc335b31ab375830f141126c002
+size 238

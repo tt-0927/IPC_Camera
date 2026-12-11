@@ -1,7 +1,3 @@
-#ifndef __A_OUT_GNU_H__
-# error "Never use <bits/a.out.h> directly; include <a.out.h> instead."
-#endif
-
-/* Signal to users of this header that this architecture really doesn't
-   support a.out binary format.  */
-#define __NO_A_OUT_SUPPORT 1
+version https://git-lfs.github.com/spec/v1
+oid sha256:d1ef0f0652acf4d5a1f97128306368043be7672fb384911f0fce7ae5e94a4411
+size 241

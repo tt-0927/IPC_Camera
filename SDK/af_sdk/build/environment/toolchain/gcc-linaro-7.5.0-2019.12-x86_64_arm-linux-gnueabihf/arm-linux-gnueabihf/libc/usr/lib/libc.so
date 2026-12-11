@@ -1,5 +1,3 @@
-/* GNU ld script
-   Use the shared library, but some functions are only in
-   the static library, so try that secondarily.  */
-OUTPUT_FORMAT(elf32-littlearm)
-GROUP ( /lib/libc.so.6 /usr/lib/libc_nonshared.a  AS_NEEDED ( /lib/ld-linux-armhf.so.3 ) )
+version https://git-lfs.github.com/spec/v1
+oid sha256:26b84cccd5782dee1c0cf0ac565509fdf3afd4643d164c98d62be0fb7828ce0e
+size 249

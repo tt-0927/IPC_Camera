@@ -1,15 +1,3 @@
-#ifndef _LINUX_SIGNAL_H
-#define _LINUX_SIGNAL_H
-
-#include <asm/signal.h>
-#include <asm/siginfo.h>
-
-#define SS_ONSTACK	1
-#define SS_DISABLE	2
-
-/* bit-flags */
-#define SS_AUTODISARM	(1U << 31)	/* disable sas during sighandling */
-/* mask for all SS_xxx flags */
-#define SS_FLAG_BITS	SS_AUTODISARM
-
-#endif /* _LINUX_SIGNAL_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:d7d5f1f1d5710590e81b1aa2abd5d7c73b71be811c3beb68cb9603ecc7565dde
+size 325

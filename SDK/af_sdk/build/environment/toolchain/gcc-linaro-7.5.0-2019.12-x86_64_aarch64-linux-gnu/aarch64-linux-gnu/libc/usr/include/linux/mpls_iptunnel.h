@@ -1,28 +1,3 @@
-/*
- *	mpls tunnel api
- *
- *	Authors:
- *		Roopa Prabhu <roopa@cumulusnetworks.com>
- *
- *	This program is free software; you can redistribute it and/or
- *	modify it under the terms of the GNU General Public License
- *	as published by the Free Software Foundation; either version
- *	2 of the License, or (at your option) any later version.
- */
-
-#ifndef _LINUX_MPLS_IPTUNNEL_H
-#define _LINUX_MPLS_IPTUNNEL_H
-
-/* MPLS tunnel attributes
- * [RTA_ENCAP] = {
- *     [MPLS_IPTUNNEL_DST]
- * }
- */
-enum {
-	MPLS_IPTUNNEL_UNSPEC,
-	MPLS_IPTUNNEL_DST,
-	__MPLS_IPTUNNEL_MAX,
-};
-#define MPLS_IPTUNNEL_MAX (__MPLS_IPTUNNEL_MAX - 1)
-
-#endif /* _LINUX_MPLS_IPTUNNEL_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:431b50ccd17a6ebfd1c01de0de64cfeefb6e935f685a3fa2530b9a737f7438ad
+size 650

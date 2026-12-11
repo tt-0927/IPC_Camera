@@ -1,11 +1,3 @@
-#ifndef _LINUX_KDEV_T_H
-#define _LINUX_KDEV_T_H
-
-/*
-Some programs want their definitions of MAJOR and MINOR and MKDEV
-from the kernel sources. These must be the externally visible ones.
-*/
-#define MAJOR(dev)	((dev)>>8)
-#define MINOR(dev)	((dev) & 0xff)
-#define MKDEV(ma,mi)	((ma)<<8 | (mi))
-#endif /* _LINUX_KDEV_T_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:0e2ac3d7404f8bb13a7ee8110987a4d32c326a333729f523489f670a77260ef1
+size 320

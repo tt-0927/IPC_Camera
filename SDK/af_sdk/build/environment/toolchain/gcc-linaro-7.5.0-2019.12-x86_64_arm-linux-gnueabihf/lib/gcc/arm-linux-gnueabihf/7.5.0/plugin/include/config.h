@@ -1,10 +1,3 @@
-#ifndef GCC_CONFIG_H
-#define GCC_CONFIG_H
-#ifdef GENERATOR_FILE
-#error config.h is for the host, not build, machine.
-#endif
-#include "auto-host.h"
-#ifdef IN_GCC
-# include "ansidecl.h"
-#endif
-#endif /* GCC_CONFIG_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:41150681fe15436d17aa3a0b45b57345a65238fb945b14b0ca2bdf857e723e48
+size 217

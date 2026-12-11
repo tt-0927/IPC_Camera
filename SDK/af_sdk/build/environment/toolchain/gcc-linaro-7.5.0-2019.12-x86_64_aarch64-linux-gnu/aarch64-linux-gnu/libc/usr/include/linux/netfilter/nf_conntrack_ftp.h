@@ -1,18 +1,3 @@
-#ifndef _NF_CONNTRACK_FTP_H
-#define _NF_CONNTRACK_FTP_H
-/* FTP tracking. */
-
-/* This enum is exposed to userspace */
-enum nf_ct_ftp_type {
-	/* PORT command from client */
-	NF_CT_FTP_PORT,
-	/* PASV response from server */
-	NF_CT_FTP_PASV,
-	/* EPRT command from client */
-	NF_CT_FTP_EPRT,
-	/* EPSV response from server */
-	NF_CT_FTP_EPSV,
-};
-
-
-#endif /* _NF_CONNTRACK_FTP_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:6df0550bfe392f7e4fe38abd23f73a16248178dfc2baae3a3fd585208a8008f6
+size 375

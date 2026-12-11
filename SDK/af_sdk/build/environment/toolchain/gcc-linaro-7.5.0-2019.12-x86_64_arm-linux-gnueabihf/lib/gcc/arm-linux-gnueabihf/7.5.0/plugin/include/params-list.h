@@ -1,26 +1,3 @@
-/* File used to generate params.list
-   Copyright (C) 2015-2017 Free Software Foundation, Inc.
-
-This file is part of GCC.
-
-GCC is free software; you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free
-Software Foundation; either version 3, or (at your option) any later
-version.
-
-GCC is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or
-FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-for more details.
-
-You should have received a copy of the GNU General Public License
-along with GCC; see the file COPYING3.  If not see
-<http://www.gnu.org/licenses/>.  */
-
-#define DEFPARAM(enumerator, option, nocmsgid, default, min, max) \
-  enumerator,
-#define DEFPARAMENUM5(enumerator, option, nocmsgid, default, \
-		      v0, v1, v2, v3, v4) enumerator,
-#include "params.def"
-#undef DEFPARAM
-#undef DEFPARAMENUM5
+version https://git-lfs.github.com/spec/v1
+oid sha256:c0ce1ee82b785f435d71fb7379cc2bb8e5b84312307c80ff3ec1eb5c9f693fe7
+size 964

@@ -1,17 +1,3 @@
-/*
- * linux/include/linux/nfsd/stats.h
- *
- * Statistics for NFS server.
- *
- * Copyright (C) 1995, 1996 Olaf Kirch <okir@monad.swb.de>
- */
-
-#ifndef LINUX_NFSD_STATS_H
-#define LINUX_NFSD_STATS_H
-
-#include <linux/nfs4.h>
-
-/* thread usage wraps very million seconds (approx one fortnight) */
-#define	NFSD_USAGE_WRAP	(HZ*1000000)
-
-#endif /* LINUX_NFSD_STATS_H */
+version https://git-lfs.github.com/spec/v1
+oid sha256:03de16e17a008d75c2244d1f8a481444d2078d01fe12d5233606d9b2e001f2b9
+size 358
