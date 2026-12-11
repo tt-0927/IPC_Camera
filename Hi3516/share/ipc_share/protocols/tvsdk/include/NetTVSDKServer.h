@@ -4476,7 +4476,7 @@ typedef struct tagNET_PeopleFlowRuleLine
     FLOAT       fEndPointX;                           /* 规则线终点X坐标 [0.0-1.0] */
     FLOAT       fEndPointY;                           /* 规则线终点Y坐标 [0.0-1.0] */
     INT32       nDirection;                           /* 统计方向 1-A到B 2-B到A */
-    BYTE        byRes[60];                            /* 保留字段 */
+    BYTE        byRes[64];                            /* 保留字段 */
 } NET_PeopleFlowRuleLine_S;
 
 typedef NET_PeopleFlowRuleLine_S* pNET_PeopleFlowRuleLine_S;
@@ -4518,7 +4518,7 @@ typedef struct tagNET_StatisticsResetConfig
     BOOL        bEnable;                               /* 是否启用 */
     INT32       nHour;                                /* 执行小时 [0-23] */
     INT32       nMinute;                              /* 执行分钟 [0-59] */
-    BYTE        byRes[16];                            /* 保留字段 */
+    BYTE        byRes[32];                            /* 保留字段 */
 } NET_StatisticsResetConfig_S;
 
 typedef NET_StatisticsResetConfig_S* pNET_StatisticsResetConfig_S;
