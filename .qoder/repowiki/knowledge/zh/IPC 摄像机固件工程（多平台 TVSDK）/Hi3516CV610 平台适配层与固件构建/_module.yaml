@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: hi3516_platform
+title: Hi3516CV610 平台适配层与固件构建
+scope:
+    - Hi3516/
+source_files: []
+depends_on: []
+related_to: []

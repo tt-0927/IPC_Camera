@@ -1,0 +1,49 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+branch: main
+nodes_managed: true
+exported_at: "2026-11-21T02:38:41Z"
+modules:
+    "":
+        dir_name: IPC 摄像机固件工程（多平台 TVSDK）
+        title: IPC 摄像机固件工程（多平台 TVSDK）
+        scope:
+            - README.md
+            - .gitignore
+            - .gitattributes
+            - pasted-test.txt
+        source_files: []
+        children:
+            - hi3516_platform
+            - rv1126_platform
+            - tools
+        depends_on: []
+        related_to: []
+    hi3516_platform:
+        dir_name: Hi3516CV610 平台适配层与固件构建
+        title: Hi3516CV610 平台适配层与固件构建
+        scope:
+            - Hi3516/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    rv1126_platform:
+        dir_name: RV1126B IPC 平台与媒体管线
+        title: RV1126B IPC 平台与媒体管线
+        scope:
+            - rv1126/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    tools:
+        dir_name: TVSDK 辅助工具集（接口测试、文档生成与 HelpNDoc 导出）
+        title: TVSDK 辅助工具集（接口测试、文档生成与 HelpNDoc 导出）
+        scope:
+            - tools/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

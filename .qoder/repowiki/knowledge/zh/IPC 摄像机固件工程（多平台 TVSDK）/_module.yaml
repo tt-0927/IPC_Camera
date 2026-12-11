@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: ""
+title: IPC 摄像机固件工程（多平台 TVSDK）
+scope:
+    - README.md
+    - .gitignore
+    - .gitattributes
+    - pasted-test.txt
+source_files: []
+depends_on: []
+related_to: []

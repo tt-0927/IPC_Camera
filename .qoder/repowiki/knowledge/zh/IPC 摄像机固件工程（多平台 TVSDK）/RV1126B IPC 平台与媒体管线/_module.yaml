@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: rv1126_platform
+title: RV1126B IPC 平台与媒体管线
+scope:
+    - rv1126/
+source_files: []
+depends_on: []
+related_to: []
